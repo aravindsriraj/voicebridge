@@ -29,7 +29,9 @@ final class Suggester: Sendable {
         let ms = { Int(Date().timeIntervalSince(start) * 1000) }
         do {
             let ai = FirebaseAI.firebaseAI(backend: .agentPlatform(location: "global"))
-            let system = FirebaseAI.SystemLanguageModel.default
+            // Rewriting the user's own text is a content transformation; the default guardrails
+            // reject ordinary care/medical phrases ("May contain unsafe content").
+            let system = FirebaseAI.SystemLanguageModel(guardrails: .permissiveContentTransformations)
             // New session per call: single-turn, context is packed into the prompt by buildPrompt.
             let session = cloudAllowed
                 ? ai.generativeModelSession(model: HybridModel(primary: system, secondary: ai.geminiModel(name: config.cloudModel)))

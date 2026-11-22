@@ -52,6 +52,25 @@ Meaning-reviewed by hand (intended meaning among the top 3). Strict = automatic 
   "Can't birth."); the user always chooses, and the literal option is always present.
 - Raw JSON for this run was pasted in the session, not saved; the table above is the record.
 
+## 2026-11-22 — iOS ON-DEVICE (iPhone 16 Pro, Apple Foundation Models, cloud off), prompt v2
+
+Run 1 (default guardrails): **31/50 refused** with "May contain unsafe content", including
+harmless items ("Thanks for today"). Fix: `SystemLanguageModel(guardrails: .permissiveContentTransformations)`
+— rewriting the user's own text is a content transformation.
+
+Run 2 (permissive guardrails) — raw JSON in `results-ios-ondevice-2026-11-22.json`:
+
+| | Meaning (manual) | Strict | Avg latency | Source |
+|---|---|---|---|---|
+| Short (40) | **30/40 (75%)** | 33% | 0.93 s | 100% on-device |
+| Initials (10) | 2/10 | 10% | 0.89 s | 100% on-device |
+
+- **Go/no-go (iOS): GO** — 75% ≥ 60%. Clearly weaker than Chrome's Gemini Nano (92%).
+- Misses: `nd bthrm` ("And both are hurt."), `wrs thn ystrdy` ("Work hurts…"), `nt yt` (2nd),
+  `whn nxt apt`, `dosa` (empty), `cl mna`, `gr8 cnt wt`, `lv u` ("I live up."), `ys wht a gm`, `cl dr`.
+- Often returns 1–2 options instead of 3. Possible improvement: pass the fixed rules as session
+  `instructions` and only the dynamic part as the prompt (Apple's recommended split).
+
 ## Pending
 
 - iOS on-device (Task 4).

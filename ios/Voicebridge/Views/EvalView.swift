@@ -51,6 +51,14 @@ struct EvalView: View {
             }
         }
         .navigationTitle("Evaluation")
+        .task {
+            // Dev: `--auto-eval` (optionally `--cloud`) runs the eval on launch and prints JSON to the console.
+            let args = ProcessInfo.processInfo.arguments
+            guard args.contains("--auto-eval"), rows.isEmpty else { return }
+            cloud = args.contains("--cloud")
+            await run()
+            print("EVAL_JSON_BEGIN\n\(fullJSON)\nEVAL_JSON_END")
+        }
     }
 
     private func run() async {
