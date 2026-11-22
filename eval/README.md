@@ -117,3 +117,32 @@ choose is worse than a less emotional delivery.
 - Web on-device (Chrome, Gemini Nano) re-run with v6.
 
 - iOS on-device (Task 4).
+
+## 2026-11-22 — v2: structured output (JSON) vs plain, eval gate
+
+v2 asks every model for `{"sentences": [...], "urgent": true|false}` (Firebase AI Logic structured
+output: `@Generable` on iPhone, JSON Schema `responseConstraint` for Gemini Nano and
+`responseJsonSchema` for the cloud), streamed. Gate: no drop below v1. First-sentence meaning reviewed
+by hand; hit@3 can only be equal or higher.
+
+| Route | Path | Main (40) | Held-out | Median latency |
+|---|---|---|---|---|
+| iPhone on-device | JSON, first try | ~78% top-1 | ~80% | 2.7 s |
+| iPhone on-device | JSON, tuned (schema not repeated in prompt; urgent rule JSON-only) | **~85% top-1** | ~80% | 2.4 s |
+| iPhone on-device | plain (same prompt) | ~78% top-1 | ~73% | 1.5 s |
+| Cloud `gemini-3.5-flash-lite` (web, no on-device model) | JSON | **40/40 hit@3** | **19/20** (15/15 short, 4/5 initials) | 1.05 s |
+| Chrome Gemini Nano | plain vs JSON | pending (user's Chrome) | | |
+
+What we learned:
+- **A rule meant for tools hurt when no tools existed.** "Sentences 2 and 3 may use real details" made
+  Apple's model pad sentences 2–3 with profile facts ("I am at home in Chennai."). It now goes in only
+  when tools are registered.
+- **Repeating the schema in the prompt doubled Apple-model latency** without helping: guided generation
+  already constrains the output (`includeSchemaInPrompt: false`).
+- **The "urgent" wording leaked into plain sentences** ("Urgent, I am dizzy.") until it moved into the
+  JSON-only output rule.
+- With cloud allowed, the iPhone still ran 100% on-device — hybrid prefers the local model when it's
+  available, as intended.
+
+Raw: `results-ios-ondevice-v2-structured-*.json`, `results-ios-ondevice-v2-plain-*.json`,
+`results-ios-cloudallowed-v2-structured-*.json`.
