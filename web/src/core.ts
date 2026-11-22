@@ -102,7 +102,7 @@ function fillPrompt(template: string, input: PromptInput, cfg: Config): string {
 
 const OUTPUT_PLAIN = "- Write exactly {{n}} sentences, one per line, in first person. No numbering, no quotes, no other text.";
 const OUTPUT_JSON =
-  '- Write exactly {{n}} sentences in first person, plainest first. Answer only with JSON: {"sentences": [the sentences], "urgent": true or false}.';
+  '- Write exactly {{n}} sentences in first person, plainest first. Answer only with JSON: {"sentences": [the sentences], "urgent": true or false}. Urgent is true only for pain, breathing, falls or emergencies.';
 
 /** Fixed rules + examples, sent as the session's system instructions; the output rule matches the format asked for. */
 export function buildInstructions(cfg: Config, structured: boolean): string {

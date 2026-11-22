@@ -64,6 +64,8 @@ struct EvalView: View {
     private func run() async {
         running = true
         rows = []
+        var config = config
+        if ProcessInfo.processInfo.arguments.contains("--plain") { config.structuredOutput = false }  // dev: compare paths
         let suggester = Suggester(config: config, cloudAllowed: cloud)
         for (i, item) in evalSet.items.enumerated() {
             let r = await suggester.suggest(PromptInput(typed: item.typed, partner: item.partner, profile: evalSet.profile))
@@ -81,10 +83,10 @@ struct EvalView: View {
         })
     }
 
-    private struct Summary: Codable { let cloudAllowed: Bool; let short, initials, holdout: EvalSummary }
+    private struct Summary: Codable { let cloudAllowed, structured: Bool; let short, initials, holdout: EvalSummary }
     private struct Full: Codable { let summary: Summary; let rows: [EvalRow] }
 
-    private var summaryValue: Summary { Summary(cloudAllowed: cloud, short: summary("short"), initials: summary("initials"), holdout: summary("holdout")) }
+    private var summaryValue: Summary { Summary(cloudAllowed: cloud, structured: !ProcessInfo.processInfo.arguments.contains("--plain") && config.structuredOutput, short: summary("short"), initials: summary("initials"), holdout: summary("holdout")) }
     private func json<T: Encodable>(_ v: T) -> String {
         let e = JSONEncoder()
         e.outputFormatting = [.prettyPrinted, .sortedKeys]

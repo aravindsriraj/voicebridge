@@ -1,5 +1,6 @@
 import FirebaseAILogic
 import Foundation
+import FoundationModels
 import VoicebridgeCore
 
 enum Source: String, Codable, Sendable { case onDevice = "on-device", cloud, error }
@@ -8,7 +9,17 @@ struct SuggestResult: Sendable {
     var options: [Option]
     var source: Source
     var ms: Int
+    var urgent = false
     var error: String?
+}
+
+/// Structured suggestions: the same shape as the web's JSON Schema `{sentences, urgent}`.
+@Generable(description: "Full sentences the person means")
+struct Suggestions {
+    @Guide(description: "1 to 3 sentences, plainest first", .count(1...3))
+    var sentences: [String]
+    @Guide(description: "true only for pain, breathing, falls or emergencies")
+    var urgent: Bool
 }
 
 /// Sentence suggestions. On-device (Apple Foundation Models) always first; the cloud model is only
@@ -24,7 +35,8 @@ final class Suggester: Sendable {
     }
 
     /// Never throws: on any failure the literal typed text is still offered.
-    func suggest(_ input: PromptInput) async -> SuggestResult {
+    /// `onPartial` receives tiles for sentences already finished while the answer streams in.
+    func suggest(_ input: PromptInput, onPartial: @escaping @MainActor @Sendable ([Option]) -> Void = { _ in }) async -> SuggestResult {
         let start = Date()
         let ms = { Int(Date().timeIntervalSince(start) * 1000) }
         do {
@@ -35,7 +47,8 @@ final class Suggester: Sendable {
             // New session per call: single-turn, context is packed into the prompt by buildPrompt.
             // Fixed rules + examples as session instructions (Apple's recommended split); the prompt
             // carries only the dynamic part.
-            let instructions = buildInstructions(config, structured: false)  // structured path: Task 3
+            let structured = config.structuredOutput
+            let instructions = buildInstructions(config, structured: structured)
             let session = cloudAllowed
                 ? ai.generativeModelSession(
                     model: HybridModel(primary: system, secondary: ai.geminiModel(name: config.cloudModel)),
@@ -45,16 +58,35 @@ final class Suggester: Sendable {
             let options: some GenerationOptionsRepresentable = .hybrid(
                 gemini: GenerationConfig(temperature: 0.4),
                 foundationModels: FirebaseAI.GenerationOptions(temperature: 0.3))
-            let response = try await session.respond(to: buildPrompt(input, config), options: options)
-            let source: Source = response.rawResponse.modelVersion == Self.onDeviceModelVersion ? .onDevice : .cloud
-            return SuggestResult(
-                options: candidateOptions(raw: response.content, typed: input.typed, n: config.candidateCount),
-                source: source, ms: ms(), error: nil)
+            let prompt = buildPrompt(input, config)
+            let n = config.candidateCount
+            guard structured else {
+                let response = try await session.respond(to: prompt, options: options)
+                return SuggestResult(options: candidateOptions(raw: response.content, typed: input.typed, n: n),
+                                     source: Self.source(response.rawResponse), ms: ms())
+            }
+            // Streamed: each snapshot holds the sentences so far; the last one may still be mid-word.
+            var sentences: [String] = []
+            var urgent = false
+            var source: Source = .onDevice
+            for try await snap in session.streamResponse(to: prompt, generating: Suggestions.self,
+                                                                   includeSchemaInPrompt: false, options: options) {
+                source = Self.source(snap.rawResponse)
+                sentences = snap.content.sentences ?? []
+                urgent = snap.content.urgent ?? false
+                if sentences.count > 1 { await onPartial(suggestionOptions(Array(sentences.dropLast()), typed: input.typed, n: n)) }
+            }
+            return SuggestResult(options: suggestionOptions(sentences, typed: input.typed, n: n),
+                                 source: source, ms: ms(), urgent: urgent)
         } catch {
             return SuggestResult(
                 options: candidateOptions(raw: "", typed: input.typed, n: config.candidateCount),
                 source: .error, ms: ms(), error: String(describing: error))
         }
+    }
+
+    private static func source(_ r: GenerateContentResponse) -> Source {
+        r.modelVersion == onDeviceModelVersion ? .onDevice : .cloud
     }
 
     /// Plain-language on-device status for onboarding and the status badge.

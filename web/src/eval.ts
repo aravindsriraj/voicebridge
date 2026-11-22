@@ -19,6 +19,7 @@ export function mountEval(root: HTMLElement, cfg: Config): void {
     <p class="muted">Runs the shared test set (${evalSet.items.length} items, 20 of them held out from tuning) through the real model and scores whether the intended sentence is in the top 3.</p>
     <p id="ev-status">Checking on-device model…</p>
     <div class="eval-controls"><label class="switch"><input type="checkbox" id="ev-cloud"> <span>Allow cloud fallback</span></label>
+    <label class="switch"><input type="checkbox" id="ev-structured"${cfg.structured_output ? " checked" : ""}> <span>Structured output (JSON)</span></label>
     <label>Cloud model <select id="ev-model">${CLOUD_MODELS.map((m) => `<option${m === cfg.cloud_model ? " selected" : ""}>${m}</option>`).join("")}</select></label>
     <button class="pill" id="ev-run">Run eval (${evalSet.items.length} items)</button>
     <button class="secondary" id="ev-copy" disabled>Copy JSON</button></div>
@@ -42,15 +43,17 @@ export function mountEval(root: HTMLElement, cfg: Config): void {
       status.textContent = `On-device model not ready: ${e instanceof Error ? e.message : e}`;
     }
     const model = $<HTMLSelectElement>("ev-model").value;
-    const generate = makeGenerate(cloud, { ...cfg, cloud_model: model });
+    const structured = $<HTMLInputElement>("ev-structured").checked;
+    const run = { ...cfg, cloud_model: model, structured_output: structured };
+    const generate = makeGenerate(cloud, run);
     for (const [i, item] of evalSet.items.entries()) {
       const input = { typed: item.typed, partner: item.partner, turns: [], profile: evalSet.profile as Profile, phrases: [] };
-      let r = await suggest(generate, input, cfg);
+      let r = await suggest(generate, input, run);
       // Rate-limited (429): wait and retry, up to twice.
       for (let tries = 0; tries < 2 && r.error?.includes("429"); tries++) {
         status.textContent = `Rate limited on item ${i + 1}; retrying in 20 s…`;
         await sleep(20_000);
-        r = await suggest(generate, input, cfg);
+        r = await suggest(generate, input, run);
       }
       const options = r.options.filter((o) => !o.literal).map((o) => o.text);
       const row: Row = { item, options, hit: hitAtK(options, item.expected, 3), ms: r.ms, source: r.source, error: r.error };
@@ -70,7 +73,7 @@ export function mountEval(root: HTMLElement, cfg: Config): void {
           .map((r) => ({ hit: r.hit, ms: r.ms, source: r.source, typedKeys: [...r.item.typed].length, expected: r.item.expected })),
       );
     status.textContent = `Done: ${model}`;
-    const s = { cloudAllowed: cloud, model, structured: cfg.structured_output, short: summary("short"), initials: summary("initials"), holdout: summary("holdout") };
+    const s = { cloudAllowed: cloud, model, structured, short: summary("short"), initials: summary("initials"), holdout: summary("holdout") };
     $("ev-summary").innerHTML = `<pre>${esc(JSON.stringify(s, null, 2))}</pre>`;
     const copy = $<HTMLButtonElement>("ev-copy");
     copy.disabled = false;

@@ -52,11 +52,16 @@ final class AppModel: ObservableObject {
             try? await Task.sleep(for: .milliseconds(config.debounceMs))
             guard !Task.isCancelled else { return }
             self?.thinking = true
-            let r = await Suggester(config: config, cloudAllowed: cloud).suggest(input)
+            let r = await Suggester(config: config, cloudAllowed: cloud).suggest(input) { [weak self] partial in
+                // Shown dimmed until the full answer arrives; only for the newest request.
+                guard let self, id == self.requestID, self.thinking else { return }
+                self.options = partial
+            }
             // Only the newest request may update the screen.
             guard let self, !Task.isCancelled, id == self.requestID else { return }
             self.thinking = false
             self.options = r.options
+            if r.urgent && self.tone == .neutral { self.tone = .urgent }  // the user can still change it
             self.source = r.source
             self.status = r.source == .error ? Self.errorStatus(cloud: cloud) : ""
         }

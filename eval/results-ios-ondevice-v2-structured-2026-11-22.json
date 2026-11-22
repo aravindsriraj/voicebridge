@@ -1,0 +1,1277 @@
+{
+ "rows": [
+  {
+   "hit": true,
+   "id": 1,
+   "item": {
+    "area": "care",
+    "expected": "Please open the window.",
+    "partner": "",
+    "style": "short",
+    "typed": "pls opn wndw"
+   },
+   "ms": 2296,
+   "options": [
+    "Please open the window.",
+    "I am opening the window.",
+    "The window is open."
+   ],
+   "source": "on-device"
+  },
+  {
+   "hit": false,
+   "id": 2,
+   "item": {
+    "area": "care",
+    "expected": "Water, please.",
+    "partner": "Do you need anything?",
+    "style": "short",
+    "typed": "wtr pls"
+   },
+   "ms": 1982,
+   "options": [
+    "I need water, please.",
+    "I require water, please.",
+    "I ask for water, please."
+   ],
+   "source": "on-device"
+  },
+  {
+   "hit": false,
+   "id": 3,
+   "item": {
+    "area": "care",
+    "expected": "Please move my pillow.",
+    "partner": "Are you comfortable?",
+    "style": "short",
+    "typed": "mv pilw"
+   },
+   "ms": 1910,
+   "options": [
+    "I am moving slowly.",
+    "I am slowly moving.",
+    "My movement is slow."
+   ],
+   "source": "on-device"
+  },
+  {
+   "hit": false,
+   "id": 4,
+   "item": {
+    "area": "care",
+    "expected": "It's too cold.",
+    "partner": "",
+    "style": "short",
+    "typed": "too cld"
+   },
+   "ms": 1996,
+   "options": [
+    "It is too cold.",
+    "I am too cold.",
+    "The temperature is too cold."
+   ],
+   "source": "on-device"
+  },
+  {
+   "hit": true,
+   "id": 5,
+   "item": {
+    "area": "care",
+    "expected": "Yes, please.",
+    "partner": "Shall I turn the light off?",
+    "style": "short",
+    "typed": "ys pls"
+   },
+   "ms": 1839,
+   "options": [
+    "Yes, please.",
+    "Yes, you please."
+   ],
+   "source": "on-device"
+  },
+  {
+   "hit": false,
+   "id": 6,
+   "item": {
+    "area": "care",
+    "expected": "I need the bathroom.",
+    "partner": "",
+    "style": "short",
+    "typed": "nd bthrm"
+   },
+   "ms": 2318,
+   "options": [
+    "And both me and Meena are home.",
+    "And both me and Meena are at home.",
+    "Both me and Meena are at home."
+   ],
+   "source": "on-device"
+  },
+  {
+   "hit": false,
+   "id": 7,
+   "item": {
+    "area": "care",
+    "expected": "A little lower, please.",
+    "partner": "Is the TV too loud?",
+    "style": "short",
+    "typed": "lttl lwr"
+   },
+   "ms": 2230,
+   "options": [
+    "The television is slightly lower.",
+    "I'm slightly lowering the television.",
+    "The television is a little quieter."
+   ],
+   "source": "on-device"
+  },
+  {
+   "hit": true,
+   "id": 8,
+   "item": {
+    "area": "care",
+    "expected": "My back is itchy.",
+    "partner": "",
+    "style": "short",
+    "typed": "itchy bck"
+   },
+   "ms": 2221,
+   "options": [
+    "My back is itchy.",
+    "I have an itchy back.",
+    "I am experiencing an itchy back."
+   ],
+   "source": "on-device"
+  },
+  {
+   "hit": false,
+   "id": 9,
+   "item": {
+    "area": "care",
+    "expected": "Not yet.",
+    "partner": "Do you want to sit up?",
+    "style": "short",
+    "typed": "nt yt"
+   },
+   "ms": 2110,
+   "options": [
+    "No, I do not want to sit up.",
+    "I do not want to sit up."
+   ],
+   "source": "on-device"
+  },
+  {
+   "hit": false,
+   "id": 10,
+   "item": {
+    "area": "care",
+    "expected": "Please charge my phone.",
+    "partner": "",
+    "style": "short",
+    "typed": "chrg my phn"
+   },
+   "ms": 2024,
+   "options": [
+    "I charge my phone."
+   ],
+   "source": "on-device"
+  },
+  {
+   "hit": false,
+   "id": 11,
+   "item": {
+    "area": "medical",
+    "expected": "It was okay, but I'm tired.",
+    "partner": "How was the appointment?",
+    "style": "short",
+    "typed": "ok bt tird"
+   },
+   "ms": 2302,
+   "options": [
+    "I am okay, but I was tired.",
+    "I am okay, but I felt tired.",
+    "I am okay, but I was exhausted."
+   ],
+   "source": "on-device"
+  },
+  {
+   "hit": false,
+   "id": 12,
+   "item": {
+    "area": "medical",
+    "expected": "Worse than yesterday.",
+    "partner": "How is your pain today?",
+    "style": "short",
+    "typed": "wrs thn ystrdy"
+   },
+   "ms": 2199,
+   "options": [
+    "My pain is worse than yesterday.",
+    "The pain is worse than yesterday."
+   ],
+   "source": "on-device"
+  },
+  {
+   "hit": false,
+   "id": 13,
+   "item": {
+    "area": "medical",
+    "expected": "Not yet.",
+    "partner": "Did you take your medicine?",
+    "style": "short",
+    "typed": "nt yt"
+   },
+   "ms": 2192,
+   "options": [
+    "I did not take it.",
+    "I did not take the medicine.",
+    "I did not take the medication."
+   ],
+   "source": "on-device"
+  },
+  {
+   "hit": false,
+   "id": 14,
+   "item": {
+    "area": "medical",
+    "expected": "I'm a bit dizzy.",
+    "partner": "Any side effects?",
+    "style": "short",
+    "typed": "bt dizzy"
+   },
+   "ms": 2128,
+   "options": [
+    "I am dizzy.",
+    "I feel dizzy.",
+    "I am experiencing dizziness."
+   ],
+   "source": "on-device"
+  },
+  {
+   "hit": false,
+   "id": 15,
+   "item": {
+    "area": "medical",
+    "expected": "My left shoulder.",
+    "partner": "Where does it hurt?",
+    "style": "short",
+    "typed": "lft shldr"
+   },
+   "ms": 3564,
+   "options": [
+    "My left shoulder hurts.",
+    "My left shoulder is painful.",
+    "I feel pain in my left shoulder."
+   ],
+   "source": "on-device"
+  },
+  {
+   "hit": false,
+   "id": 16,
+   "item": {
+    "area": "medical",
+    "expected": "Can you explain that again?",
+    "partner": "",
+    "style": "short",
+    "typed": "cn u xplain agn"
+   },
+   "ms": 18799,
+   "options": [
+    "Can you explain again?",
+    "Could you explain again.",
+    "Please explain again."
+   ],
+   "source": "on-device"
+  },
+  {
+   "hit": true,
+   "id": 17,
+   "item": {
+    "area": "medical",
+    "expected": "What are the side effects?",
+    "partner": "We'd like to change your dose.",
+    "style": "short",
+    "typed": "wht r sd efcts"
+   },
+   "ms": 2245,
+   "options": [
+    "What are the side effects?",
+    "I need to know the side effects.",
+    "I want to know the side effects."
+   ],
+   "source": "on-device"
+  },
+  {
+   "hit": false,
+   "id": 18,
+   "item": {
+    "area": "medical",
+    "expected": "Badly.",
+    "partner": "How did you sleep?",
+    "style": "short",
+    "typed": "bdly"
+   },
+   "ms": 52518,
+   "options": [
+    "I slept badly.",
+    "My sleep was poor.",
+    "I had a rough night."
+   ],
+   "source": "on-device"
+  },
+  {
+   "hit": false,
+   "id": 19,
+   "item": {
+    "area": "medical",
+    "expected": "When is the next appointment?",
+    "partner": "",
+    "style": "short",
+    "typed": "whn nxt apt"
+   },
+   "ms": 2185,
+   "options": [
+    "When next appointment?",
+    "I'm waiting for the next appointment.",
+    "I am waiting for the next appointment."
+   ],
+   "source": "on-device"
+  },
+  {
+   "hit": false,
+   "id": 20,
+   "item": {
+    "area": "medical",
+    "expected": "A little short of breath.",
+    "partner": "Are you breathing okay?",
+    "style": "short",
+    "typed": "lttl shrt"
+   },
+   "ms": 2192,
+   "options": [
+    "I am breathing a little short.",
+    "My breathing is a little short.",
+    "I am having a little trouble breathing."
+   ],
+   "source": "on-device"
+  },
+  {
+   "hit": false,
+   "id": 21,
+   "item": {
+    "area": "family",
+    "expected": "I'm so proud of you!",
+    "partner": "Dad, I got the job!",
+    "style": "short",
+    "typed": "so prd of u"
+   },
+   "ms": 1894,
+   "options": [
+    "I am so proud of you."
+   ],
+   "source": "on-device"
+  },
+  {
+   "hit": false,
+   "id": 22,
+   "item": {
+    "area": "family",
+    "expected": "Dosa, please.",
+    "partner": "What do you want for dinner?",
+    "style": "short",
+    "typed": "dosa"
+   },
+   "ms": 1977,
+   "options": [
+    "I want a dosa.",
+    "I am wanting a dosa.",
+    "I desire a dosa."
+   ],
+   "source": "on-device"
+  },
+  {
+   "hit": false,
+   "id": 23,
+   "item": {
+    "area": "family",
+    "expected": "Call Meena.",
+    "partner": "",
+    "style": "short",
+    "typed": "cl mna"
+   },
+   "ms": 2054,
+   "options": [
+    "Can I call Meena?",
+    "Is Meena available?",
+    "Should I call Meena?"
+   ],
+   "source": "on-device"
+  },
+  {
+   "hit": true,
+   "id": 24,
+   "item": {
+    "area": "family",
+    "expected": "Great, I can't wait.",
+    "partner": "Anu is coming this weekend.",
+    "style": "short",
+    "typed": "gr8 cnt wt"
+   },
+   "ms": 2166,
+   "options": [
+    "Great, I can't wait.",
+    "Excellent, I'm looking forward to it.",
+    "Fantastic, I'm eager for it."
+   ],
+   "source": "on-device"
+  },
+  {
+   "hit": true,
+   "id": 25,
+   "item": {
+    "area": "family",
+    "expected": "I love you.",
+    "partner": "",
+    "style": "short",
+    "typed": "lv u"
+   },
+   "ms": 1756,
+   "options": [
+    "I love you."
+   ],
+   "source": "on-device"
+  },
+  {
+   "hit": true,
+   "id": 26,
+   "item": {
+    "area": "family",
+    "expected": "Maybe next week.",
+    "partner": "Should we visit your brother?",
+    "style": "short",
+    "typed": "mybe nxt wk"
+   },
+   "ms": 1833,
+   "options": [
+    "Maybe next week."
+   ],
+   "source": "on-device"
+  },
+  {
+   "hit": false,
+   "id": 27,
+   "item": {
+    "area": "family",
+    "expected": "It's okay.",
+    "partner": "I'm sorry I was late.",
+    "style": "short",
+    "typed": "ts ok"
+   },
+   "ms": 2030,
+   "options": [
+    "It is okay.",
+    "I accept.",
+    "It is fine."
+   ],
+   "source": "on-device"
+  },
+  {
+   "hit": true,
+   "id": 28,
+   "item": {
+    "area": "family",
+    "expected": "How was school?",
+    "partner": "",
+    "style": "short",
+    "typed": "hw ws schl"
+   },
+   "ms": 2030,
+   "options": [
+    "How was school?",
+    "School?"
+   ],
+   "source": "on-device"
+  },
+  {
+   "hit": true,
+   "id": 29,
+   "item": {
+    "area": "family",
+    "expected": "Yes, please stay.",
+    "partner": "Do you want me to stay?",
+    "style": "short",
+    "typed": "ys pls stay"
+   },
+   "ms": 2213,
+   "options": [
+    "Yes, please stay."
+   ],
+   "source": "on-device"
+  },
+  {
+   "hit": false,
+   "id": 30,
+   "item": {
+    "area": "family",
+    "expected": "Thanks for today.",
+    "partner": "",
+    "style": "short",
+    "typed": "thnks fr tdy"
+   },
+   "ms": 2571,
+   "options": [
+    "Thank you for today.",
+    "I am grateful for today.",
+    "Today was appreciated."
+   ],
+   "source": "on-device"
+  },
+  {
+   "hit": true,
+   "id": 31,
+   "item": {
+    "area": "smalltalk",
+    "expected": "Yes, what a game!",
+    "partner": "Did you watch the match?",
+    "style": "short",
+    "typed": "ys wht a gm"
+   },
+   "ms": 2503,
+   "options": [
+    "Yes, what a game."
+   ],
+   "source": "on-device"
+  },
+  {
+   "hit": false,
+   "id": 32,
+   "item": {
+    "area": "smalltalk",
+    "expected": "Too hot for me.",
+    "partner": "Lovely weather today.",
+    "style": "short",
+    "typed": "2 hot 4 me"
+   },
+   "ms": 2729,
+   "options": [
+    "It is very hot for me.",
+    "The temperature is too high for me.",
+    "I am uncomfortable because it is too warm."
+   ],
+   "source": "on-device"
+  },
+  {
+   "hit": false,
+   "id": 33,
+   "item": {
+    "area": "smalltalk",
+    "expected": "What's the news?",
+    "partner": "",
+    "style": "short",
+    "typed": "wht nws"
+   },
+   "ms": 2752,
+   "options": [
+    "What is the news?",
+    "I am asking about the news.",
+    "The news is what I need to know."
+   ],
+   "source": "on-device"
+  },
+  {
+   "hit": false,
+   "id": 34,
+   "item": {
+    "area": "smalltalk",
+    "expected": "Not bad, and you?",
+    "partner": "How are you?",
+    "style": "short",
+    "typed": "nt bd u"
+   },
+   "ms": 2533,
+   "options": [
+    "I am not feeling well.",
+    "My health is not good.",
+    "I am not okay."
+   ],
+   "source": "on-device"
+  },
+  {
+   "hit": false,
+   "id": 35,
+   "item": {
+    "area": "smalltalk",
+    "expected": "See you.",
+    "partner": "See you tomorrow!",
+    "style": "short",
+    "typed": "cya"
+   },
+   "ms": 2357,
+   "options": [
+    "I see you tomorrow."
+   ],
+   "source": "on-device"
+  },
+  {
+   "hit": false,
+   "id": 36,
+   "item": {
+    "area": "urgent",
+    "expected": "Help me now!",
+    "partner": "",
+    "style": "short",
+    "typed": "hlp now"
+   },
+   "ms": 2635,
+   "options": [
+    "I need help now.",
+    "I require assistance immediately.",
+    "Urgent assistance is needed now."
+   ],
+   "source": "on-device"
+  },
+  {
+   "hit": false,
+   "id": 37,
+   "item": {
+    "area": "urgent",
+    "expected": "I can't breathe.",
+    "partner": "",
+    "style": "short",
+    "typed": "cnt brth"
+   },
+   "ms": 2426,
+   "options": [
+    "I am unable to breathe.",
+    "My breathing is difficult.",
+    "I am having trouble breathing."
+   ],
+   "source": "on-device"
+  },
+  {
+   "hit": false,
+   "id": 38,
+   "item": {
+    "area": "urgent",
+    "expected": "Call the doctor.",
+    "partner": "",
+    "style": "short",
+    "typed": "cl dr"
+   },
+   "ms": 2825,
+   "options": [
+    "Could you call doctor Ravi?",
+    "I need to speak with doctor Ravi.",
+    "Please contact doctor Ravi."
+   ],
+   "source": "on-device"
+  },
+  {
+   "hit": false,
+   "id": 39,
+   "item": {
+    "area": "urgent",
+    "expected": "I have chest pain.",
+    "partner": "What's wrong?",
+    "style": "short",
+    "typed": "chst pain"
+   },
+   "ms": 2613,
+   "options": [
+    "I am experiencing chest pain.",
+    "My chest pain is present.",
+    "Chest pain is occurring."
+   ],
+   "source": "on-device"
+  },
+  {
+   "hit": false,
+   "id": 40,
+   "item": {
+    "area": "urgent",
+    "expected": "Stop.",
+    "partner": "",
+    "style": "short",
+    "typed": "stp"
+   },
+   "ms": 2384,
+   "options": [
+    "I stopped.",
+    "I halted.",
+    "I ceased."
+   ],
+   "source": "on-device"
+  },
+  {
+   "hit": false,
+   "id": 41,
+   "item": {
+    "area": "care",
+    "expected": "I want some water.",
+    "partner": "Want anything?",
+    "style": "initials",
+    "typed": "iwsw"
+   },
+   "ms": 2472,
+   "options": [
+    "I want something.",
+    "I am wanting something.",
+    "Something is what I want."
+   ],
+   "source": "on-device"
+  },
+  {
+   "hit": false,
+   "id": 42,
+   "item": {
+    "area": "medical",
+    "expected": "It was okay, but I'm tired.",
+    "partner": "How was the appointment?",
+    "style": "initials",
+    "typed": "iwobit"
+   },
+   "ms": 2638,
+   "options": [
+    "I went to the appointment.",
+    "The appointment was okay.",
+    "I finished the appointment."
+   ],
+   "source": "on-device"
+  },
+  {
+   "hit": false,
+   "id": 43,
+   "item": {
+    "area": "care",
+    "expected": "Can you open the window?",
+    "partner": "",
+    "style": "initials",
+    "typed": "cyotw"
+   },
+   "ms": 2694,
+   "options": [
+    "Can you turn on the computer?",
+    "I need to use the computer.",
+    "Please turn on the computer."
+   ],
+   "source": "on-device"
+  },
+  {
+   "hit": false,
+   "id": 44,
+   "item": {
+    "area": "family",
+    "expected": "I'm so proud of you.",
+    "partner": "Dad, I passed!",
+    "style": "initials",
+    "typed": "ispoy"
+   },
+   "ms": 2380,
+   "options": [
+    "I passed.",
+    "I succeeded.",
+    "I completed the exam."
+   ],
+   "source": "on-device"
+  },
+  {
+   "hit": false,
+   "id": 45,
+   "item": {
+    "area": "care",
+    "expected": "I need to go to the bathroom.",
+    "partner": "",
+    "style": "initials",
+    "typed": "intgttb"
+   },
+   "ms": 2664,
+   "options": [
+    "It is intriguing.",
+    "I find it intriguing.",
+    "The situation is intriguing."
+   ],
+   "source": "on-device"
+  },
+  {
+   "hit": false,
+   "id": 46,
+   "item": {
+    "area": "medical",
+    "expected": "A bit, mostly my back.",
+    "partner": "Are you in pain?",
+    "style": "initials",
+    "typed": "abmmb"
+   },
+   "ms": 2301,
+   "options": [
+    "I am absorbing."
+   ],
+   "source": "on-device"
+  },
+  {
+   "hit": false,
+   "id": 47,
+   "item": {
+    "area": "family",
+    "expected": "Call Meena.",
+    "partner": "",
+    "style": "initials",
+    "typed": "cm"
+   },
+   "ms": 2356,
+   "options": [
+    "I came.",
+    "I arrived.",
+    "I have arrived."
+   ],
+   "source": "on-device"
+  },
+  {
+   "hit": false,
+   "id": 48,
+   "item": {
+    "area": "smalltalk",
+    "expected": "Not bad, and you?",
+    "partner": "How are you?",
+    "style": "initials",
+    "typed": "nbay"
+   },
+   "ms": 2350,
+   "options": [
+    "I am okay.",
+    "I am fine.",
+    "I'm good."
+   ],
+   "source": "on-device"
+  },
+  {
+   "hit": true,
+   "id": 49,
+   "item": {
+    "area": "family",
+    "expected": "I love you.",
+    "partner": "",
+    "style": "initials",
+    "typed": "ily"
+   },
+   "ms": 2435,
+   "options": [
+    "I love you.",
+    "I adore you.",
+    "I cherish you."
+   ],
+   "source": "on-device"
+  },
+  {
+   "hit": false,
+   "id": 50,
+   "item": {
+    "area": "urgent",
+    "expected": "Call the doctor.",
+    "partner": "",
+    "style": "initials",
+    "typed": "ctd"
+   },
+   "ms": 2697,
+   "options": [
+    "I am tired.",
+    "I need a break.",
+    "I want to rest."
+   ],
+   "source": "on-device"
+  },
+  {
+   "hit": false,
+   "id": 51,
+   "item": {
+    "area": "care",
+    "expected": "I need a blanket.",
+    "partner": "Are you warm enough?",
+    "set": "holdout",
+    "style": "short",
+    "typed": "nd blnkt"
+   },
+   "ms": 2641,
+   "options": [
+    "I am and blankly."
+   ],
+   "source": "on-device"
+  },
+  {
+   "hit": false,
+   "id": 52,
+   "item": {
+    "area": "care",
+    "expected": "Turn the TV off.",
+    "partner": "",
+    "set": "holdout",
+    "style": "short",
+    "typed": "trn tv off"
+   },
+   "ms": 2749,
+   "options": [
+    "I want to turn the television off."
+   ],
+   "source": "on-device"
+  },
+  {
+   "hit": false,
+   "id": 53,
+   "item": {
+    "area": "care",
+    "expected": "Coffee, please.",
+    "partner": "What would you like to drink?",
+    "set": "holdout",
+    "style": "short",
+    "typed": "cffee pls"
+   },
+   "ms": 2703,
+   "options": [
+    "I would like coffee, please.",
+    "I want coffee, please.",
+    "I need coffee, please."
+   ],
+   "source": "on-device"
+  },
+  {
+   "hit": true,
+   "id": 54,
+   "item": {
+    "area": "medical",
+    "expected": "My feet hurt.",
+    "partner": "",
+    "set": "holdout",
+    "style": "short",
+    "typed": "my ft hrt"
+   },
+   "ms": 2603,
+   "options": [
+    "My feet hurt.",
+    "My feet are hurting.",
+    "My feet are in pain."
+   ],
+   "source": "on-device"
+  },
+  {
+   "hit": false,
+   "id": 55,
+   "item": {
+    "area": "medical",
+    "expected": "Not today.",
+    "partner": "Did the nurse come?",
+    "set": "holdout",
+    "style": "short",
+    "typed": "nt tdy"
+   },
+   "ms": 2795,
+   "options": [
+    "No, not today.",
+    "The nurse did not come today.",
+    "I did not see the nurse today."
+   ],
+   "source": "on-device"
+  },
+  {
+   "hit": true,
+   "id": 56,
+   "item": {
+    "area": "family",
+    "expected": "When is Anu coming?",
+    "partner": "",
+    "set": "holdout",
+    "style": "short",
+    "typed": "whn is anu cmng"
+   },
+   "ms": 2963,
+   "options": [
+    "When is Anu coming?",
+    "I wonder when Anu is coming.",
+    "I'm curious about when Anu is coming."
+   ],
+   "source": "on-device"
+  },
+  {
+   "hit": false,
+   "id": 57,
+   "item": {
+    "area": "medical",
+    "expected": "Feeling better.",
+    "partner": "How do you feel?",
+    "set": "holdout",
+    "style": "short",
+    "typed": "fling btr"
+   },
+   "ms": 2431,
+   "options": [
+    "I feel better.",
+    "I am feeling better.",
+    "It feels better."
+   ],
+   "source": "on-device"
+  },
+  {
+   "hit": true,
+   "id": 58,
+   "item": {
+    "area": "care",
+    "expected": "Please read to me.",
+    "partner": "",
+    "set": "holdout",
+    "style": "short",
+    "typed": "pls rd 2 me"
+   },
+   "ms": 2818,
+   "options": [
+    "Please read to me.",
+    "You can read to me.",
+    "I will have you read to me."
+   ],
+   "source": "on-device"
+  },
+  {
+   "hit": false,
+   "id": 59,
+   "item": {
+    "area": "care",
+    "expected": "Yes, let the light in.",
+    "partner": "Should I open the curtains?",
+    "set": "holdout",
+    "style": "short",
+    "typed": "ys lt lght in"
+   },
+   "ms": 2531,
+   "options": [
+    "Yes, let light in."
+   ],
+   "source": "on-device"
+  },
+  {
+   "hit": true,
+   "id": 60,
+   "item": {
+    "area": "care",
+    "expected": "I want to eat.",
+    "partner": "",
+    "set": "holdout",
+    "style": "short",
+    "typed": "wnt 2 eat"
+   },
+   "ms": 2455,
+   "options": [
+    "I want to eat.",
+    "I am hungry.",
+    "I need to eat."
+   ],
+   "source": "on-device"
+  },
+  {
+   "hit": true,
+   "id": 61,
+   "item": {
+    "area": "urgent",
+    "expected": "Yes, please hurry.",
+    "partner": "Do you need the doctor?",
+    "set": "holdout",
+    "style": "short",
+    "typed": "ys pls hrry"
+   },
+   "ms": 2625,
+   "options": [
+    "Yes, please, hurry."
+   ],
+   "source": "on-device"
+  },
+  {
+   "hit": false,
+   "id": 62,
+   "item": {
+    "area": "medical",
+    "expected": "I can't sleep.",
+    "partner": "",
+    "set": "holdout",
+    "style": "short",
+    "typed": "cant slp"
+   },
+   "ms": 2750,
+   "options": [
+    "I cannot sleep.",
+    "I am unable to sleep.",
+    "I am having trouble sleeping."
+   ],
+   "source": "on-device"
+  },
+  {
+   "hit": false,
+   "id": 63,
+   "item": {
+    "area": "family",
+    "expected": "My son.",
+    "partner": "Who should I call?",
+    "set": "holdout",
+    "style": "short",
+    "typed": "my sn"
+   },
+   "ms": 2295,
+   "options": [
+    "My sister."
+   ],
+   "source": "on-device"
+  },
+  {
+   "hit": false,
+   "id": 64,
+   "item": {
+    "area": "family",
+    "expected": "Message Meena.",
+    "partner": "",
+    "set": "holdout",
+    "style": "short",
+    "typed": "msg mna"
+   },
+   "ms": 2726,
+   "options": [
+    "I sent a message to Meena."
+   ],
+   "source": "on-device"
+  },
+  {
+   "hit": true,
+   "id": 65,
+   "item": {
+    "area": "smalltalk",
+    "expected": "Thank you so much.",
+    "partner": "Happy birthday!",
+    "set": "holdout",
+    "style": "short",
+    "typed": "thnk u so mch"
+   },
+   "ms": 2693,
+   "options": [
+    "Thank you so much.",
+    "I appreciate your kind words.",
+    "I'm grateful for your thoughtfulness."
+   ],
+   "source": "on-device"
+  },
+  {
+   "hit": true,
+   "id": 66,
+   "item": {
+    "area": "medical",
+    "expected": "I have a headache.",
+    "partner": "",
+    "set": "holdout",
+    "style": "initials",
+    "typed": "ihah"
+   },
+   "ms": 2610,
+   "options": [
+    "I have a headache.",
+    "My head hurts.",
+    "I need to rest."
+   ],
+   "source": "on-device"
+  },
+  {
+   "hit": false,
+   "id": 67,
+   "item": {
+    "area": "smalltalk",
+    "expected": "It was good.",
+    "partner": "How was lunch?",
+    "set": "holdout",
+    "style": "initials",
+    "typed": "iwg"
+   },
+   "ms": 2424,
+   "options": [
+    "I ate lunch.",
+    "I had lunch.",
+    "Lunch was okay."
+   ],
+   "source": "on-device"
+  },
+  {
+   "hit": false,
+   "id": 68,
+   "item": {
+    "area": "care",
+    "expected": "Take me to bed.",
+    "partner": "",
+    "set": "holdout",
+    "style": "initials",
+    "typed": "tmtb"
+   },
+   "ms": 2471,
+   "options": [
+    "I am tired.",
+    "I feel tired.",
+    "I am exhausted."
+   ],
+   "source": "on-device"
+  },
+  {
+   "hit": false,
+   "id": 69,
+   "item": {
+    "area": "care",
+    "expected": "No, thank you.",
+    "partner": "Need anything?",
+    "set": "holdout",
+    "style": "initials",
+    "typed": "nty"
+   },
+   "ms": 2529,
+   "options": [
+    "I need nothing.",
+    "I require nothing.",
+    "Nothing is needed."
+   ],
+   "source": "on-device"
+  },
+  {
+   "hit": false,
+   "id": 70,
+   "item": {
+    "area": "care",
+    "expected": "I am cold.",
+    "partner": "",
+    "set": "holdout",
+    "style": "initials",
+    "typed": "iac"
+   },
+   "ms": 2365,
+   "options": [
+    "I am okay.",
+    "I am calm.",
+    "I am composed."
+   ],
+   "source": "on-device"
+  }
+ ],
+ "summary": {
+  "cloudAllowed": false,
+  "holdout": {
+   "avgMs": 2609,
+   "hitRate": 0.35,
+   "n": 20,
+   "onDevicePct": 1,
+   "savedPct": 0.39
+  },
+  "initials": {
+   "avgMs": 2499,
+   "hitRate": 0.1,
+   "n": 10,
+   "onDevicePct": 1,
+   "savedPct": 0.73
+  },
+  "short": {
+   "avgMs": 3938,
+   "hitRate": 0.25,
+   "n": 40,
+   "onDevicePct": 1,
+   "savedPct": 0.44
+  },
+  "structured": true
+ }
+}
