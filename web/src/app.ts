@@ -1,5 +1,6 @@
 import { buildPrompt, buildReplyPrompt, keystrokeSavings, topPhrases, type Config, type Option, type Tone, type Turn } from "./core";
-import { initOnDevice, makeGenerate, onDeviceAvailability, type Generate, type Source } from "./ai";
+import { initOnDevice, makeGenerate, onDeviceAvailability, onDeviceImageAvailability, type Generate, type Source } from "./ai";
+import { readScene, SCENE_TTL_MS, type Scene } from "./look";
 import { createLatest } from "./latest";
 import { Listener, listenLanguage } from "./listen";
 import { loadLocal, loadSettings, saveLocal, saveSettings, type LocalData, type Settings } from "./store";
@@ -29,6 +30,7 @@ const ICONS: Record<string, string> = {
   smile: '<circle cx="12" cy="12" r="9"/><path d="M8.5 14a4 4 0 0 0 7 0M9 9.5h.01M15 9.5h.01"/>',
   x: '<path d="M7 7l10 10M17 7 7 17"/>',
   person: '<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',
+  camera: '<path d="M4 8h3l2-3h6l2 3h3v11H4V8Z"/><circle cx="12" cy="13" r="3.5"/>',
   ear: '<path d="M6 8.5a6 6 0 1 1 12 0c0 3.5-3 4.5-3 7.5a3.5 3.5 0 0 1-6.6 1.6"/><path d="M9 9a3 3 0 0 1 6 0c0 1.5-1.5 2-1.5 3.5"/>',
 };
 const icon = (name: string) =>
@@ -62,7 +64,7 @@ function renderOnboarding(root: HTMLElement, cfg: Config, settings: Settings, de
             }</p>`
           : `<div class="card">
               <p class="card-title">This browser can't make suggestions privately yet.</p>
-              <p class="muted">You can use Google's cloud instead. What you type, the recent conversation, your profile and quick phrases are sent to make suggestions.</p>
+              <p class="muted">You can use Google's cloud instead. What you type, the recent conversation, your profile, quick phrases and photos you use with Look are sent to make suggestions.</p>
               <label class="switch"><input type="checkbox" id="ob-cloud"> <span>Use Google's cloud for suggestions</span></label>
               <details><summary>Turn on Chrome's built-in AI instead</summary>
                 <p class="muted">In Chrome 139 or later on a computer, open <code>chrome://flags/#prompt-api-for-gemini-nano-multimodal-input</code>, choose Enabled, then restart Chrome.</p>
@@ -127,6 +129,9 @@ function renderMain(root: HTMLElement, cfg: Config, settings: Settings, device: 
     /** The partner line the user already answered: no replies are offered for it again. */
     repliedTo: "",
     replies: null as { to: string; options: Option[] } | null,
+    /** Look: a photo read into text; shapes suggestions until removed or 10 minutes pass. */
+    scene: null as Scene | null,
+    reading: false,
   };
 
   root.innerHTML = `
@@ -134,6 +139,8 @@ function renderMain(root: HTMLElement, cfg: Config, settings: Settings, device: 
       <header class="top">
         <span id="chip"></span>
         <span class="top-actions">
+          <button class="icon-btn" id="look" aria-label="Look: use a photo for suggestions" hidden>${icon("camera")}</button>
+          <input type="file" id="look-file" accept="image/*" capture="environment" hidden>
           ${listen ? `<button class="listen" id="listen" aria-pressed="false">${icon("ear")}<span>Listen</span></button>` : ""}
           <button class="icon-btn account-btn" id="open-account" aria-label="Sync across your devices">${icon("person")}<span class="dot" hidden></span></button>
           <button class="icon-btn" id="open-settings" aria-label="Settings">${icon("gear")}</button>
@@ -145,6 +152,7 @@ function renderMain(root: HTMLElement, cfg: Config, settings: Settings, device: 
         </label>
         <div id="partner"></div>
         <div id="spoken" aria-live="polite"></div>
+        <div id="scene"></div>
         <div id="options"></div>
         <p id="status" class="status" role="status"></p>
       </section>
@@ -185,6 +193,12 @@ function renderMain(root: HTMLElement, cfg: Config, settings: Settings, device: 
   }
 
   function renderStage() {
+    const sc = currentScene();
+    $("scene").innerHTML = s.reading
+      ? `<p class="thinking"><span class="spinner"></span>Reading the photo</p>`
+      : sc
+        ? `<div class="scene-chip"><img src="${sc.thumb}" alt=""><div><p class="small">${sc.via === "on-device" ? "Read in this browser" : "Looked with cloud"}</p><p class="scene-text">${esc(sc.text)}</p></div><button class="icon-btn" id="scene-remove" aria-label="Remove photo">${icon("x")}</button></div>`
+        : "";
     $("partner").innerHTML = s.hearing
       ? `<p class="small listening-label">Listening</p><p class="partner live">${esc(s.hearing)}</p>`
       : s.partner
@@ -254,7 +268,14 @@ function renderMain(root: HTMLElement, cfg: Config, settings: Settings, device: 
     timer = window.setTimeout(async () => {
       s.thinking = true;
       renderStage();
-      const input = { typed: s.typed, partner: s.partner, turns: s.turns, profile: data.profile, phrases: quick() };
+      const input = {
+        typed: s.typed,
+        partner: s.partner,
+        turns: s.turns,
+        profile: data.profile,
+        phrases: quick(),
+        scene: currentScene()?.text,
+      };
       const fresh = () => input.typed === s.typed && input.partner === s.partner;
       const prompt = replyTo ? buildReplyPrompt(input, cfg) : buildPrompt(input, cfg);
       const r = await latest.run(
@@ -284,6 +305,48 @@ function renderMain(root: HTMLElement, cfg: Config, settings: Settings, device: 
       renderChip();
     }, replyTo ? 0 : cfg.debounce_ms); // the partner's line arrives whole: no need to wait
   }
+
+  function currentScene(): Scene | null {
+    if (s.scene && Date.now() - s.scene.at > SCENE_TTL_MS) s.scene = null; // old photos stop shaping suggestions
+    return s.scene;
+  }
+
+  /** Look is offered when Nano can take images here, or the user allowed the cloud. */
+  let imageOnDevice = false;
+  void onDeviceImageAvailability().then((a) => {
+    imageOnDevice = a !== "unavailable";
+    updateLook();
+  });
+  function updateLook() {
+    $<HTMLButtonElement>("look").hidden = !imageOnDevice && !settings.cloudSuggestions;
+  }
+  $("look").addEventListener("click", () => $<HTMLInputElement>("look-file").click());
+  $<HTMLInputElement>("look-file").addEventListener("change", async (e) => {
+    const input = e.target as HTMLInputElement;
+    const file = input.files?.[0];
+    input.value = "";
+    if (!file) return;
+    Object.assign(s, { reading: true, status: "" });
+    renderStage();
+    try {
+      s.scene = await readScene(file, settings.cloudSuggestions, cfg);
+      if (!s.scene) s.status = "Couldn't read anything in that photo.";
+    } catch {
+      s.status = "Couldn't read that photo. Try again, or turn on cloud suggestions in Settings.";
+    }
+    s.reading = false;
+    s.replies = null; // the photo changes what fits
+    scheduleSuggest();
+    renderStage();
+    typedEl.focus();
+  });
+  $("scene").addEventListener("click", (e) => {
+    if (!(e.target as HTMLElement).closest("#scene-remove")) return;
+    s.scene = null;
+    s.replies = null;
+    scheduleSuggest();
+    renderStage();
+  });
 
   function clearTyped() {
     typedEl.value = "";
@@ -600,7 +663,7 @@ function renderMain(root: HTMLElement, cfg: Config, settings: Settings, device: 
               <label class="switch"><input type="checkbox" id="set-cloud" ${settings.cloudSuggestions ? "checked" : ""}> <span>Use the cloud when on-device AI isn't available</span></label>
               <label class="switch"><input type="checkbox" id="set-voice" ${settings.cloudVoice ? "checked" : ""}> <span>Expressive cloud voice</span></label>
             </div>
-            <p class="muted small">In this browser: suggestions (when available), listening and the default voice. Sent to Google only if switched on: what you type, the recent conversation, your profile and quick phrases, for suggestions; the one sentence you choose, for the expressive voice.</p>
+            <p class="muted small">In this browser: suggestions (when available), listening and the default voice. Sent to Google only if switched on: what you type, the recent conversation, your profile, quick phrases and Look photos, for suggestions; the one sentence you choose, for the expressive voice.</p>
           </section>
 
 
@@ -630,6 +693,7 @@ function renderMain(root: HTMLElement, cfg: Config, settings: Settings, device: 
       });
       saveSettings(settings);
       generate = makeGenerate(settings.cloudSuggestions, cfg);
+      updateLook();
       if (synced() === lastSaved) return;
       lastSaved = synced();
       data.updatedAt = Date.now();
@@ -672,7 +736,7 @@ function renderMain(root: HTMLElement, cfg: Config, settings: Settings, device: 
         data.spokenCounts = {};
         saveLocal(data);
       }
-      else if (t.id === "set-clear-convo") Object.assign(s, { turns: [], partner: "" });
+      else if (t.id === "set-clear-convo") Object.assign(s, { turns: [], partner: "", scene: null, replies: null });
       else return;
       persist();
       openSettings();

@@ -73,3 +73,38 @@ export async function onDeviceAvailability(): Promise<Availability> {
     return "unavailable";
   }
 }
+
+// ---------- Look: read a photo once into text ----------
+
+const withImage = [{ type: "text" as const, languages: ["en"] }, { type: "image" as const }];
+const DESCRIBE =
+  "List what's here that someone might want to talk about: written text (menu items, labels, signs) and key objects. Under 60 words. Plain text, no preamble.";
+
+/** Can Gemini Nano take an image in this browser (needs Chrome's multimodal input)? */
+export async function onDeviceImageAvailability(): Promise<Availability> {
+  const LM = (globalThis as { LanguageModel?: { availability(o: object): Promise<Availability> } }).LanguageModel;
+  if (!LM) return "unavailable";
+  try {
+    return await LM.availability({ expectedInputs: withImage, expectedOutputs: english });
+  } catch {
+    return "unavailable";
+  }
+}
+
+/** One hybrid request with the photo: Nano reads it on-device; the cloud only if the user allowed it. */
+export async function describeImage(
+  image: { data: string; mimeType: string },
+  cloudAllowed: boolean,
+  cfg: Config,
+): Promise<{ text: string; source: Source }> {
+  const m = getGenerativeModel(ai, {
+    mode: cloudAllowed ? InferenceMode.PREFER_ON_DEVICE : InferenceMode.ONLY_ON_DEVICE,
+    inCloudParams: { model: cfg.cloud_model, generationConfig: { temperature: 0.2 } },
+    onDeviceParams: { createOptions: { expectedInputs: withImage, expectedOutputs: english } },
+  });
+  const { response } = await m.generateContent([DESCRIBE, { type: "inlineData", inlineData: image }]);
+  return {
+    text: response.text().trim(),
+    source: response.inferenceSource === InferenceSource.ON_DEVICE ? "on-device" : "cloud",
+  };
+}
