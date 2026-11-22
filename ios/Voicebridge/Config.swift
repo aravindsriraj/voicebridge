@@ -26,7 +26,11 @@ final class ConfigStore: ObservableObject {
         _ = try? await rc.fetchAndActivate()
         var merged: [String: Any] = [:]
         for (key, value) in Self.defaultsJSON {
-            merged[key] = value is NSNumber ? rc[key].numberValue.intValue : (rc[key].stringValue)
+            if let n = value as? NSNumber, CFGetTypeID(n) == CFBooleanGetTypeID() {
+                merged[key] = rc[key].boolValue
+            } else {
+                merged[key] = value is NSNumber ? rc[key].numberValue.intValue : rc[key].stringValue
+            }
         }
         config = Self.decode(merged)
     }

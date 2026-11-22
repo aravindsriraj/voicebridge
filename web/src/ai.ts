@@ -9,7 +9,7 @@ const english = [{ type: "text" as const, languages: ["en"] }];
 
 function model(cloudAllowed: boolean, cfg: Config) {
   // Fixed rules + examples go in as system instructions; each request carries only the dynamic part.
-  const instructions = buildInstructions(cfg);
+  const instructions = buildInstructions(cfg, false); // structured path: Task 2
   return getGenerativeModel(ai, {
     // Cloud only when the user switched it on; otherwise on-device or nothing.
     mode: cloudAllowed ? InferenceMode.PREFER_ON_DEVICE : InferenceMode.ONLY_ON_DEVICE,

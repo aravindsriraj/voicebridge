@@ -33,7 +33,7 @@ export async function loadConfig(): Promise<Config> {
   await Promise.race([fetchAndActivate(rc).catch(() => false), new Promise((r) => setTimeout(r, 2000))]);
   const entries = Object.entries(defaults).map(([k, v]) => {
     const val = getValue(rc, k);
-    return [k, typeof v === "number" ? val.asNumber() : val.asString()];
+    return [k, typeof v === "number" ? val.asNumber() : typeof v === "boolean" ? val.asBoolean() : val.asString()];
   });
   return Object.fromEntries(entries) as Config;
 }

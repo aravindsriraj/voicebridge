@@ -27,6 +27,8 @@ public struct AppConfig: Codable, Equatable, Sendable {
     public var candidateCount, contextTurns, maxContextChars: Int
     public var cloudModel, ttsModel, ttsVoice: String
     public var debounceMs: Int
+    public var replyTemplate: String
+    public var structuredOutput: Bool
 }
 
 public struct PromptInput: Sendable {
@@ -34,8 +36,14 @@ public struct PromptInput: Sendable {
     public var turns: [Turn]
     public var profile: Profile
     public var phrases: [String]
-    public init(typed: String, partner: String = "", turns: [Turn] = [], profile: Profile = .empty, phrases: [String] = []) {
+    /// What a photo showed (Look), already read into text.
+    public var scene: String
+    /// Current date and time, e.g. "Tuesday 24 November 2026, 3:40 pm".
+    public var now: String
+    public init(typed: String, partner: String = "", turns: [Turn] = [], profile: Profile = .empty, phrases: [String] = [],
+                scene: String = "", now: String = "") {
         self.typed = typed; self.partner = partner; self.turns = turns; self.profile = profile; self.phrases = phrases
+        self.scene = scene; self.now = now
     }
 }
 
@@ -79,7 +87,12 @@ public func trimTurns(_ turns: [Turn], maxTurns: Int, maxChars: Int) -> [Turn] {
 private func head(_ s: String, _ n: Int) -> String { String(String.UnicodeScalarView(s.unicodeScalars.prefix(n))) }
 private func tail(_ s: String, _ n: Int) -> String { String(String.UnicodeScalarView(s.unicodeScalars.suffix(n))) }
 
-public func buildPrompt(_ input: PromptInput, _ cfg: AppConfig) -> String {
+public func buildPrompt(_ input: PromptInput, _ cfg: AppConfig) -> String { fillPrompt(cfg.promptTemplate, input, cfg) }
+
+/// Replies to what the other person just said, before anything is typed.
+public func buildReplyPrompt(_ input: PromptInput, _ cfg: AppConfig) -> String { fillPrompt(cfg.replyTemplate, input, cfg) }
+
+private func fillPrompt(_ template: String, _ input: PromptInput, _ cfg: AppConfig) -> String {
     // Every field is capped; conversation turns get whatever budget is left, so the prompt stays bounded.
     let p = input.profile
     let profile = [("Name", p.name), ("People", p.people), ("Places", p.places), ("Style", p.style)]
@@ -89,26 +102,35 @@ public func buildPrompt(_ input: PromptInput, _ cfg: AppConfig) -> String {
     let phrases = input.phrases.prefix(10).map { head($0, 80) }.joined(separator: "; ")
     let partner = tail(trim(input.partner), 300)  // the latest words matter most
     let typed = head(trim(input.typed), 200)
+    let scene = trim(input.scene).isEmpty ? "" : "In view: \(head(trim(input.scene), 400))"
+    let now = trim(input.now).isEmpty ? "" : "Now: \(head(trim(input.now), 80))"
     // The partner's latest line is shown on its own; don't repeat it as the last turn.
     var turns = input.turns
     if let last = turns.last, last.speaker == .them, trim(last.text) == trim(input.partner) { turns.removeLast() }
-    let budget = max(0, cfg.maxContextChars - len(profile) - len(phrases) - len(partner) - len(typed))
+    let budget = max(0, cfg.maxContextChars - len(profile) - len(phrases) - len(partner) - len(typed) - len(scene) - len(now))
     let turnText = trimTurns(turns, maxTurns: cfg.contextTurns, maxChars: budget)
         .map { "\($0.speaker == .me ? "Me" : "Them"): \($0.text)" }
         .joined(separator: "\n")
-    return fillTemplate(cfg.promptTemplate, [
+    return fillTemplate(template, [
         "profile": profile.isEmpty ? "(none)" : profile,
         "phrases": phrases.isEmpty ? "(none)" : phrases,
         "turns": turnText.isEmpty ? "(none)" : turnText,
         "partner": partner.isEmpty ? "(nothing yet)" : partner,
         "typed": typed,
+        "scene": scene,
+        "now": now,
         "n": String(cfg.candidateCount),
     ])
 }
 
-/// Fixed rules + examples, sent as the session's system instructions.
-public func buildInstructions(_ cfg: AppConfig) -> String {
-    fillTemplate(cfg.instructions, ["n": String(cfg.candidateCount)])
+private let outputPlain = "- Write exactly {{n}} sentences, one per line, in first person. No numbering, no quotes, no other text."
+private let outputJSON =
+    "- Write exactly {{n}} sentences in first person, plainest first. Answer only with JSON: {\"sentences\": [the sentences], \"urgent\": true or false}."
+
+/// Fixed rules + examples, sent as the session's system instructions; the output rule matches the format asked for.
+public func buildInstructions(_ cfg: AppConfig, structured: Bool) -> String {
+    let filled = fillTemplate(cfg.instructions, ["output": structured ? outputJSON : outputPlain, "n": String(cfg.candidateCount)])
+    return filled.replacing("{{n}}", with: String(cfg.candidateCount))
 }
 
 /// Lowercase, keep only letters/numbers/whitespace, collapse whitespace (JS: [^\p{L}\p{N}\s]).
@@ -127,10 +149,15 @@ public func normalize(_ s: String) -> String {
 }
 
 public func candidateOptions(raw: String, typed: String, n: Int) -> [Option] {
+    suggestionOptions(raw.components(separatedBy: .newlines), typed: typed, n: n)
+}
+
+/// Cleans model sentences into tiles: no markers/quotes/preambles/duplicates/echo of the typed text; typed text last.
+public func suggestionOptions(_ sentences: [String], typed: String, n: Int) -> [Option] {
     let literal = trim(typed)
     var seen: Set<String> = [normalize(literal)]
     var out: [Option] = []
-    for line in raw.components(separatedBy: .newlines) {
+    for line in sentences {
         let cleaned = line.replacing("**", with: "").replacing("__", with: "")  // markdown emphasis
             .replacing(/^\s*(?:[-*•]|\d+[.)])\s+/, with: "")  // list markers need a space: keeps "4.30 is fine."
         let text = trim(trim(cleaned).trimmingCharacters(in: CharacterSet(charactersIn: "\"“”'")))
@@ -203,4 +230,60 @@ public func syncAction(remoteExists: Bool, remoteAt: Double, localAt: Double, di
     if !remoteExists { return .push }
     if remoteAt > localAt { return .pull }
     return dirty ? .push : .none
+}
+
+/// Structured suggestions `{sentences, urgent}` from a model response; nil when there's no usable JSON.
+public func parseSuggestions(_ raw: String) -> (sentences: [String], urgent: Bool)? {
+    guard let start = raw.firstIndex(of: "{"), let end = raw.lastIndex(of: "}"), start < end,
+          let obj = try? JSONSerialization.jsonObject(with: Data(raw[start...end].utf8)) as? [String: Any],
+          let list = obj["sentences"] as? [Any]
+    else { return nil }
+    let sentences = list.compactMap { $0 as? String }.map(trim).filter { !$0.isEmpty }.prefix(3)
+    guard !sentences.isEmpty else { return nil }
+    let urgent = (obj["urgent"] as? NSNumber).map { CFGetTypeID($0) == CFBooleanGetTypeID() && $0.boolValue } ?? false
+    return (Array(sentences), urgent)
+}
+
+/// Sentences already complete in a streamed, unfinished JSON response (closing quote arrived).
+public func partialSentences(_ rawSoFar: String) -> [String] {
+    let chars = Array(rawSoFar)
+    guard let key = rawSoFar.range(of: "\"sentences\"") else { return [] }
+    var i = rawSoFar.distance(from: rawSoFar.startIndex, to: key.upperBound)
+    while i < chars.count, chars[i] != "[" { i += 1 }
+    guard i < chars.count else { return [] }
+    var out: [String] = []
+    i += 1
+    while i < chars.count {
+        let c = chars[i]
+        if c == "]" { break }
+        if c != "\"" { i += 1; continue }
+        var j = i + 1
+        while j < chars.count, chars[j] != "\"" { j += chars[j] == "\\" ? 2 : 1 }
+        guard j < chars.count else { break }  // string still streaming
+        let literal = String(chars[i...j])
+        if let s = try? JSONSerialization.jsonObject(with: Data(literal.utf8), options: .fragmentsAllowed) as? String {
+            let t = trim(s)
+            if !t.isEmpty { out.append(t) }
+        }
+        i = j + 1
+    }
+    return out
+}
+
+private let cues: Set<String> = ["txt", "text", "tell", "msg"]
+
+/// "tell mna tired" -> "Meena": a cue word first, then a name (full, prefix, or letters-in-order of ≥3).
+public func carerCue(_ typed: String, names: [String]) -> String? {
+    let words = typed.lowercased().split(whereSeparator: { $0.isWhitespace }).map(String.init)
+    guard words.count >= 2, cues.contains(words[0]), words[1].count >= 3 else { return nil }
+    let who = words[1]
+    func inOrder(_ w: String, _ n: String) -> Bool {
+        var it = w.makeIterator(), want = it.next()
+        for ch in n where ch == want { want = it.next() }
+        return want == nil
+    }
+    return names.first { name in
+        let n = name.lowercased()
+        return n == who || n.hasPrefix(who) || (n.first == who.first && inOrder(who, n))
+    }
 }

@@ -15,8 +15,20 @@ export type Config = {
   tts_model: string;
   tts_voice: string;
   debounce_ms: number;
+  reply_template: string;
+  structured_output: boolean;
 };
-export type PromptInput = { typed: string; partner: string; turns: Turn[]; profile: Profile; phrases: string[] };
+export type PromptInput = {
+  typed: string;
+  partner: string;
+  turns: Turn[];
+  profile: Profile;
+  phrases: string[];
+  /** What a photo showed (Look), already read into text. */
+  scene?: string;
+  /** Current date and time, e.g. "Tuesday 24 November 2026, 3:40 pm". */
+  now?: string;
+};
 export type Option = { text: string; literal: boolean };
 
 /** Length in Unicode code points (matches Swift's unicodeScalars.count). */
@@ -40,6 +52,15 @@ const head = (s: string, n: number) => [...s].slice(0, n).join("");
 const tail = (s: string, n: number) => [...s].slice(-n).join("");
 
 export function buildPrompt(input: PromptInput, cfg: Config): string {
+  return fillPrompt(cfg.prompt_template, input, cfg);
+}
+
+/** Replies to what the other person just said, before anything is typed. */
+export function buildReplyPrompt(input: PromptInput, cfg: Config): string {
+  return fillPrompt(cfg.reply_template, input, cfg);
+}
+
+function fillPrompt(template: string, input: PromptInput, cfg: Config): string {
   // Every field is capped; conversation turns get whatever budget is left, so the prompt stays bounded.
   const p = input.profile;
   const profile = [
@@ -54,27 +75,42 @@ export function buildPrompt(input: PromptInput, cfg: Config): string {
   const phrases = input.phrases.slice(0, 10).map((ph) => head(ph, 80)).join("; ");
   const partner = tail(input.partner.trim(), 300); // the latest words matter most
   const typed = head(input.typed.trim(), 200);
+  const scene = input.scene?.trim() ? `In view: ${head(input.scene.trim(), 400)}` : "";
+  const now = input.now?.trim() ? `Now: ${head(input.now.trim(), 80)}` : "";
   // The partner's latest line is shown on its own; don't repeat it as the last turn.
   let turns = input.turns;
   const last = turns[turns.length - 1];
   if (last && last.speaker === "them" && last.text.trim() === input.partner.trim()) turns = turns.slice(0, -1);
-  const budget = Math.max(0, cfg.max_context_chars - len(profile) - len(phrases) - len(partner) - len(typed));
+  const budget = Math.max(
+    0,
+    cfg.max_context_chars - len(profile) - len(phrases) - len(partner) - len(typed) - len(scene) - len(now),
+  );
   const turnText = trimTurns(turns, cfg.context_turns, budget)
     .map((t) => `${t.speaker === "me" ? "Me" : "Them"}: ${t.text}`)
     .join("\n");
-  return fillTemplate(cfg.prompt_template, {
+  return fillTemplate(template, {
     profile: profile || "(none)",
     phrases: phrases || "(none)",
     turns: turnText || "(none)",
     partner: partner || "(nothing yet)",
     typed,
+    scene,
+    now,
     n: String(cfg.candidate_count),
   });
 }
 
-/** Fixed rules + examples, sent as the session's system instructions. */
-export function buildInstructions(cfg: Config): string {
-  return fillTemplate(cfg.instructions, { n: String(cfg.candidate_count) });
+const OUTPUT_PLAIN = "- Write exactly {{n}} sentences, one per line, in first person. No numbering, no quotes, no other text.";
+const OUTPUT_JSON =
+  '- Write exactly {{n}} sentences in first person, plainest first. Answer only with JSON: {"sentences": [the sentences], "urgent": true or false}.';
+
+/** Fixed rules + examples, sent as the session's system instructions; the output rule matches the format asked for. */
+export function buildInstructions(cfg: Config, structured: boolean): string {
+  const rule = structured ? OUTPUT_JSON : OUTPUT_PLAIN;
+  return fillTemplate(cfg.instructions, { output: rule, n: String(cfg.candidate_count) }).replace(
+    /\{\{n\}\}/g,
+    String(cfg.candidate_count),
+  );
 }
 
 export function normalize(s: string): string {
@@ -86,10 +122,15 @@ export function normalize(s: string): string {
 }
 
 export function candidateOptions(raw: string, typed: string, n: number): Option[] {
+  return suggestionOptions(raw.split("\n"), typed, n);
+}
+
+/** Cleans model sentences into tiles: no markers/quotes/preambles/duplicates/echo of the typed text; typed text last. */
+export function suggestionOptions(sentences: string[], typed: string, n: number): Option[] {
   const literal = typed.trim();
   const seen = new Set([normalize(literal)]);
   const out: Option[] = [];
-  for (const line of raw.split("\n")) {
+  for (const line of sentences) {
     const text = line
       .replace(/\*\*|__/g, "") // markdown emphasis
       .replace(/^\s*(?:[-*•]|\d+[.)])\s+/u, "") // list markers need a space after: keeps "4.30 is fine."
@@ -172,4 +213,69 @@ export function syncAction(a: { remoteExists: boolean; remoteAt: number; localAt
   if (!a.remoteExists) return "push";
   if (a.remoteAt > a.localAt) return "pull";
   return a.dirty ? "push" : "none";
+}
+
+/** Structured suggestions `{sentences, urgent}` from a model response; null when there's no usable JSON. */
+export function parseSuggestions(raw: string): { sentences: string[]; urgent: boolean } | null {
+  const start = raw.indexOf("{");
+  const end = raw.lastIndexOf("}");
+  if (start < 0 || end < start) return null;
+  let obj: unknown;
+  try {
+    obj = JSON.parse(raw.slice(start, end + 1));
+  } catch {
+    return null;
+  }
+  const o = obj as { sentences?: unknown; urgent?: unknown };
+  if (!Array.isArray(o.sentences)) return null;
+  const sentences = o.sentences
+    .filter((x): x is string => typeof x === "string")
+    .map((x) => x.trim())
+    .filter(Boolean)
+    .slice(0, 3);
+  return sentences.length ? { sentences, urgent: o.urgent === true } : null;
+}
+
+/** Sentences already complete in a streamed, unfinished JSON response (closing quote arrived). */
+export function partialSentences(rawSoFar: string): string[] {
+  const key = rawSoFar.indexOf('"sentences"');
+  if (key < 0) return [];
+  let i = rawSoFar.indexOf("[", key);
+  if (i < 0) return [];
+  const out: string[] = [];
+  for (i++; i < rawSoFar.length; i++) {
+    const c = rawSoFar[i];
+    if (c === "]") break;
+    if (c !== '"') continue;
+    let j = i + 1;
+    while (j < rawSoFar.length && rawSoFar[j] !== '"') j += rawSoFar[j] === "\\" ? 2 : 1;
+    if (j >= rawSoFar.length) break; // string still streaming
+    try {
+      const text = (JSON.parse(rawSoFar.slice(i, j + 1)) as string).trim();
+      if (text) out.push(text);
+    } catch {
+      // malformed escape: skip
+    }
+    i = j;
+  }
+  return out;
+}
+
+const CUES = new Set(["txt", "text", "tell", "msg"]);
+
+/** "tell mna tired" -> "Meena": a cue word first, then a name (full, prefix, or letters-in-order of ≥3). */
+export function carerCue(typed: string, names: string[]): string | null {
+  const [cue, who] = typed.trim().toLowerCase().split(/\s+/);
+  if (!cue || !CUES.has(cue) || !who || [...who].length < 3) return null;
+  const inOrder = (w: string, n: string) => {
+    let k = 0;
+    for (const ch of n) if (ch === w[k]) k++;
+    return k === w.length;
+  };
+  return (
+    names.find((name) => {
+      const n = name.toLowerCase();
+      return n === who || n.startsWith(who) || (n[0] === who[0] && inOrder(who, n));
+    }) ?? null
+  );
 }

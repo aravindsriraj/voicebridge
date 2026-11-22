@@ -35,7 +35,7 @@ final class Suggester: Sendable {
             // New session per call: single-turn, context is packed into the prompt by buildPrompt.
             // Fixed rules + examples as session instructions (Apple's recommended split); the prompt
             // carries only the dynamic part.
-            let instructions = buildInstructions(config)
+            let instructions = buildInstructions(config, structured: false)  // structured path: Task 3
             let session = cloudAllowed
                 ? ai.generativeModelSession(
                     model: HybridModel(primary: system, secondary: ai.geminiModel(name: config.cloudModel)),

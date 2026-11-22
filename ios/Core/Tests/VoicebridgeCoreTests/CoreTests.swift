@@ -23,12 +23,27 @@ private struct Vectors: Decodable {
     struct Top: Decodable { let saved: [String]; let counts: [String: Int]; let limit: Int; let expected: [String] }
     struct Summ: Decodable { let results: [EvalResult]; let expected: EvalSummary }
     struct Build: Decodable {
-        struct Input: Decodable { let typed, partner: String; let turns: [Turn]; let profile: Profile; let phrases: [String] }
+        struct Input: Decodable {
+            let typed, partner: String; let turns: [Turn]; let profile: Profile; let phrases: [String]
+            let scene, now: String?
+            var prompt: PromptInput {
+                PromptInput(typed: typed, partner: partner, turns: turns, profile: profile, phrases: phrases,
+                            scene: scene ?? "", now: now ?? "")
+            }
+        }
         let input: Input; let contains, notContains: [String]; let maxLength: Int?
     }
     let fillTemplate: [Fill]; let trimTurns: [Trim]; let candidateOptions: [Cands]; let hitAtK: [Hit]
     let keystrokeSavings: [Keys]; let voicePath: [VPath]; let toneProsody: [Prosody]
-    struct Instr: Decodable { let contains, notContains: [String] }
+    struct Instr: Decodable { let structured: Bool; let contains, notContains: [String] }
+    struct Reply: Decodable { let input: Build.Input; let contains, notContains: [String] }
+    struct Parsed: Decodable { let sentences: [String]; let urgent: Bool }
+    struct Parse: Decodable { let raw: String; let expected: Parsed? }
+    struct Partial: Decodable { let raw: String; let expected: [String] }
+    struct Cue: Decodable { let typed: String; let names: [String]; let expected: String? }
+    struct SOpts: Decodable { let sentences: [String]; let typed: String; let n: Int; let expected: [Option] }
+    let buildReplyPrompt: [Reply]; let parseSuggestions: [Parse]; let partialSentences: [Partial]
+    let carerCue: [Cue]; let suggestionOptions: [SOpts]
     struct SyncCase: Decodable { let remoteExists: Bool; let remoteAt, localAt: Double; let dirty: Bool; let expected: String }
     let topPhrases: [Top]; let summarizeEval: [Summ]; let buildPrompt: [Build]; let buildInstructions: [Instr]; let syncAction: [SyncCase]
 }
@@ -77,8 +92,7 @@ private let cfg: AppConfig = {
 
 @Test func buildPromptCases() {
     for c in v.buildPrompt {
-        let i = c.input
-        let p = buildPrompt(PromptInput(typed: i.typed, partner: i.partner, turns: i.turns, profile: i.profile, phrases: i.phrases), cfg)
+        let p = buildPrompt(c.input.prompt, cfg)
         for s in c.contains { #expect(p.contains(s), "missing: \(s)") }
         for s in c.notContains { #expect(!p.contains(s), "unexpected: \(s)") }
         if let max = c.maxLength { #expect(p.unicodeScalars.count < max) }
@@ -87,7 +101,7 @@ private let cfg: AppConfig = {
 
 @Test func buildInstructionsCases() {
     for c in v.buildInstructions {
-        let p = buildInstructions(cfg)
+        let p = buildInstructions(cfg, structured: c.structured)
         for s in c.contains { #expect(p.contains(s), "missing: \(s)") }
         for s in c.notContains { #expect(!p.contains(s), "unexpected: \(s)") }
     }
@@ -98,4 +112,31 @@ private let cfg: AppConfig = {
         let r = syncAction(remoteExists: c.remoteExists, remoteAt: c.remoteAt, localAt: c.localAt, dirty: c.dirty)
         #expect(r.rawValue == c.expected, "\(c)")
     }
+}
+
+@Test func buildReplyPromptCases() {
+    for c in v.buildReplyPrompt {
+        let p = buildReplyPrompt(c.input.prompt, cfg)
+        for s in c.contains { #expect(p.contains(s), "missing: \(s)") }
+        for s in c.notContains { #expect(!p.contains(s), "unexpected: \(s)") }
+    }
+}
+
+@Test func parseSuggestionsCases() {
+    for c in v.parseSuggestions {
+        let r = parseSuggestions(c.raw)
+        #expect(r?.sentences == c.expected?.sentences && r?.urgent == c.expected?.urgent, "\(c.raw)")
+    }
+}
+
+@Test func partialSentencesCases() {
+    for c in v.partialSentences { #expect(partialSentences(c.raw) == c.expected, "\(c.raw)") }
+}
+
+@Test func carerCueCases() {
+    for c in v.carerCue { #expect(carerCue(c.typed, names: c.names) == c.expected, "\(c.typed)") }
+}
+
+@Test func suggestionOptionsCases() {
+    for c in v.suggestionOptions { #expect(suggestionOptions(c.sentences, typed: c.typed, n: c.n) == c.expected) }
 }

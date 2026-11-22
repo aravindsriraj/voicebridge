@@ -5,7 +5,7 @@ const defaults = JSON.parse(readFileSync(new URL("../shared/defaults.json", impo
 const parameters = Object.fromEntries(
   Object.entries(defaults).map(([key, v]) => [
     key,
-    { defaultValue: { value: String(v) }, valueType: typeof v === "number" ? "NUMBER" : "STRING" },
+    { defaultValue: { value: String(v) }, valueType: typeof v === "number" ? "NUMBER" : typeof v === "boolean" ? "BOOLEAN" : "STRING" },
   ]),
 );
 writeFileSync(new URL("../remoteconfig.template.json", import.meta.url), JSON.stringify({ parameters }, null, 2) + "\n");

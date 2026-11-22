@@ -4,10 +4,15 @@ import defaults from "../../shared/defaults.json";
 import {
   buildInstructions,
   buildPrompt,
+  buildReplyPrompt,
   candidateOptions,
+  carerCue,
   fillTemplate,
   hitAtK,
   keystrokeSavings,
+  parseSuggestions,
+  partialSentences,
+  suggestionOptions,
   summarizeEval,
   syncAction,
   toneProsody,
@@ -88,7 +93,7 @@ describe("buildPrompt", () => {
 describe("buildInstructions", () => {
   vectors.buildInstructions.forEach((v, i) =>
     it(`case ${i}`, () => {
-      const p = buildInstructions(cfg);
+      const p = buildInstructions(cfg, v.structured);
       v.contains.forEach((s) => expect(p).toContain(s));
       v.notContains.forEach((s) => expect(p).not.toContain(s));
     }),
@@ -97,4 +102,32 @@ describe("buildInstructions", () => {
 
 describe("syncAction", () => {
   vectors.syncAction.forEach((v, i) => it(`case ${i}`, () => expect(syncAction(v)).toBe(v.expected)));
+});
+
+describe("buildReplyPrompt", () => {
+  vectors.buildReplyPrompt.forEach((v, i) =>
+    it(`case ${i}`, () => {
+      const p = buildReplyPrompt(v.input as PromptInput, cfg);
+      v.contains.forEach((s) => expect(p).toContain(s));
+      v.notContains.forEach((s) => expect(p).not.toContain(s));
+    }),
+  );
+});
+
+describe("parseSuggestions", () => {
+  vectors.parseSuggestions.forEach((v, i) => it(`case ${i}`, () => expect(parseSuggestions(v.raw)).toEqual(v.expected)));
+});
+
+describe("partialSentences", () => {
+  vectors.partialSentences.forEach((v, i) => it(`case ${i}`, () => expect(partialSentences(v.raw)).toEqual(v.expected)));
+});
+
+describe("carerCue", () => {
+  vectors.carerCue.forEach((v, i) => it(`case ${i}`, () => expect(carerCue(v.typed, v.names)).toBe(v.expected)));
+});
+
+describe("suggestionOptions", () => {
+  vectors.suggestionOptions.forEach((v, i) =>
+    it(`case ${i}`, () => expect(suggestionOptions(v.sentences, v.typed, v.n)).toEqual(v.expected)),
+  );
 });
