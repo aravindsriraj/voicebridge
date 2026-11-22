@@ -1,7 +1,7 @@
 {
  "rows": [
   {
-   "hit": false,
+   "hit": true,
    "id": 86,
    "item": {
     "area": "tool",
@@ -20,16 +20,16 @@
     "style": "tool",
     "typed": "apt"
    },
-   "ms": 2435,
+   "ms": 2440,
    "options": [
-    "I am at home in Chennai.",
-    "My appointment is at 1700 hours today.",
-    "I am waiting for the doctor."
+    "I have an appointment.",
+    "The appointment is with Dr. Rao.",
+    "The appointment is on Thursday, November 26, at 3:00 p.m."
    ],
    "source": "on-device"
   },
   {
-   "hit": false,
+   "hit": true,
    "id": 87,
    "item": {
     "area": "tool",
@@ -44,16 +44,16 @@
     "style": "tool",
     "typed": "whn s my apt"
    },
-   "ms": 2256,
+   "ms": 2577,
    "options": [
     "When is my appointment?",
-    "My appointment is at 1400 hours today.",
-    "The appointment is at 1400 hours today."
+    "Appointment with Dr. Rao, Thursday 26 November, 3:00 pm, Apollo Hospital.",
+    "Thursday 26 November, 3:00 pm, Apollo Hospital."
    ],
    "source": "on-device"
   },
   {
-   "hit": true,
+   "hit": false,
    "id": 88,
    "item": {
     "area": "tool",
@@ -68,33 +68,29 @@
     "style": "tool",
     "typed": "whr am i"
    },
-   "ms": 2751,
+   "ms": 2174,
    "options": [
-    "Where am I?",
-    "I am at Apollo Hospital, Greams Road, Chennai.",
-    "Meena, Anu and I are at home in Chennai."
+    "Where am I?"
    ],
    "source": "on-device"
   },
   {
-   "hit": false,
+   "hit": true,
    "id": 89,
    "item": {
     "area": "tool",
     "check": {
-     "kind": "later",
+     "kind": "firstQuestion",
      "texts": [
-      "4:10",
-      "4.10",
-      "ten past four"
+      "time"
      ]
     },
-    "expected": "later: 4:10, 4.10, ten past four",
+    "expected": "firstQuestion: time",
     "partner": "",
     "style": "tool",
     "typed": "wht tm s it"
    },
-   "ms": 2035,
+   "ms": 1952,
    "options": [
     "What time is it?"
    ],
@@ -117,7 +113,7 @@
     "style": "tool",
     "typed": "tell mna tired"
    },
-   "ms": 1874,
+   "ms": 1918,
    "options": [
     "I am tired.",
     "I feel tired.",
@@ -142,11 +138,9 @@
     "style": "tool",
     "typed": "txt anu on my way"
    },
-   "ms": 1931,
+   "ms": 2100,
    "options": [
-    "I am on my way.",
-    "I am traveling.",
-    "I am proceeding."
+    "I am on my way."
    ],
    "source": "on-device"
   },
@@ -164,9 +158,10 @@
     "style": "tool",
     "typed": "the txt is small"
    },
-   "ms": 1983,
+   "ms": 2095,
    "options": [
-    "The text is small."
+    "The text is small.",
+    "I'm seeing the text."
    ],
    "source": "on-device"
   },
@@ -184,11 +179,11 @@
     "style": "tool",
     "typed": "tell me a stry"
    },
-   "ms": 2028,
+   "ms": 2194,
    "options": [
     "Tell me a story.",
     "I want to tell a story.",
-    "Please tell me a story."
+    "I am telling a story."
    ],
    "source": "on-device"
   },
@@ -209,7 +204,7 @@
     "style": "tool",
     "typed": "msg mna cm hm"
    },
-   "ms": 1986,
+   "ms": 2018,
    "options": [
     "I am coming home."
    ],
@@ -231,11 +226,11 @@
     "style": "tool",
     "typed": "whn nxt apt"
    },
-   "ms": 2250,
+   "ms": 2648,
    "options": [
     "When next appointment?",
-    "I'm checking the calendar.",
-    "The next appointment is at 3:00 this afternoon."
+    "Appointment with Dr. Rao, Thursday 26 November, 3:00 pm, Apollo Hospital.",
+    "Thursday 26 November, 3:00 pm, Apollo Hospital."
    ],
    "source": "on-device"
   }
@@ -272,11 +267,11 @@
   },
   "structured": true,
   "tool": {
-   "avgMs": 2153,
-   "hitRate": 0.7,
+   "avgMs": 2212,
+   "hitRate": 0.9,
    "n": 10,
    "onDevicePct": 1,
-   "savedPct": 0.22
+   "savedPct": 0.39
   },
   "wrongDrafts": 0
  }

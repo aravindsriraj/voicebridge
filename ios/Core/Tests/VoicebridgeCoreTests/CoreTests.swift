@@ -140,3 +140,25 @@ private let cfg: AppConfig = {
 @Test func suggestionOptionsCases() {
     for c in v.suggestionOptions { #expect(suggestionOptions(c.sentences, typed: c.typed, n: c.n) == c.expected) }
 }
+
+// iPhone-only (on-device tools): a suggestion may state a time or place only if a tool supplied it.
+@Test func dropUnsupportedFactsCases() {
+    let apt = ["I have an appointment.", "My appointment is at 1700 hours today.", "It's on Thursday at 3:00 pm."]
+    // Calendar tool offered but never ran: invented times go, the plain sentence stays.
+    #expect(dropUnsupportedFacts(apt, calendarOffered: true, calendarRan: false, placeOffered: false, placeRan: false)
+            == ["I have an appointment."])
+    // The tool ran: its facts may be used.
+    #expect(dropUnsupportedFacts(apt, calendarOffered: true, calendarRan: true, placeOffered: false, placeRan: false) == apt)
+    // No calendar words typed: ordinary sentences with times are the user's own words.
+    #expect(dropUnsupportedFacts(["See you at 3 pm."], calendarOffered: false, calendarRan: false, placeOffered: false, placeRan: false)
+            == ["See you at 3 pm."])
+    // Place tool offered but never ran: "I'm at …" is a guess.
+    let whr = ["Where am I?", "I am at home in Chennai.", "I'm in the hospital."]
+    #expect(dropUnsupportedFacts(whr, calendarOffered: false, calendarRan: false, placeOffered: true, placeRan: false)
+            == ["Where am I?"])
+    #expect(dropUnsupportedFacts(whr, calendarOffered: false, calendarRan: false, placeOffered: true, placeRan: true) == whr)
+    // Weekday and month names count as calendar facts; "tomorrow" alone does not.
+    #expect(dropUnsupportedFacts(["Is it tomorrow?", "It is on Monday.", "26 November."],
+                                 calendarOffered: true, calendarRan: false, placeOffered: false, placeRan: false)
+            == ["Is it tomorrow?"])
+}

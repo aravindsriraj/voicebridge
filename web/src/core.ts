@@ -76,7 +76,7 @@ function fillPrompt(template: string, input: PromptInput, cfg: Config): string {
   const partner = tail(input.partner.trim(), 300); // the latest words matter most
   const typed = head(input.typed.trim(), 200);
   const scene = input.scene?.trim() ? `In view: ${head(input.scene.trim(), 400)}` : "";
-  const now = input.now?.trim() ? `Now: ${head(input.now.trim(), 80)}` : "";
+  const now = input.now?.trim() ? `Now: ${head(input.now.trim(), 300)}` : ""; // time, and upcoming events on iPhone
   // The partner's latest line is shown on its own; don't repeat it as the last turn.
   let turns = input.turns;
   const last = turns[turns.length - 1];

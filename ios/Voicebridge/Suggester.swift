@@ -51,6 +51,7 @@ final class Suggester: Sendable {
             // Tool rules go in only when tools are registered: without tools, this wording made the model
             // pad sentences 2-3 with profile facts (eval/README.md).
             let instructions = buildInstructions(config, structured: structured) + (tools.isEmpty ? "" : Self.toolRules)
+                + (input.now.contains("Upcoming:") ? Self.calendarRule : "")
             let model: any LanguageModelProvider = cloudAllowed
                 ? HybridModel(primary: system, secondary: ai.geminiModel(name: config.cloudModel))
                 : system
@@ -92,8 +93,14 @@ final class Suggester: Sendable {
 
 Tools:
 - The first sentence never uses details from tools.
-- Sentences 2 and 3 may use real details from tools (calendar, place) when their words point there, e.g. "apt" → the real appointment time.
-- Never guess appointments or where they are: call the tool. Use the time only from "Now:".
+- Sentences 2 and 3 may use the real place from whereAmI when their words point there.
+- Never guess where they are: call the tool.
+"""
+
+    private static let calendarRule = """
+
+Calendar:
+- The first sentence never adds details. Sentences 2 and 3 may use the events after "Upcoming:" when their words point there, e.g. "apt" → the real appointment day and time. Use only those details, never others.
 """
 
     private static func source(_ r: GenerateContentResponse) -> Source {

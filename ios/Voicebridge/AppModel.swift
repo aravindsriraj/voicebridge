@@ -72,27 +72,41 @@ final class AppModel: ObservableObject {
         let config = configStore.config
         // "tell mna tired": only the message ("tired") is expanded; the tile texts it to Meena.
         let message = ToolChoice.message(typed, carers: store.data.carers ?? [])
-        let wantsTime = ToolChoice.wants(typed).time
+        let want = ToolChoice.wants(typed)
+        let calendarOn = want.calendar && UserDefaults.standard.bool(forKey: "toolCalendar") && CalendarReader.authorized
         let input = PromptInput(typed: message?.body ?? typed, partner: partner, turns: turns,
                                 profile: store.data.profile, phrases: quickPhrases, scene: currentScene?.text ?? "",
-                                now: wantsTime ? Clock.now() : "")
+                                now: want.time || want.calendar ? Clock.now() : "")
         let cloud = cloudSuggestions
-        let tools = toolsFor(typed: typed)
+        let log = ToolLog()
+        let tools = toolsFor(typed: typed, log: log)
+        // A time or place may be stated only if its tool actually ran (the model sometimes guesses).
+        let checked = { (options: [Option]) -> [Option] in
+            let kept = dropUnsupportedFacts(options.filter { !$0.literal }.map(\.text),
+                                            calendarOffered: false, calendarRan: false,
+                                            placeOffered: tools.contains { $0 is WhereAmITool }, placeRan: log.didRun("whereAmI"))
+            return options.filter { $0.literal || kept.contains($0.text) }
+        }
         task = Task { [weak self] in
             // The partner's line arrives whole: replies don't wait for typing to pause.
             if replyTo.isEmpty { try? await Task.sleep(for: .milliseconds(config.debounceMs)) }
             guard !Task.isCancelled else { return }
+            var input = input
+            if calendarOn {  // looked up by the app, not left to the model's choice to call a tool
+                let events = await CalendarReader.upcoming(days: 7)
+                input.now += events.isEmpty ? ". No upcoming events." : ". Upcoming: " + events.joined(separator: "; ")
+            }
             self?.thinking = true
             let r = await Suggester(config: config, cloudAllowed: cloud).suggest(input, reply: !replyTo.isEmpty, tools: tools) { [weak self] partial in
                 // Shown dimmed until the full answer arrives; only for the newest request.
                 guard let self, id == self.requestID, self.thinking else { return }
-                self.options = partial
+                self.options = checked(partial)
             }
             // Only the newest request may update the screen.
             guard let self, !Task.isCancelled, id == self.requestID else { return }
             self.thinking = false
-            self.options = r.options
-            if let message, let first = r.options.first(where: { !$0.literal }) {
+            self.options = checked(r.options)
+            if let message, let first = self.options.first(where: { !$0.literal }) {
                 self.draft = Draft(carer: message.carer, text: first.text)
             }
             if !replyTo.isEmpty && r.source != .error { self.replyCache = (replyTo, r.options) }
@@ -144,12 +158,11 @@ final class AppModel: ObservableObject {
 
     /// On-device tools for this request: only those the typed words point to, and Calendar / Location only
     /// when switched on in Settings and allowed.
-    private func toolsFor(typed: String) -> [any FoundationModels.Tool] {
+    private func toolsFor(typed: String, log: ToolLog) -> [any FoundationModels.Tool] {
         let want = ToolChoice.wants(typed)
         let defaults = UserDefaults.standard
         var tools: [any FoundationModels.Tool] = []
-        if want.calendar, defaults.bool(forKey: "toolCalendar"), CalendarReader.authorized { tools.append(NextEventsTool()) }
-        if want.place, defaults.bool(forKey: "toolLocation"), Locator.shared.authorized { tools.append(WhereAmITool()) }
+        if want.place, defaults.bool(forKey: "toolLocation"), Locator.shared.authorized { tools.append(WhereAmITool(log: log)) }
         return tools
     }
 

@@ -20,13 +20,13 @@ private struct EvalRow: Codable, Identifiable {
 /// Fixed stand-ins so tool runs are repeatable: an appointment, a place, a time, two carers.
 private enum Stub {
     static let carers = [Carer(name: "Meena", phone: "+910000000001"), Carer(name: "Anu", phone: "+910000000002")]
+    static let event = "Appointment with Dr. Rao, Thursday 26 November, 3:00 pm, Apollo Hospital"
     static let now = Calendar.current.date(from: DateComponents(year: 2026, month: 11, day: 24, hour: 16, minute: 10))!
     /// Same choice as the app (ToolChoice), with stand-in sources.
-    static func tools(typed: String) -> [any FoundationModels.Tool] {
+    static func tools(typed: String, log: ToolLog) -> [any FoundationModels.Tool] {
         let want = ToolChoice.wants(typed)
         var tools: [any FoundationModels.Tool] = []
-        if want.calendar { tools.append(NextEventsTool(events: { _ in ["Appointment with Dr. Rao, Thursday 26 November, 3:00 pm, Apollo Hospital"] })) }
-        if want.place { tools.append(WhereAmITool(place: { "Apollo Hospital, Greams Road, Chennai" })) }
+        if want.place { tools.append(WhereAmITool(place: { "Apollo Hospital, Greams Road, Chennai" }, log: log)) }
         return tools
     }
 
@@ -99,13 +99,20 @@ struct EvalView: View {
         // `--tools`: only the on-device tool items (with stand-in data); otherwise everything else.
         let toolsRun = ProcessInfo.processInfo.arguments.contains("--tools")
         for (i, item) in evalSet.items.enumerated() where (item.style == "tool") == toolsRun {
-            let tools = item.check == nil ? [] : Stub.tools(typed: item.typed)
+            let log = ToolLog()
+            let tools = item.check == nil ? [] : Stub.tools(typed: item.typed, log: log)
             let message = item.check == nil ? nil : ToolChoice.message(item.typed, carers: Stub.carers)
-            let wantsTime = item.check != nil && ToolChoice.wants(item.typed).time
+            let want = ToolChoice.wants(item.typed)
+            let now = item.check == nil || !(want.time || want.calendar) ? ""
+                : Clock.now(Stub.now) + (want.calendar ? ". Upcoming: " + Stub.event : "")
             let r = await suggester.suggest(PromptInput(typed: message?.body ?? item.typed, partner: item.partner,
-                                                        profile: evalSet.profile, now: wantsTime ? Clock.now(Stub.now) : ""),
+                                                        profile: evalSet.profile, now: now),
                                             reply: item.style == "reply", tools: tools)
-            let options = r.options.filter { !$0.literal }.map(\.text)
+            // Same fact guard as the app.
+            let options = item.check == nil ? r.options.filter { !$0.literal }.map(\.text)
+                : dropUnsupportedFacts(r.options.filter { !$0.literal }.map(\.text),
+                                       calendarOffered: false, calendarRan: false,
+                                       placeOffered: tools.contains { $0 is WhereAmITool }, placeRan: log.didRun("whereAmI"))
             let draft = message.flatMap { m in options.first.map { Draft(carer: m.carer, text: $0) } }
             let hit = item.check.map { Stub.score($0, options: options, draft: draft).pass }
                 ?? hitAtK(options, expected: item.expected, k: 3)

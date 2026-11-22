@@ -19,25 +19,19 @@ struct Draft: Identifiable, Equatable, Sendable {
 
 // MARK: - Tools (run on this iPhone; with cloud fallback on, Gemini may call them too)
 
-/// The current time goes straight into the prompt when the words ask for it: as a tool, the small model
-/// sometimes skipped the call and guessed ("The time is noon.").
+/// Which tools actually ran during one request (the fact guard needs to know).
+final class ToolLog: @unchecked Sendable {
+    private let lock = NSLock()
+    private var names: Set<String> = []
+    func ran(_ name: String) { lock.withLock { _ = names.insert(name) } }
+    func didRun(_ name: String) -> Bool { lock.withLock { names.contains(name) } }
+}
+
+/// The current time (and, when asked about, upcoming events) goes straight into the prompt: as tools, the small
+/// model often skipped the call and guessed ("The time is noon.", "My appointment is at 1700 hours.").
 enum Clock {
     static func now(_ date: Date = .now) -> String {
         date.formatted(.dateTime.weekday(.wide).day().month(.wide).year().hour().minute())
-    }
-}
-
-struct NextEventsTool: Tool {
-    let name = "nextEvents"
-    let description = "The person's upcoming calendar events (title, day, time, place). Call it for appointments, visits and plans."
-    @Generable struct Arguments {
-        @Guide(description: "Days ahead to look", .range(1...7)) var days: Int
-    }
-    var events: @Sendable (Int) async -> [String] = { await CalendarReader.upcoming(days: $0) }
-
-    func call(arguments: Arguments) async throws -> String {
-        let list = await events(arguments.days)
-        return list.isEmpty ? "No upcoming events." : list.joined(separator: "\n")
     }
 }
 
@@ -46,9 +40,11 @@ struct WhereAmITool: Tool {
     let description = "Where the person is right now (building, street, area, city). Call it whenever they ask or say where they are."
     @Generable struct Arguments {}
     var place: @Sendable () async -> String? = { await Locator.shared.place() }
+    var log: ToolLog?
 
     func call(arguments: Arguments) async throws -> String {
-        await place() ?? "Location not available."
+        log?.ran(name)
+        return await place() ?? "Location not available."
     }
 }
 

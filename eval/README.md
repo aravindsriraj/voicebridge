@@ -176,3 +176,27 @@ dev builds now use the bundled prompt until v2's template is deployed.
 With `minItems: 1` Nano often returned a single sentence, so the JSON path offered fewer choices.
 The schema now asks for exactly `candidate_count` sentences (iPhone `@Guide(.count(3))` too).
 Misses on both paths: `cl dr` (close the door / "Clothes drawer"), `nd bthrm` ("And bathroom.").
+
+## 2026-11-22 — iPhone personal context: tools, a fact guard, and what actually worked
+
+10 tool items (`"style": "tool"`) with fixed stand-in data (an appointment with Dr. Rao on Thursday
+26 November at 3:00 pm, Apollo Hospital, carers Meena and Anu), run on the iPhone with
+`--auto-eval --tools`. Bar: ≥ 8/10, zero wrong drafts.
+
+| Version | Score | Wrong drafts | Latency | What went wrong |
+|---|---|---|---|---|
+| All tools always offered (time, calendar, place, messageCarer) | 8/10 | 0 | 4.3 s | tool results stuffed into every sentence; drafts were raw abbreviations ("txt Anu on my way") |
+| Tools offered only when the words point to them; texts to carers built by the app | 8/10 | 0 | 2.4 s | time tool skipped, "The time is noon." invented |
+| + time in the prompt; "never guess" rule | 7/10 | 0 | 2.2 s | calendar tool skipped about half the time; "My appointment is at 1700 hours" **invented** |
+| + fact guard (drop sentences stating a time/place when its tool didn't run) | 7/10 | 0 | 2.1 s | calendar tool now rarely called; invented times in words slipped past ("eight thirty") |
+| **Calendar looked up by the app into the prompt; place stays a tool with the guard** | **9/10, 9/10** | **0** | 2.2 s | `whr am i`: location tool not called → guard leaves "Where am I?" (no invented place) |
+
+What we learned: Apple's on-device model, given tools through the hybrid session, often answers
+instead of calling them, and then invents facts. For someone whose words these are, a wrong
+appointment time said in their voice is worse than no detail. So facts the app can fetch cheaply and
+deterministically (the clock, the calendar) go into the prompt; location — slow and permission-gated —
+stays a real tool, and a guard (`dropUnsupportedFacts`, unit-tested) removes any "I'm at …" sentence when
+the tool didn't run. Texts to carers never needed the model to decide: the cue and name are matched
+exactly, the model only expands the message.
+
+Raw: `results-ios-tools-2026-11-22.json`.

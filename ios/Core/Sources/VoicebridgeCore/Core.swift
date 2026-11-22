@@ -103,7 +103,7 @@ private func fillPrompt(_ template: String, _ input: PromptInput, _ cfg: AppConf
     let partner = tail(trim(input.partner), 300)  // the latest words matter most
     let typed = head(trim(input.typed), 200)
     let scene = trim(input.scene).isEmpty ? "" : "In view: \(head(trim(input.scene), 400))"
-    let now = trim(input.now).isEmpty ? "" : "Now: \(head(trim(input.now), 80))"
+    let now = trim(input.now).isEmpty ? "" : "Now: \(head(trim(input.now), 300))"  // time, and upcoming events on iPhone
     // The partner's latest line is shown on its own; don't repeat it as the last turn.
     var turns = input.turns
     if let last = turns.last, last.speaker == .them, trim(last.text) == trim(input.partner) { turns.removeLast() }
@@ -285,5 +285,22 @@ public func carerCue(_ typed: String, names: [String]) -> String? {
     return names.first { name in
         let n = name.lowercased()
         return n == who || n.hasPrefix(who) || (n.first == who.first && inOrder(who, n))
+    }
+}
+
+// MARK: - Tool fact guard (iPhone on-device tools)
+
+nonisolated(unsafe) private let calendarFact = /(?i)\d|\b(am|pm|o'clock|hours|monday|tuesday|wednesday|thursday|friday|saturday|sunday|january|february|march|april|may|june|july|august|september|october|november|december)\b/
+nonisolated(unsafe) private let placeFact = /(?i)\b(i am|i'm|we are|we're) (at|in)\b/
+
+/// The on-device model sometimes skips a tool and invents the answer ("My appointment is at 1700 hours").
+/// When the typed words pointed at the calendar or a place but that tool never ran, sentences stating such a
+/// fact are dropped: a missing detail is better than a wrong one said in the user's voice.
+public func dropUnsupportedFacts(_ sentences: [String], calendarOffered: Bool, calendarRan: Bool,
+                                 placeOffered: Bool, placeRan: Bool) -> [String] {
+    sentences.filter { s in
+        if calendarOffered && !calendarRan && s.contains(calendarFact) { return false }
+        if placeOffered && !placeRan && s.contains(placeFact) { return false }
+        return true
     }
 }

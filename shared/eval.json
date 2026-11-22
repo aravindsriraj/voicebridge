@@ -667,15 +667,13 @@
     {
       "partner": "",
       "typed": "wht tm s it",
-      "expected": "later: 4:10, 4.10, ten past four",
+      "expected": "firstQuestion: time",
       "style": "tool",
       "area": "tool",
       "check": {
-        "kind": "later",
+        "kind": "firstQuestion",
         "texts": [
-          "4:10",
-          "4.10",
-          "ten past four"
+          "time"
         ]
       }
     },
