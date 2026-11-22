@@ -36,7 +36,7 @@ final class Suggester: Sendable {
 
     /// Never throws: on any failure the literal typed text is still offered.
     /// `onPartial` receives tiles for sentences already finished while the answer streams in.
-    func suggest(_ input: PromptInput, onPartial: @escaping @MainActor @Sendable ([Option]) -> Void = { _ in }) async -> SuggestResult {
+    func suggest(_ input: PromptInput, reply: Bool = false, onPartial: @escaping @MainActor @Sendable ([Option]) -> Void = { _ in }) async -> SuggestResult {
         let start = Date()
         let ms = { Int(Date().timeIntervalSince(start) * 1000) }
         do {
@@ -58,7 +58,7 @@ final class Suggester: Sendable {
             let options: some GenerationOptionsRepresentable = .hybrid(
                 gemini: GenerationConfig(temperature: 0.4),
                 foundationModels: FirebaseAI.GenerationOptions(temperature: 0.3))
-            let prompt = buildPrompt(input, config)
+            let prompt = reply ? buildReplyPrompt(input, config) : buildPrompt(input, config)
             let n = config.candidateCount
             guard structured else {
                 let response = try await session.respond(to: prompt, options: options)

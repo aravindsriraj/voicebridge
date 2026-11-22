@@ -68,7 +68,8 @@ struct EvalView: View {
         if ProcessInfo.processInfo.arguments.contains("--plain") { config.structuredOutput = false }  // dev: compare paths
         let suggester = Suggester(config: config, cloudAllowed: cloud)
         for (i, item) in evalSet.items.enumerated() {
-            let r = await suggester.suggest(PromptInput(typed: item.typed, partner: item.partner, profile: evalSet.profile))
+            let r = await suggester.suggest(PromptInput(typed: item.typed, partner: item.partner, profile: evalSet.profile),
+                                            reply: item.style == "reply")
             let options = r.options.filter { !$0.literal }.map(\.text)
             rows.append(EvalRow(id: i + 1, item: item, options: options, hit: hitAtK(options, expected: item.expected, k: 3),
                                 ms: r.ms, source: r.source.rawValue, error: r.error))
@@ -83,10 +84,10 @@ struct EvalView: View {
         })
     }
 
-    private struct Summary: Codable { let cloudAllowed, structured: Bool; let short, initials, holdout: EvalSummary }
+    private struct Summary: Codable { let cloudAllowed, structured: Bool; let short, initials, holdout, reply: EvalSummary }
     private struct Full: Codable { let summary: Summary; let rows: [EvalRow] }
 
-    private var summaryValue: Summary { Summary(cloudAllowed: cloud, structured: !ProcessInfo.processInfo.arguments.contains("--plain") && config.structuredOutput, short: summary("short"), initials: summary("initials"), holdout: summary("holdout")) }
+    private var summaryValue: Summary { Summary(cloudAllowed: cloud, structured: !ProcessInfo.processInfo.arguments.contains("--plain") && config.structuredOutput, short: summary("short"), initials: summary("initials"), holdout: summary("holdout"), reply: summary("reply")) }
     private func json<T: Encodable>(_ v: T) -> String {
         let e = JSONEncoder()
         e.outputFormatting = [.prettyPrinted, .sortedKeys]

@@ -1,5 +1,5 @@
 import evalSet from "../../shared/eval.json";
-import { hitAtK, summarizeEval, type Config, type Profile } from "./core";
+import { buildPrompt, buildReplyPrompt, hitAtK, summarizeEval, type Config, type Profile } from "./core";
 import { initOnDevice, makeGenerate, onDeviceAvailability } from "./ai";
 import { suggest } from "./suggest";
 
@@ -48,12 +48,14 @@ export function mountEval(root: HTMLElement, cfg: Config): void {
     const generate = makeGenerate(cloud, run);
     for (const [i, item] of evalSet.items.entries()) {
       const input = { typed: item.typed, partner: item.partner, turns: [], profile: evalSet.profile as Profile, phrases: [] };
-      let r = await suggest(generate, input, run);
+      // Reply items: nothing typed, answer what the other person said.
+      const prompt = item.style === "reply" ? buildReplyPrompt(input, run) : buildPrompt(input, run);
+      let r = await suggest(generate, input, run, undefined, prompt);
       // Rate-limited (429): wait and retry, up to twice.
       for (let tries = 0; tries < 2 && r.error?.includes("429"); tries++) {
         status.textContent = `Rate limited on item ${i + 1}; retrying in 20 s…`;
         await sleep(20_000);
-        r = await suggest(generate, input, run);
+        r = await suggest(generate, input, run, undefined, prompt);
       }
       const options = r.options.filter((o) => !o.literal).map((o) => o.text);
       const row: Row = { item, options, hit: hitAtK(options, item.expected, 3), ms: r.ms, source: r.source, error: r.error };
@@ -73,7 +75,7 @@ export function mountEval(root: HTMLElement, cfg: Config): void {
           .map((r) => ({ hit: r.hit, ms: r.ms, source: r.source, typedKeys: [...r.item.typed].length, expected: r.item.expected })),
       );
     status.textContent = `Done: ${model}`;
-    const s = { cloudAllowed: cloud, model, structured, short: summary("short"), initials: summary("initials"), holdout: summary("holdout") };
+    const s = { cloudAllowed: cloud, model, structured, short: summary("short"), initials: summary("initials"), holdout: summary("holdout"), reply: summary("reply") };
     $("ev-summary").innerHTML = `<pre>${esc(JSON.stringify(s, null, 2))}</pre>`;
     const copy = $<HTMLButtonElement>("ev-copy");
     copy.disabled = false;

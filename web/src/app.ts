@@ -1,4 +1,4 @@
-import { keystrokeSavings, topPhrases, type Config, type Option, type Tone, type Turn } from "./core";
+import { buildPrompt, buildReplyPrompt, keystrokeSavings, topPhrases, type Config, type Option, type Tone, type Turn } from "./core";
 import { initOnDevice, makeGenerate, onDeviceAvailability, type Generate, type Source } from "./ai";
 import { createLatest } from "./latest";
 import { Listener, listenLanguage } from "./listen";
@@ -122,6 +122,11 @@ function renderMain(root: HTMLElement, cfg: Config, settings: Settings, device: 
     range: null as [number, number] | null,
     usedCloud: false,
     hearing: "",
+    /** "reply": options answer what the other person said (nothing typed yet). */
+    mode: "suggest" as "suggest" | "reply",
+    /** The partner line the user already answered: no replies are offered for it again. */
+    repliedTo: "",
+    replies: null as { to: string; options: Option[] } | null,
   };
 
   root.innerHTML = `
@@ -197,15 +202,22 @@ function renderMain(root: HTMLElement, cfg: Config, settings: Settings, device: 
         </div>`;
     } else $("spoken").innerHTML = "";
 
-    const empty = !s.typed.trim() && s.options.length === 0;
+    const empty = !s.typed.trim() && s.options.length === 0 && !s.thinking;
+    const replyLabel =
+      s.mode === "reply" && !s.typed.trim() && (s.options.length || s.thinking)
+        ? `<p class="reply-label">Reply to: “${esc(s.partner)}”</p>`
+        : "";
     const tiles = empty
       ? (s.total === 0 ? `<p class="hint">Type a few letters, like “ok bt tird”, and pick the sentence you mean.</p>` : "") +
         quick()
           .slice(0, 8)
           .map((p) => tile({ text: p, literal: false }))
           .join("")
-      : s.options.map(tile).join("") +
-        (s.thinking && s.options.length === 0 ? `<p class="thinking"><span class="spinner"></span>Finding sentences</p>` : "");
+      : replyLabel +
+        s.options.map(tile).join("") +
+        (s.thinking && s.options.length === 0
+          ? `<p class="thinking"><span class="spinner"></span>${s.mode === "reply" ? "Finding replies" : "Finding sentences"}</p>`
+          : "");
     const opts = $("options");
     opts.innerHTML = tiles;
     opts.classList.toggle("stale", s.thinking && s.options.length > 0);
@@ -222,26 +234,44 @@ function renderMain(root: HTMLElement, cfg: Config, settings: Settings, device: 
 
   // ---------- behaviour ----------
   let timer: number | undefined;
+  /** Suggestions for what's typed; with nothing typed, replies to what the other person just said. */
   function scheduleSuggest() {
     clearTimeout(timer);
-    if (!s.typed.trim()) {
-      Object.assign(s, { options: [], source: null, thinking: false, status: "" });
+    const replyTo = !s.typed.trim() && s.partner && s.partner !== s.repliedTo ? s.partner : "";
+    if (!s.typed.trim() && !replyTo) {
+      Object.assign(s, { options: [], source: null, thinking: false, status: "", mode: "suggest" });
       renderStage();
       renderChip();
       return;
     }
+    if (replyTo && s.replies?.to === replyTo) {
+      // Typed, then cleared: bring the replies back without asking again.
+      Object.assign(s, { options: s.replies.options, thinking: false, status: "", mode: "reply" });
+      renderStage();
+      return;
+    }
+    s.mode = replyTo ? "reply" : "suggest";
     timer = window.setTimeout(async () => {
       s.thinking = true;
       renderStage();
       const input = { typed: s.typed, partner: s.partner, turns: s.turns, profile: data.profile, phrases: quick() };
+      const fresh = () => input.typed === s.typed && input.partner === s.partner;
+      const prompt = replyTo ? buildReplyPrompt(input, cfg) : buildPrompt(input, cfg);
       const r = await latest.run(
-        suggest(generate, input, cfg, (partial) => {
-          if (input.typed !== s.typed || !s.thinking) return; // stale stream
-          s.options = partial; // shown dimmed until the full answer arrives
-          renderStage();
-        }),
+        suggest(
+          generate,
+          input,
+          cfg,
+          (partial) => {
+            if (!fresh() || !s.thinking) return; // stale stream
+            s.options = partial; // shown dimmed until the full answer arrives
+            renderStage();
+          },
+          prompt,
+        ),
       );
-      if (!r || input.typed !== s.typed) return; // superseded, or the text changed/was spoken meanwhile
+      if (!r || !fresh()) return; // superseded, or the text changed/was spoken meanwhile
+      if (replyTo && r.source !== "error") s.replies = { to: replyTo, options: r.options };
       Object.assign(s, { thinking: false, options: r.options, source: r.source });
       if (r.urgent && s.tone === "neutral") setTone("urgent"); // the user can still change it
       s.status =
@@ -252,7 +282,7 @@ function renderMain(root: HTMLElement, cfg: Config, settings: Settings, device: 
             : "Couldn't get suggestions right now. You can still speak what you typed.";
       renderStage();
       renderChip();
-    }, cfg.debounce_ms);
+    }, replyTo ? 0 : cfg.debounce_ms); // the partner's line arrives whole: no need to wait
   }
 
   function clearTyped() {
@@ -269,6 +299,7 @@ function renderMain(root: HTMLElement, cfg: Config, settings: Settings, device: 
     s.total += k.total;
     s.turns.push({ speaker: "me", text });
     data.spokenCounts[text] = (data.spokenCounts[text] ?? 0) + 1;
+    s.repliedTo = s.partner; // answered: don't offer replies to that line again
     saveLocal(data);
     clearTyped();
     const tone = s.tone;
@@ -330,6 +361,7 @@ function renderMain(root: HTMLElement, cfg: Config, settings: Settings, device: 
   });
   $("clear").addEventListener("click", () => {
     clearTyped();
+    scheduleSuggest(); // brings back replies to the other person, if any
     renderStage();
     renderChip();
     typedEl.focus();

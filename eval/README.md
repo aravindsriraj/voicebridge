@@ -130,7 +130,8 @@ by hand; hit@3 can only be equal or higher.
 | iPhone on-device | JSON, first try | ~78% top-1 | ~80% | 2.7 s |
 | iPhone on-device | JSON, tuned (schema not repeated in prompt; urgent rule JSON-only) | **~85% top-1** | ~80% | 2.4 s |
 | iPhone on-device | plain (same prompt) | ~78% top-1 | ~73% | 1.5 s |
-| Cloud `gemini-3.5-flash-lite` (web, no on-device model) | JSON | **40/40 hit@3** | **19/20** (15/15 short, 4/5 initials) | 1.05 s |
+| Cloud `gemini-3.5-flash-lite` (web, no on-device model) | JSON, v2 prompt | **40/40 hit@3** | **19/20** (15/15 short, 4/5 initials) | 1.07 s |
+| iPhone on-device | JSON, tuned, re-run (with replies) | ~78% hit@3 (31/40) | 12/15 short | 2.3 s |
 | Chrome Gemini Nano | plain vs JSON | pending (user's Chrome) | | |
 
 What we learned:
@@ -146,3 +147,21 @@ What we learned:
 
 Raw: `results-ios-ondevice-v2-structured-*.json`, `results-ios-ondevice-v2-plain-*.json`,
 `results-ios-cloudallowed-v2-structured-*.json`.
+
+### Instant replies (15 items: the other person's line, nothing typed)
+
+Scored by meaning (is a fitting reply in the top 3?):
+
+| Route | Replies | Latency |
+|---|---|---|
+| iPhone on-device | 14/15 — one miss answered as the other person ("No, I will not turn the light off.") | 2.9 s |
+| Cloud (web) | 15/15 | 1.6 s |
+
+The reply prompt asks for each choice when one is offered ("tea or coffee?" → tea / coffee / neither)
+and yes / no / something else for yes-no questions; the first version gave "Yes, please." to
+"tea or coffee?".
+
+**Honest note on variance:** the iPhone main set scored ~78–85% across three runs of the same prompt
+(v1's 87.5% was one run). Held-out stays ≥ v1 (80% vs 73%). The plain path was not better, so iPhone
+ships the structured path. Earlier web cloud runs in this log fetched v1's prompt from Remote Config;
+dev builds now use the bundled prompt until v2's template is deployed.

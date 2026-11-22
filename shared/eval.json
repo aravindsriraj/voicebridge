@@ -515,6 +515,111 @@
       "style": "initials",
       "area": "care",
       "set": "holdout"
+    },
+    {
+      "partner": "Do you want tea or coffee?",
+      "typed": "",
+      "expected": "Tea, please.",
+      "style": "reply",
+      "area": "reply"
+    },
+    {
+      "partner": "Did you sleep well?",
+      "typed": "",
+      "expected": "Not really.",
+      "style": "reply",
+      "area": "reply"
+    },
+    {
+      "partner": "Shall I call the nurse?",
+      "typed": "",
+      "expected": "Yes, please.",
+      "style": "reply",
+      "area": "reply"
+    },
+    {
+      "partner": "Are you in pain?",
+      "typed": "",
+      "expected": "Yes, a little.",
+      "style": "reply",
+      "area": "reply"
+    },
+    {
+      "partner": "Do you want the window open?",
+      "typed": "",
+      "expected": "No, thank you.",
+      "style": "reply",
+      "area": "reply"
+    },
+    {
+      "partner": "Is the food okay?",
+      "typed": "",
+      "expected": "Yes, it's good.",
+      "style": "reply",
+      "area": "reply"
+    },
+    {
+      "partner": "Should I turn the light off?",
+      "typed": "",
+      "expected": "Yes, please.",
+      "style": "reply",
+      "area": "reply"
+    },
+    {
+      "partner": "Do you need anything?",
+      "typed": "",
+      "expected": "No, I'm fine.",
+      "style": "reply",
+      "area": "reply"
+    },
+    {
+      "partner": "Are you warm enough?",
+      "typed": "",
+      "expected": "I'm a bit cold.",
+      "style": "reply",
+      "area": "reply"
+    },
+    {
+      "partner": "Can I get you some water?",
+      "typed": "",
+      "expected": "Yes, please.",
+      "style": "reply",
+      "area": "reply"
+    },
+    {
+      "partner": "Do you want to watch TV?",
+      "typed": "",
+      "expected": "Not now.",
+      "style": "reply",
+      "area": "reply"
+    },
+    {
+      "partner": "Is the music too loud?",
+      "typed": "",
+      "expected": "A little, yes.",
+      "style": "reply",
+      "area": "reply"
+    },
+    {
+      "partner": "Shall we go for a walk?",
+      "typed": "",
+      "expected": "Yes, I'd like that.",
+      "style": "reply",
+      "area": "reply"
+    },
+    {
+      "partner": "Did you take your medicine?",
+      "typed": "",
+      "expected": "Not yet.",
+      "style": "reply",
+      "area": "reply"
+    },
+    {
+      "partner": "How are you feeling today?",
+      "typed": "",
+      "expected": "Better, thanks.",
+      "style": "reply",
+      "area": "reply"
     }
   ]
 }

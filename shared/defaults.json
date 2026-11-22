@@ -8,6 +8,6 @@
   "tts_model": "gemini-3.8-flash-tts",
   "tts_voice": "Puck",
   "debounce_ms": 400,
-  "reply_template": "About them:\n{{profile}}\n{{now}}\n\nPhrases they often use: {{phrases}}\n\n{{scene}}\n\nRecent conversation:\n{{turns}}\n\nThey just said: \"{{partner}}\"\nThey have not typed anything yet. Write {{n}} short replies they are likely to want to say, varied (for example yes, no, something else).",
+  "reply_template": "About them:\n{{profile}}\n{{now}}\n\nPhrases they often use: {{phrases}}\n\n{{scene}}\n\nRecent conversation:\n{{turns}}\n\nThey just said: \"{{partner}}\"\nThey have not typed anything yet. Write {{n}} short replies they are likely to want to say, each a different answer. If they were offered a choice, give each choice as its own reply; for a yes/no question, give yes, no, and one other answer.",
   "structured_output": true
 }

@@ -17,6 +17,11 @@ final class AppModel: ObservableObject {
     @Published private(set) var speaking = false
     /// A suggestion request is in flight (previous options stay visible, dimmed).
     @Published private(set) var thinking = false
+    /// Options answer what the other person said (nothing typed yet).
+    @Published private(set) var replying = false
+    /// The partner line already answered: no replies are offered for it again.
+    private var repliedTo = ""
+    private var replyCache: (to: String, options: [Option])?
 
     let store = LocalStore()
     let configStore = ConfigStore()
@@ -37,11 +42,23 @@ final class AppModel: ObservableObject {
     private func typedChanged(from old: String) {
         guard !resetting else { return }
         keysTyped += abs(typed.unicodeScalars.count - old.unicodeScalars.count)
+        refresh()
+    }
+
+    /// Suggestions for what's typed; with nothing typed, replies to what the other person just said.
+    private func refresh() {
         task?.cancel()
         requestID += 1
         let id = requestID
-        guard !typed.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
+        let isEmpty = typed.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+        let replyTo = isEmpty && !partner.isEmpty && partner != repliedTo ? partner : ""
+        replying = !replyTo.isEmpty
+        guard !isEmpty || replying else {
             options = []; source = nil; status = ""; thinking = false
+            return
+        }
+        if replying, let cached = replyCache, cached.to == replyTo {
+            options = cached.options; status = ""; thinking = false  // typed, then cleared
             return
         }
         let config = configStore.config
@@ -49,10 +66,11 @@ final class AppModel: ObservableObject {
                                 profile: store.data.profile, phrases: quickPhrases)
         let cloud = cloudSuggestions
         task = Task { [weak self] in
-            try? await Task.sleep(for: .milliseconds(config.debounceMs))
+            // The partner's line arrives whole: replies don't wait for typing to pause.
+            if replyTo.isEmpty { try? await Task.sleep(for: .milliseconds(config.debounceMs)) }
             guard !Task.isCancelled else { return }
             self?.thinking = true
-            let r = await Suggester(config: config, cloudAllowed: cloud).suggest(input) { [weak self] partial in
+            let r = await Suggester(config: config, cloudAllowed: cloud).suggest(input, reply: !replyTo.isEmpty) { [weak self] partial in
                 // Shown dimmed until the full answer arrives; only for the newest request.
                 guard let self, id == self.requestID, self.thinking else { return }
                 self.options = partial
@@ -61,6 +79,7 @@ final class AppModel: ObservableObject {
             guard let self, !Task.isCancelled, id == self.requestID else { return }
             self.thinking = false
             self.options = r.options
+            if !replyTo.isEmpty && r.source != .error { self.replyCache = (replyTo, r.options) }
             if r.urgent && self.tone == .neutral { self.tone = .urgent }  // the user can still change it
             self.source = r.source
             self.status = r.source == .error ? Self.errorStatus(cloud: cloud) : ""
@@ -83,6 +102,7 @@ final class AppModel: ObservableObject {
         savedTotal = (savedTotal.saved + s.saved, savedTotal.total + s.total)
         turns.append(Turn(.me, text))
         store.data.spokenCounts[text, default: 0] += 1
+        repliedTo = partner  // answered: don't offer replies to that line again
         store.save()
         clearTyped()
         let toneNow = tone
@@ -106,6 +126,12 @@ final class AppModel: ObservableObject {
         options = []; source = nil; status = ""; thinking = false
     }
 
+    /// The clear button: empties the field and brings back replies to the other person, if any.
+    func clearTypedByUser() {
+        clearTyped()
+        refresh()
+    }
+
     /// Mic on/off. Off by default; the other person's speech is turned into text on this iPhone.
     func toggleListening() async {
         if listener.isOn { listener.stop() } else { await listener.start { [weak self] in self?.heard($0) } }
@@ -114,6 +140,7 @@ final class AppModel: ObservableObject {
     func heard(_ utterance: String) {
         partner = utterance
         turns.append(Turn(.them, utterance))
+        if typed.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { refresh() }  // instant replies
     }
 
     func clearConversation() {

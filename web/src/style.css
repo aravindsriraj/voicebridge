@@ -136,6 +136,7 @@ details summary { cursor: pointer; color: var(--ink); }
 .tile.literal span { font-size: 20px; }
 .tile.literal small { color: var(--ink-soft); font-size: 14px; }
 .thinking { display: flex; gap: 10px; align-items: center; color: var(--ink-soft); margin: 4px 0; }
+.reply-label { margin: 0 0 2px; color: var(--ink-soft); font-size: 0.95rem; }
 .spinner { width: 16px; height: 16px; border-radius: 50%; border: 2px solid var(--line); border-top-color: var(--ink-soft); animation: spin 0.8s linear infinite; }
 @keyframes spin { to { transform: rotate(360deg); } }
 .status { color: var(--rust); font-size: 14px; margin: 0; }

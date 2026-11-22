@@ -19,7 +19,9 @@ struct ContentView: View {
         self.sync = model.sync
     }
 
-    private var isEmpty: Bool { model.typed.trimmingCharacters(in: .whitespaces).isEmpty && model.options.isEmpty }
+    private var isEmpty: Bool {
+        model.typed.trimmingCharacters(in: .whitespaces).isEmpty && model.options.isEmpty && !model.thinking
+    }
 
     var body: some View {
         VStack(spacing: 0) {
@@ -110,6 +112,9 @@ struct ContentView: View {
 
     private var suggestions: some View {
         VStack(alignment: .leading, spacing: 10) {
+            if model.replying {
+                Text("Reply to: “\(model.partner)”").font(.subheadline).foregroundStyle(Theme.inkSoft)
+            }
             ForEach(model.options, id: \.self) { option in
                 if option.literal {
                     LiteralTile(text: option.text) { Task { await model.speak(option) } }
@@ -120,7 +125,7 @@ struct ContentView: View {
             if model.thinking && model.options.isEmpty {
                 HStack(spacing: 8) {
                     ProgressView()
-                    Text("Finding sentences").foregroundStyle(Theme.inkSoft)
+                    Text(model.replying ? "Finding replies" : "Finding sentences").foregroundStyle(Theme.inkSoft)
                 }
                 .padding(.vertical, 8)
             }
@@ -147,7 +152,7 @@ struct ContentView: View {
                     .focused($typing)
                     .foregroundStyle(Theme.ink)
                 if !model.typed.isEmpty {
-                    Button { model.clearTyped() } label: {
+                    Button { model.clearTypedByUser() } label: {
                         Image(systemName: "xmark.circle.fill").font(.title2).foregroundStyle(Theme.inkSoft)
                             .frame(width: 44, height: 44)
                     }

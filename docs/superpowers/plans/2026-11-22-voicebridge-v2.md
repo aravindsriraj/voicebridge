@@ -188,4 +188,5 @@
 - [ ] **Step 1:** README: new "What's new in v2" with the four features, where each Firebase AI Logic capability is used (structured output, streaming, image input, function calling — file links), updated results tables, privacy table rows for photos and tools.
 - [ ] **Step 2:** Demo script rewritten around the four wow moments within 3 minutes (reply → Look → calendar → text carer → hybrid badge switch).
 - [ ] **Step 3:** New screenshots (iPhone: replies, Look chip, message tile; web: replies, Look). 
+- [ ] **Step 4a:** Remove the dev-only Remote Config bypass (`import.meta.env.DEV` early return in `web/src/firebase.ts`, `ConfigStore.v2DevBundledOnly` in `ios/Voicebridge/Config.swift`) — added in Task 5 because the deployed template still holds v1's prompt.
 - [ ] **Step 4:** `node scripts/rc-template.mjs && firebase deploy --only hosting,remoteconfig`; smoke-test live site. Both suites green. Commit: `docs: v2 README, demo script, screenshots`.
