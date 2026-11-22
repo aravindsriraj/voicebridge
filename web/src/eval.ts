@@ -1,0 +1,65 @@
+import evalSet from "../../shared/eval.json";
+import { hitAtK, summarizeEval, type Config, type Profile } from "./core";
+import { initOnDevice, makeGenerate, onDeviceAvailability } from "./ai";
+import { suggest } from "./suggest";
+
+type Row = { item: (typeof evalSet.items)[number]; options: string[]; hit: boolean; ms: number; source: string; error?: string };
+
+const esc = (s: string) => s.replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
+
+/** Hidden evaluation screen: runs shared/eval.json through the real model and scores it. */
+export function mountEval(root: HTMLElement, cfg: Config): void {
+  root.innerHTML = `
+    <h1>Voicebridge evaluation</h1>
+    <p id="ev-status">Checking on-device model…</p>
+    <label><input type="checkbox" id="ev-cloud"> Allow cloud fallback</label>
+    <button id="ev-run">Run eval (${evalSet.items.length} items)</button>
+    <button id="ev-copy" disabled>Copy JSON</button>
+    <div id="ev-summary"></div>
+    <table><thead><tr><th>#</th><th>Typed</th><th>Expected</th><th>Top 3</th><th>Hit</th><th>ms</th><th>Source</th></tr></thead>
+    <tbody id="ev-rows"></tbody></table>`;
+  const $ = <T extends HTMLElement>(id: string) => root.querySelector<T>(`#${id}`)!;
+  const status = $("ev-status");
+  onDeviceAvailability().then((a) => (status.textContent = `On-device model: ${a}`));
+
+  let rows: Row[] = [];
+  $("ev-run").addEventListener("click", async () => {
+    const cloud = $<HTMLInputElement>("ev-cloud").checked;
+    rows = [];
+    $("ev-rows").innerHTML = "";
+    $<HTMLButtonElement>("ev-copy").disabled = true;
+    try {
+      await initOnDevice(cfg, (pct) => (status.textContent = `Downloading on-device model: ${pct}%`));
+      status.textContent = "On-device model ready.";
+    } catch (e) {
+      status.textContent = `On-device model not ready: ${e instanceof Error ? e.message : e}`;
+    }
+    const generate = makeGenerate(cloud, cfg);
+    for (const [i, item] of evalSet.items.entries()) {
+      const r = await suggest(
+        generate,
+        { typed: item.typed, partner: item.partner, turns: [], profile: evalSet.profile as Profile, phrases: [] },
+        cfg,
+      );
+      const options = r.options.filter((o) => !o.literal).map((o) => o.text);
+      const row: Row = { item, options, hit: hitAtK(options, item.expected, 3), ms: r.ms, source: r.source, error: r.error };
+      rows.push(row);
+      $("ev-rows").insertAdjacentHTML(
+        "beforeend",
+        `<tr><td>${i + 1}</td><td>${esc(item.typed)}</td><td>${esc(item.expected)}</td>
+         <td>${esc(options.join(" | ") || row.error || "")}</td><td>${row.hit ? "✓" : ""}</td><td>${row.ms}</td><td>${row.source}</td></tr>`,
+      );
+    }
+    const summary = (style: string) =>
+      summarizeEval(
+        rows
+          .filter((r) => r.item.style === style)
+          .map((r) => ({ hit: r.hit, ms: r.ms, source: r.source, typedKeys: [...r.item.typed].length, expected: r.item.expected })),
+      );
+    const s = { cloudAllowed: cloud, short: summary("short"), initials: summary("initials") };
+    $("ev-summary").innerHTML = `<pre>${esc(JSON.stringify(s, null, 2))}</pre>`;
+    const copy = $<HTMLButtonElement>("ev-copy");
+    copy.disabled = false;
+    copy.onclick = () => navigator.clipboard.writeText(JSON.stringify({ ...s, rows }, null, 2));
+  });
+}

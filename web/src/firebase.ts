@@ -1,0 +1,39 @@
+import { initializeApp } from "firebase/app";
+import { initializeAppCheck, ReCaptchaV3Provider } from "firebase/app-check";
+import { getAI, GoogleAIBackend } from "firebase/ai";
+import { fetchAndActivate, getRemoteConfig, getValue } from "firebase/remote-config";
+import defaults from "../../shared/defaults.json";
+import type { Config } from "./core";
+import { firebaseConfig, RECAPTCHA_SITE_KEY } from "./firebase-config";
+
+export const app = initializeApp(firebaseConfig);
+
+// Dev: the SDK prints a debug token in the console; register it under App Check > Manage debug tokens.
+if (import.meta.env.DEV) (self as { FIREBASE_APPCHECK_DEBUG_TOKEN?: boolean }).FIREBASE_APPCHECK_DEBUG_TOKEN = true;
+if (import.meta.env.DEV || RECAPTCHA_SITE_KEY) {
+  initializeAppCheck(app, {
+    provider: new ReCaptchaV3Provider(RECAPTCHA_SITE_KEY || "debug"),
+    isTokenAutoRefreshEnabled: true,
+  });
+} else {
+  console.warn("No reCAPTCHA site key set: AI calls will be rejected by App Check.");
+}
+
+export const ai = getAI(app, { backend: new GoogleAIBackend() });
+
+/** Remote Config over the bundled defaults; offline or failing fetch silently keeps defaults. */
+export async function loadConfig(): Promise<Config> {
+  const rc = getRemoteConfig(app);
+  rc.defaultConfig = defaults;
+  rc.settings.minimumFetchIntervalMillis = import.meta.env.DEV ? 0 : 3_600_000;
+  try {
+    await fetchAndActivate(rc);
+  } catch {
+    // keep defaults
+  }
+  const entries = Object.entries(defaults).map(([k, v]) => {
+    const val = getValue(rc, k);
+    return [k, typeof v === "number" ? val.asNumber() : val.asString()];
+  });
+  return Object.fromEntries(entries) as Config;
+}
