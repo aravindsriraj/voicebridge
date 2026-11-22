@@ -31,6 +31,7 @@ The cloud adds what the device can't — and **only with consent**:
 | Sentence suggestions | On-device. Cloud (`gemini-3.5-flash-lite`) only if the user switches on *"Use cloud when on-device AI isn't available"* — asked once, plainly, at first launch on devices without a local model |
 | Hearing the other person | On-device speech recognition only (iOS `requiresOnDeviceRecognition`, web `processLocally`); never a server |
 | Speaking | On-device voice (or the user's Apple **Personal Voice**). Optional *Expressive cloud voice* (`gemini-3.8-flash-tts`) receives only the one sentence chosen |
+| Sync (optional) | Profile and quick phrases only, after signing in; conversations and learned phrases never leave the device |
 | Tone (Warm, Urgent, Playful) | Applied on the device as pitch/speed — see "What we learned" |
 
 ## Where Firebase AI Logic is used
@@ -39,6 +40,8 @@ The cloud adds what the device can't — and **only with consent**:
 - **Web** — [`web/src/ai.ts`](web/src/ai.ts): `getGenerativeModel` with `InferenceMode.ONLY_ON_DEVICE` / `PREFER_ON_DEVICE`, system instructions for both on-device and cloud, `inferenceSource` for the badge. [`web/src/voice.ts`](web/src/voice.ts): Gemini TTS.
 - **Provider** — Agent Platform Gemini API (Vertex AI), `global` location.
 - **App Check** — required; debug provider in development (tokens are never committed), reCAPTCHA v3 on the hosted web app.
+- **Authentication + Cloud Firestore** — optional sync of profile and quick phrases between iPhone and web (`users/{uid}`, last edit wins). Owner-only, schema-validated [security rules](firestore.rules). Code: [`web/src/sync.ts`](web/src/sync.ts), [`ios/Voicebridge/Sync.swift`](ios/Voicebridge/Sync.swift).
+- **Hosting** — the web app: https://voicebridge-hybrid.web.app
 - **Remote Config** — the prompt (`instructions`, `prompt_template`), model names and tuning live in [`shared/defaults.json`](shared/defaults.json), generated into the Remote Config template by [`scripts/rc-template.mjs`](scripts/rc-template.mjs).
 
 ## Results (our evaluation)
@@ -66,6 +69,12 @@ First-letter typing (`iwsw` → "I want some water") works well in the cloud (7/
 - Listening pauses while Voicebridge speaks, so it never hears itself as the other person.
 - No medical advice: suggestions only rephrase what was typed.
 
+## Try it
+
+**Web:** https://voicebridge-hybrid.web.app — works in any modern browser (with cloud consent); in Chrome with built-in AI it runs fully on-device. Keyboard: type, press ↑ to reach the suggestions, Enter to speak.
+
+**iPhone:** see *Run it* below (needs Xcode and an Apple Intelligence iPhone), or watch the demo video.
+
 ## Run it
 
 **Web** (Chrome 139+; for on-device AI enable `chrome://flags/#prompt-api-for-gemini-nano-multimodal-input`):
@@ -85,7 +94,11 @@ brew install xcodegen && xcodegen && open Voicebridge.xcodeproj
 
 Add your own `GoogleService-Info.plist` to `ios/Voicebridge/`, run on the device, and register the App Check debug token printed in the Xcode console.
 
-**Your own Firebase project:** Blaze plan, AI Logic with the Agent Platform (Vertex AI) provider, App Check enforced. Update `web/src/firebase-config.ts`.
+**Your own Firebase project:** Blaze plan, AI Logic with the Agent Platform (Vertex AI) provider, App Check enforced (web: Fraud Defense / reCAPTCHA Enterprise), Authentication with Email/Password, Firestore. Update `web/src/firebase-config.ts`, then:
+
+```bash
+node scripts/rc-template.mjs && firebase deploy --only hosting,remoteconfig,firestore:rules
+```
 
 **Tests:**
 
