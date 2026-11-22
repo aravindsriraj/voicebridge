@@ -10,6 +10,9 @@ struct ContentView: View {
     @FocusState private var typing: Bool
     @State private var showSettings = false
     @State private var showSync = false
+    /// Look: which picker is open (the choice travels with the sheet, so it can't be stale).
+    @State private var photoSource: PhotoSource?
+    enum PhotoSource: Identifiable { case camera, library; var id: Self { self } }
     @ObservedObject private var sync: Sync
 
     init(model: AppModel) {
@@ -41,6 +44,7 @@ struct ContentView: View {
                             SpokenLine(text: line, range: speaker.spokenRange, active: model.speaking,
                                        cloud: speaker.usedCloudVoice)
                         }
+                        if model.reading || model.currentScene != nil { sceneChip }
                         if isEmpty { home } else { suggestions }
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
@@ -56,6 +60,9 @@ struct ContentView: View {
         .sheet(isPresented: $showSettings, onDismiss: { typing = true }) {
             NavigationStack { SettingsView(model: model) }
         }
+        .fullScreenCover(item: $photoSource, onDismiss: { typing = true }) { source in
+            CameraView(library: source == .library) { image in Task { await model.look(at: image) } }.ignoresSafeArea()
+        }
         .sheet(isPresented: $showSync, onDismiss: { typing = true }) {
             SyncView(sync: sync, store: model.store)
         }
@@ -68,6 +75,13 @@ struct ContentView: View {
         HStack {
             PrivacyChip(source: model.source)
             Spacer()
+            Menu {
+                Button("Take a photo", systemImage: "camera") { photoSource = .camera }
+                Button("Choose a photo", systemImage: "photo") { photoSource = .library }
+            } label: {
+                Image(systemName: "camera").font(.title3).foregroundStyle(Theme.inkSoft).frame(width: 44, height: 44)
+            }
+            .accessibilityLabel("Look: use a photo for suggestions")
             ListenButton(isOn: listener.isOn) { Task { await model.toggleListening() } }
             Button { showSync = true } label: {
                 Image(systemName: sync.email == nil ? "person.circle" : "person.crop.circle.badge.checkmark")
@@ -106,6 +120,35 @@ struct ContentView: View {
                     .foregroundStyle(Theme.inkSoft)
             }
         }
+    }
+
+    // MARK: Look
+
+    /// The photo shaping suggestions: thumbnail, where it was read, what was found, and a way to remove it.
+    private var sceneChip: some View {
+        HStack(spacing: 12) {
+            if model.reading {
+                ProgressView()
+                Text("Reading the photo").foregroundStyle(Theme.inkSoft)
+                Spacer()
+            } else if let scene = model.currentScene {
+                Image(uiImage: scene.thumb).resizable().scaledToFill()
+                    .frame(width: 52, height: 52).clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(scene.via == .cloud ? "Looked with cloud" : "Read on this iPhone")
+                        .font(.caption).foregroundStyle(Theme.inkSoft)
+                    Text(scene.text).font(.footnote).foregroundStyle(Theme.ink).lineLimit(2)
+                }
+                Spacer(minLength: 0)
+                Button { model.removeScene() } label: {
+                    Image(systemName: "xmark").font(.footnote.weight(.semibold)).foregroundStyle(Theme.inkSoft)
+                        .frame(width: 36, height: 36)
+                }
+                .accessibilityLabel("Remove photo")
+            }
+        }
+        .padding(10)
+        .background(Theme.card, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
     }
 
     // MARK: Suggestions

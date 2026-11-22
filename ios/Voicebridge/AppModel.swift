@@ -1,4 +1,5 @@
 import Foundation
+import UIKit
 import VoicebridgeCore
 
 /// The core loop: typed text → debounced suggestions → the user taps one → it is spoken.
@@ -22,6 +23,9 @@ final class AppModel: ObservableObject {
     /// The partner line already answered: no replies are offered for it again.
     private var repliedTo = ""
     private var replyCache: (to: String, options: [Option])?
+    /// Look: a photo read into text; shapes suggestions until removed or 10 minutes pass.
+    @Published private(set) var scene: LookScene?
+    @Published private(set) var reading = false
 
     let store = LocalStore()
     let configStore = ConfigStore()
@@ -63,7 +67,7 @@ final class AppModel: ObservableObject {
         }
         let config = configStore.config
         let input = PromptInput(typed: typed, partner: partner, turns: turns,
-                                profile: store.data.profile, phrases: quickPhrases)
+                                profile: store.data.profile, phrases: quickPhrases, scene: currentScene?.text ?? "")
         let cloud = cloudSuggestions
         task = Task { [weak self] in
             // The partner's line arrives whole: replies don't wait for typing to pause.
@@ -126,6 +130,29 @@ final class AppModel: ObservableObject {
         options = []; source = nil; status = ""; thinking = false
     }
 
+    var currentScene: LookScene? {
+        guard let scene, Date.now.timeIntervalSince(scene.at) < Look.ttl else { return nil }
+        return scene
+    }
+
+    /// Reads a photo once (on this iPhone; the cloud only if allowed and needed), then refreshes suggestions.
+    func look(at image: UIImage) async {
+        reading = true
+        status = ""
+        let s = await Look.read(image, cloudAllowed: cloudSuggestions, config: configStore.config)
+        reading = false
+        scene = s
+        if s == nil { status = "Couldn't read anything in that photo." }
+        replyCache = nil  // the photo changes what fits
+        refresh()
+    }
+
+    func removeScene() {
+        scene = nil
+        replyCache = nil
+        refresh()
+    }
+
     /// The clear button: empties the field and brings back replies to the other person, if any.
     func clearTypedByUser() {
         clearTyped()
@@ -146,5 +173,7 @@ final class AppModel: ObservableObject {
     func clearConversation() {
         turns = []
         partner = ""
+        scene = nil
+        replyCache = nil
     }
 }
