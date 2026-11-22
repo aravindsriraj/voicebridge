@@ -34,7 +34,7 @@ struct SettingsView: View {
             }
             .listRowBackground(Theme.card)
 
-            Section("Saved phrases") {
+            Section {
                 ForEach(store.data.phrases, id: \.self) { Text($0) }
                     .onDelete { store.data.phrases.remove(atOffsets: $0) }
                     .onMove { store.data.phrases.move(fromOffsets: $0, toOffset: $1) }
@@ -47,6 +47,13 @@ struct SettingsView: View {
                     }
                     .disabled(newPhrase.trimmingCharacters(in: .whitespaces).isEmpty)
                 }
+                if !store.data.spokenCounts.isEmpty {
+                    Button("Forget learned phrases", role: .destructive) { store.data.spokenCounts = [:] }
+                }
+            } header: {
+                Text("Saved phrases")
+            } footer: {
+                Text("Sentences you say often are learned on this iPhone and added to your quick phrases.")
             }
             .listRowBackground(Theme.card)
 
