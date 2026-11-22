@@ -4,7 +4,6 @@ node_modules/
 web/dist/
 .env.local
 ios/Local.xcconfig
-**/GoogleService-Info.plist
 ios/*.xcodeproj
 .firebase/
 .vitest/
