@@ -8,6 +8,7 @@ import {
 } from "firebase/auth";
 import { doc, getDoc, getFirestore, serverTimestamp, setDoc, type Timestamp } from "firebase/firestore";
 import { app } from "./firebase";
+import { syncAction } from "./core";
 import type { LocalData } from "./store";
 
 /**
@@ -33,27 +34,35 @@ export async function signIn(email: string, password: string, create: boolean): 
 
 export const signOutUser = () => signOut(auth);
 
-export async function push(data: LocalData): Promise<void> {
-  const u = auth.currentUser;
-  if (!u) return;
-  await setDoc(doc(db, "users", u.uid), { profile: data.profile, phrases: data.phrases, updatedAt: serverTimestamp() });
-}
-
-/** Merge on sign-in: the newer side wins. Returns true if local data was replaced. */
-export async function reconcile(data: LocalData): Promise<boolean> {
+/** Uploads profile + phrases; true on success (the caller then clears `dirty`). */
+export async function push(data: LocalData): Promise<boolean> {
   const u = auth.currentUser;
   if (!u) return false;
+  try {
+    await setDoc(doc(db, "users", u.uid), { profile: data.profile, phrases: data.phrases, updatedAt: serverTimestamp() });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/** Merge on sign-in/launch (see core syncAction). Mutates `data`; the caller saves it. */
+export async function reconcile(data: LocalData): Promise<"pull" | "push" | "none"> {
+  const u = auth.currentUser;
+  if (!u) return "none";
   const snap = await getDoc(doc(db, "users", u.uid));
   const remote = snap.data() as { profile: LocalData["profile"]; phrases: string[]; updatedAt?: Timestamp } | undefined;
   const remoteAt = remote?.updatedAt?.toMillis() ?? 0;
-  if (remote && remoteAt > (data.updatedAt ?? 0)) {
+  const action = syncAction({ remoteExists: !!remote, remoteAt, localAt: data.updatedAt ?? 0, dirty: !!data.dirty });
+  if (action === "pull" && remote) {
     data.profile = remote.profile;
     data.phrases = remote.phrases;
     data.updatedAt = remoteAt;
-    return true;
+    data.dirty = false;
+  } else if (action === "push" && (await push(data))) {
+    data.dirty = false;
   }
-  await push(data);
-  return false;
+  return action;
 }
 
 /** Friendly message for the common sign-in errors. */

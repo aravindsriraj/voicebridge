@@ -9,5 +9,5 @@ const route = async () => {
   if (location.hash === "#eval") mountEval(root, cfg);
   else await mountApp(root, cfg);
 };
-window.addEventListener("hashchange", route);
+window.addEventListener("hashchange", () => location.reload()); // a clean mount: no doubled listeners or mic
 void route();

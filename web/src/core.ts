@@ -36,7 +36,11 @@ export function trimTurns(turns: Turn[], maxTurns: number, maxChars: number): Tu
   return kept;
 }
 
+const head = (s: string, n: number) => [...s].slice(0, n).join("");
+const tail = (s: string, n: number) => [...s].slice(-n).join("");
+
 export function buildPrompt(input: PromptInput, cfg: Config): string {
+  // Every field is capped; conversation turns get whatever budget is left, so the prompt stays bounded.
   const p = input.profile;
   const profile = [
     ["Name", p.name],
@@ -45,17 +49,25 @@ export function buildPrompt(input: PromptInput, cfg: Config): string {
     ["Style", p.style],
   ]
     .filter(([, v]) => v.trim())
-    .map(([k, v]) => `${k}: ${v.trim()}`)
+    .map(([k, v]) => `${k}: ${head(v.trim(), 150)}`)
     .join("\n");
-  const turns = trimTurns(input.turns, cfg.context_turns, cfg.max_context_chars)
+  const phrases = input.phrases.slice(0, 10).map((ph) => head(ph, 80)).join("; ");
+  const partner = tail(input.partner.trim(), 300); // the latest words matter most
+  const typed = head(input.typed.trim(), 200);
+  // The partner's latest line is shown on its own; don't repeat it as the last turn.
+  let turns = input.turns;
+  const last = turns[turns.length - 1];
+  if (last && last.speaker === "them" && last.text.trim() === input.partner.trim()) turns = turns.slice(0, -1);
+  const budget = Math.max(0, cfg.max_context_chars - len(profile) - len(phrases) - len(partner) - len(typed));
+  const turnText = trimTurns(turns, cfg.context_turns, budget)
     .map((t) => `${t.speaker === "me" ? "Me" : "Them"}: ${t.text}`)
     .join("\n");
   return fillTemplate(cfg.prompt_template, {
     profile: profile || "(none)",
-    phrases: input.phrases.slice(0, 10).join("; ") || "(none)",
-    turns: turns || "(none)",
-    partner: input.partner.trim() || "(nothing yet)",
-    typed: input.typed.trim(),
+    phrases: phrases || "(none)",
+    turns: turnText || "(none)",
+    partner: partner || "(nothing yet)",
+    typed,
     n: String(cfg.candidate_count),
   });
 }
@@ -79,12 +91,14 @@ export function candidateOptions(raw: string, typed: string, n: number): Option[
   const out: Option[] = [];
   for (const line of raw.split("\n")) {
     const text = line
-      .replace(/^\s*(?:[-*•]|\d+[.)])\s*/u, "")
+      .replace(/\*\*|__/g, "") // markdown emphasis
+      .replace(/^\s*(?:[-*•]|\d+[.)])\s+/u, "") // list markers need a space after: keeps "4.30 is fine."
       .trim()
       .replace(/^["“”']+|["“”']+$/gu, "")
       .trim();
     const key = normalize(text);
-    if (!text || seen.has(key)) continue;
+    // Skip empty/punctuation-only lines, preambles ("Here are 3 sentences:") and duplicates.
+    if (!key || text.endsWith(":") || seen.has(key)) continue;
     seen.add(key);
     out.push({ text, literal: false });
     if (out.length === n) break;
@@ -148,4 +162,14 @@ export function summarizeEval(
     savedPct: total ? round2(saved / total) : 0,
     onDevicePct: round2(rs.filter((r) => r.source === "on-device").length / n),
   };
+}
+
+/**
+ * Sync merge for profile + phrases (last write wins). Never push on a tie: pushing re-stamps the
+ * cloud copy as "newest" and could overwrite a newer offline edit made on another device.
+ */
+export function syncAction(a: { remoteExists: boolean; remoteAt: number; localAt: number; dirty: boolean }): "pull" | "push" | "none" {
+  if (!a.remoteExists) return "push";
+  if (a.remoteAt > a.localAt) return "pull";
+  return a.dirty ? "push" : "none";
 }

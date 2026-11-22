@@ -62,7 +62,7 @@ function renderOnboarding(root: HTMLElement, cfg: Config, settings: Settings, de
             }</p>`
           : `<div class="card">
               <p class="card-title">This browser can't make suggestions privately yet.</p>
-              <p class="muted">You can use Google's cloud instead. Your typed text and the recent conversation are sent to make suggestions.</p>
+              <p class="muted">You can use Google's cloud instead. What you type, the recent conversation, your profile and quick phrases are sent to make suggestions.</p>
               <label class="switch"><input type="checkbox" id="ob-cloud"> <span>Use Google's cloud for suggestions</span></label>
               <details><summary>Turn on Chrome's built-in AI instead</summary>
                 <p class="muted">In Chrome 139 or later on a computer, open <code>chrome://flags/#prompt-api-for-gemini-nano-multimodal-input</code>, choose Enabled, then restart Chrome.</p>
@@ -235,7 +235,7 @@ function renderMain(root: HTMLElement, cfg: Config, settings: Settings, device: 
       renderStage();
       const input = { typed: s.typed, partner: s.partner, turns: s.turns, profile: data.profile, phrases: quick() };
       const r = await latest.run(suggest(generate, input, cfg));
-      if (!r) return; // a newer request superseded this one
+      if (!r || input.typed !== s.typed) return; // superseded, or the text changed/was spoken meanwhile
       Object.assign(s, { thinking: false, options: r.options, source: r.source });
       s.status =
         r.source !== "error"
@@ -273,6 +273,7 @@ function renderMain(root: HTMLElement, cfg: Config, settings: Settings, device: 
       s.range = [a, b];
       renderStage();
     });
+    if (used === "superseded") return; // a newer sentence owns the voice, listener and panel
     listener?.resume();
     Object.assign(s, { speaking: false, range: null, usedCloud: used === "cloud" });
     renderStage();
@@ -416,17 +417,22 @@ function renderMain(root: HTMLElement, cfg: Config, settings: Settings, device: 
     }
     syncBusy = true;
     openAccount();
-    const m = await import("./sync");
     try {
-      await m.signIn(emailDraft, password, syncMode === "create");
-      settings.synced = true;
-      syncEmail = m.user()?.email ?? emailDraft;
-      syncNote = "";
-      saveSettings(settings);
-      if (await m.reconcile(data)) saveLocal(data);
-      lastSaved = synced();
-    } catch (e) {
-      syncNote = m.message(e);
+      const m = await import("./sync");
+      try {
+        await m.signIn(emailDraft, password, syncMode === "create");
+        settings.synced = true;
+        syncEmail = m.user()?.email ?? emailDraft;
+        syncNote = "";
+        saveSettings(settings);
+        await m.reconcile(data);
+        saveLocal(data);
+        lastSaved = synced();
+      } catch (e) {
+        syncNote = m.message(e);
+      }
+    } catch {
+      syncNote = "Couldn't reach the sync service. Check your connection and try again.";
     }
     syncBusy = false;
     openAccount();
@@ -439,11 +445,10 @@ function renderMain(root: HTMLElement, cfg: Config, settings: Settings, device: 
       if (!u) return;
       syncEmail = u.email ?? "";
       renderAccountDot();
-      if (await m.reconcile(data)) {
-        saveLocal(data);
-        lastSaved = synced();
-        renderStage();
-      }
+      const action = await m.reconcile(data);
+      saveLocal(data);
+      lastSaved = synced();
+      if (action === "pull") renderStage();
     }).catch(() => {});
   }
 
@@ -466,7 +471,7 @@ function renderMain(root: HTMLElement, cfg: Config, settings: Settings, device: 
         </header>
         <div class="settings-body">
           <div class="card stack">${syncSection()}</div>
-          <p class="muted small">Only your profile and quick phrases sync. Conversations and learned phrases never leave this device.</p>
+          <p class="muted small">Only your profile and quick phrases sync. Conversations and learned phrases are never synced or saved online.</p>
         </div>
       </div>`;
     const q = <T extends HTMLElement>(id: string) => d.querySelector<T>(`#${id}`);
@@ -524,12 +529,12 @@ function renderMain(root: HTMLElement, cfg: Config, settings: Settings, device: 
         <div class="settings-body">
           <section>
             <h3>About you</h3>
-            <p class="muted small">Helps suggestions use the right names and sound like you. Stays in this browser.</p>
+            <p class="muted small">Helps suggestions use the right names and sound like you. Saved in this browser; used by the AI on this device, or sent with your request when cloud suggestions are on.</p>
             <div class="card stack">
-              <label class="field-label">Your name<input class="box" id="set-name" value="${esc(p.name)}"></label>
-              <label class="field-label">People in your life<input class="box" id="set-people" placeholder="Meena (wife), Anu (daughter)" value="${esc(p.people)}"></label>
-              <label class="field-label">Places<input class="box" id="set-places" placeholder="Home in Chennai" value="${esc(p.places)}"></label>
-              <label class="field-label">How you talk<input class="box" id="set-style" placeholder="Short, polite, dry humour" value="${esc(p.style)}"></label>
+              <label class="field-label">Your name<input class="box" id="set-name" maxlength="500" value="${esc(p.name)}"></label>
+              <label class="field-label">People in your life<input class="box" id="set-people" maxlength="500" placeholder="Meena (wife), Anu (daughter)" value="${esc(p.people)}"></label>
+              <label class="field-label">Places<input class="box" id="set-places" maxlength="500" placeholder="Home in Chennai" value="${esc(p.places)}"></label>
+              <label class="field-label">How you talk<input class="box" id="set-style" maxlength="500" placeholder="Short, polite, dry humour" value="${esc(p.style)}"></label>
             </div>
           </section>
 
@@ -544,7 +549,7 @@ function renderMain(root: HTMLElement, cfg: Config, settings: Settings, device: 
                 )
                 .join("")}</ul>
               <div class="add-row">
-                <input class="box" id="set-new" placeholder="Add a phrase" aria-label="New phrase">
+                <input class="box" id="set-new" maxlength="200" placeholder="Add a phrase" aria-label="New phrase">
                 <button type="button" class="pill" id="set-add">Add</button>
               </div>
             </div>
@@ -556,7 +561,7 @@ function renderMain(root: HTMLElement, cfg: Config, settings: Settings, device: 
               <label class="switch"><input type="checkbox" id="set-cloud" ${settings.cloudSuggestions ? "checked" : ""}> <span>Use the cloud when on-device AI isn't available</span></label>
               <label class="switch"><input type="checkbox" id="set-voice" ${settings.cloudVoice ? "checked" : ""}> <span>Expressive cloud voice</span></label>
             </div>
-            <p class="muted small">In this browser: suggestions (when available), listening and the default voice. Sent to Google only if switched on: what you type and the recent conversation, for suggestions; the one sentence you choose, for the expressive voice.</p>
+            <p class="muted small">In this browser: suggestions (when available), listening and the default voice. Sent to Google only if switched on: what you type, the recent conversation, your profile and quick phrases, for suggestions; the one sentence you choose, for the expressive voice.</p>
           </section>
 
 
@@ -589,8 +594,18 @@ function renderMain(root: HTMLElement, cfg: Config, settings: Settings, device: 
       if (synced() === lastSaved) return;
       lastSaved = synced();
       data.updatedAt = Date.now();
+      data.dirty = true;
       saveLocal(data);
-      if (settings.synced) void import("./sync").then((m) => m.push(data)).catch(() => {});
+      if (settings.synced) {
+        void import("./sync")
+          .then(async (m) => {
+            if (await m.push(data)) {
+              data.dirty = false;
+              saveLocal(data);
+            }
+          })
+          .catch(() => {}); // stays dirty: uploaded on the next launch
+      }
     };
     const addPhrase = () => {
       const v = q<HTMLInputElement>("set-new")!.value.trim();
@@ -614,7 +629,10 @@ function renderMain(root: HTMLElement, cfg: Config, settings: Settings, device: 
       if (t.id === "set-done") return d.close();
       if (t.id === "set-add") return addPhrase();
       if (t.dataset.del) data.phrases.splice(Number(t.dataset.del), 1);
-      else if (t.id === "set-forget") data.spokenCounts = {};
+      else if (t.id === "set-forget") {
+        data.spokenCounts = {};
+        saveLocal(data);
+      }
       else if (t.id === "set-clear-convo") Object.assign(s, { turns: [], partner: "" });
       else return;
       persist();

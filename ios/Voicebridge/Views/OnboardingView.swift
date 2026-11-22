@@ -94,7 +94,7 @@ struct OnboardingView: View {
                 Text("This iPhone can't make suggestions privately: \(device.reason).")
                     .font(.body.weight(.semibold))
                     .foregroundStyle(Theme.ink)
-                Text("You can use Google's cloud instead. Your typed text and the recent conversation are sent to make suggestions.")
+                Text("You can use Google's cloud instead. What you type, the recent conversation, your profile and quick phrases are sent to make suggestions.")
                     .font(.callout)
                     .foregroundStyle(Theme.inkSoft)
                 Toggle(isOn: $cloudSuggestions) {

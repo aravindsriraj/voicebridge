@@ -57,10 +57,10 @@ The cloud adds what the device can't — and **only with consent**:
 
 | Request | Where it runs |
 |---|---|
-| Sentence suggestions | On-device. Cloud (`gemini-3.5-flash-lite`) only if the user switches on *"Use cloud when on-device AI isn't available"* — asked once, plainly, at first launch on devices without a local model |
+| Sentence suggestions | On-device. Cloud (`gemini-3.5-flash-lite`, receiving the typed text, recent conversation, profile and quick phrases) only if the user switches on *"Use cloud when on-device AI isn't available"* — asked once, plainly, at first launch on devices without a local model |
 | Hearing the other person | On-device speech recognition only (iOS `requiresOnDeviceRecognition`, web `processLocally`); never a server |
 | Speaking | On-device voice (or the user's Apple **Personal Voice**). Optional *Expressive cloud voice* (`gemini-3.8-flash-tts`) receives only the one sentence chosen |
-| Sync (optional) | Profile and quick phrases only, after signing in; conversations and learned phrases never leave the device |
+| Sync (optional) | Profile and quick phrases only, after signing in; conversations and learned phrases are never synced or stored online |
 | Tone (Warm, Urgent, Playful) | Applied on the device as pitch/speed — see "What we learned" |
 
 ## Where Firebase AI Logic is used
@@ -68,7 +68,7 @@ The cloud adds what the device can't — and **only with consent**:
 - **iOS** — [`ios/Voicebridge/Suggester.swift`](ios/Voicebridge/Suggester.swift): `HybridModel(primary: SystemLanguageModel(guardrails: .permissiveContentTransformations), secondary: geminiModel)` with session `instructions`; on-device only when cloud is off. [`Speaker.swift`](ios/Voicebridge/Speaker.swift): Gemini TTS.
 - **Web** — [`web/src/ai.ts`](web/src/ai.ts): `getGenerativeModel` with `InferenceMode.ONLY_ON_DEVICE` / `PREFER_ON_DEVICE`, system instructions for both on-device and cloud, `inferenceSource` for the badge. [`web/src/voice.ts`](web/src/voice.ts): Gemini TTS.
 - **Provider** — Agent Platform Gemini API (Vertex AI), `global` location.
-- **App Check** — required; debug provider in development (tokens are never committed), reCAPTCHA v3 on the hosted web app.
+- **App Check** — required; debug provider in development (tokens are never committed), Fraud Defense (reCAPTCHA Enterprise) on the hosted web app.
 - **Authentication + Cloud Firestore** — optional sync of profile and quick phrases between iPhone and web (`users/{uid}`, last edit wins). Owner-only, schema-validated [security rules](firestore.rules). Code: [`web/src/sync.ts`](web/src/sync.ts), [`ios/Voicebridge/Sync.swift`](ios/Voicebridge/Sync.swift).
 - **Hosting** — the web app: https://voicebridge-hybrid.web.app
 - **Remote Config** — the prompt (`instructions`, `prompt_template`), model names and tuning live in [`shared/defaults.json`](shared/defaults.json), generated into the Remote Config template by [`scripts/rc-template.mjs`](scripts/rc-template.mjs).

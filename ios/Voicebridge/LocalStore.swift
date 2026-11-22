@@ -10,6 +10,8 @@ struct LocalData: Codable {
     var spokenCounts: [String: Int] = [:]
     /// Seconds since 1970 of the last real edit to profile/phrases (last-write-wins sync).
     var updatedAt: Double?
+    /// An edit not yet uploaded (sync pushes only real, unsynced edits).
+    var dirty: Bool?
 }
 
 @MainActor
@@ -36,7 +38,10 @@ final class LocalStore: ObservableObject {
     @discardableResult
     func save(markEdited: Bool = true) -> Bool {
         let edited = snapshot != lastSaved
-        if edited && markEdited { data.updatedAt = Date().timeIntervalSince1970 }
+        if edited && markEdited {
+            data.updatedAt = Date().timeIntervalSince1970
+            data.dirty = true
+        }
         lastSaved = snapshot
         try? FileManager.default.createDirectory(at: Self.url.deletingLastPathComponent(), withIntermediateDirectories: true)
         try? JSONEncoder().encode(data).write(to: Self.url, options: .atomic)

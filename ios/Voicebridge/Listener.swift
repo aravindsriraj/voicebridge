@@ -37,6 +37,7 @@ final class Listener: ObservableObject {
             unavailableReason = "Allow speech recognition in Settings to hear the other person."
             return
         }
+        try? AVAudioSession.sharedInstance().setActive(true)  // category is set by Speaker
         guard await AVAudioApplication.requestRecordPermission() else {
             unavailableReason = "Allow the microphone in Settings to hear the other person."
             return

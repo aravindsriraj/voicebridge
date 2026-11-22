@@ -9,6 +9,7 @@ import {
   hitAtK,
   keystrokeSavings,
   summarizeEval,
+  syncAction,
   toneProsody,
   topPhrases,
   trimTurns,
@@ -92,4 +93,8 @@ describe("buildInstructions", () => {
       v.notContains.forEach((s) => expect(p).not.toContain(s));
     }),
   );
+});
+
+describe("syncAction", () => {
+  vectors.syncAction.forEach((v, i) => it(`case ${i}`, () => expect(syncAction(v)).toBe(v.expected)));
 });

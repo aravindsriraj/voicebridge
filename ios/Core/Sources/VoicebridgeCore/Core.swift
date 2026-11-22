@@ -76,23 +76,32 @@ public func trimTurns(_ turns: [Turn], maxTurns: Int, maxChars: Int) -> [Turn] {
     return kept
 }
 
+private func head(_ s: String, _ n: Int) -> String { String(String.UnicodeScalarView(s.unicodeScalars.prefix(n))) }
+private func tail(_ s: String, _ n: Int) -> String { String(String.UnicodeScalarView(s.unicodeScalars.suffix(n))) }
+
 public func buildPrompt(_ input: PromptInput, _ cfg: AppConfig) -> String {
+    // Every field is capped; conversation turns get whatever budget is left, so the prompt stays bounded.
     let p = input.profile
     let profile = [("Name", p.name), ("People", p.people), ("Places", p.places), ("Style", p.style)]
         .filter { !trim($0.1).isEmpty }
-        .map { "\($0.0): \(trim($0.1))" }
+        .map { "\($0.0): \(head(trim($0.1), 150))" }
         .joined(separator: "\n")
-    let turns = trimTurns(input.turns, maxTurns: cfg.contextTurns, maxChars: cfg.maxContextChars)
+    let phrases = input.phrases.prefix(10).map { head($0, 80) }.joined(separator: "; ")
+    let partner = tail(trim(input.partner), 300)  // the latest words matter most
+    let typed = head(trim(input.typed), 200)
+    // The partner's latest line is shown on its own; don't repeat it as the last turn.
+    var turns = input.turns
+    if let last = turns.last, last.speaker == .them, trim(last.text) == trim(input.partner) { turns.removeLast() }
+    let budget = max(0, cfg.maxContextChars - len(profile) - len(phrases) - len(partner) - len(typed))
+    let turnText = trimTurns(turns, maxTurns: cfg.contextTurns, maxChars: budget)
         .map { "\($0.speaker == .me ? "Me" : "Them"): \($0.text)" }
         .joined(separator: "\n")
-    let phrases = input.phrases.prefix(10).joined(separator: "; ")
-    let partner = trim(input.partner)
     return fillTemplate(cfg.promptTemplate, [
         "profile": profile.isEmpty ? "(none)" : profile,
         "phrases": phrases.isEmpty ? "(none)" : phrases,
-        "turns": turns.isEmpty ? "(none)" : turns,
+        "turns": turnText.isEmpty ? "(none)" : turnText,
         "partner": partner.isEmpty ? "(nothing yet)" : partner,
-        "typed": trim(input.typed),
+        "typed": typed,
         "n": String(cfg.candidateCount),
     ])
 }
@@ -122,10 +131,12 @@ public func candidateOptions(raw: String, typed: String, n: Int) -> [Option] {
     var seen: Set<String> = [normalize(literal)]
     var out: [Option] = []
     for line in raw.components(separatedBy: .newlines) {
-        let text = trim(trim(line.replacing(/^\s*(?:[-*•]|\d+[.)])\s*/, with: ""))
-            .trimmingCharacters(in: CharacterSet(charactersIn: "\"“”'")))
+        let cleaned = line.replacing("**", with: "").replacing("__", with: "")  // markdown emphasis
+            .replacing(/^\s*(?:[-*•]|\d+[.)])\s+/, with: "")  // list markers need a space: keeps "4.30 is fine."
+        let text = trim(trim(cleaned).trimmingCharacters(in: CharacterSet(charactersIn: "\"“”'")))
         let key = normalize(text)
-        if text.isEmpty || seen.contains(key) { continue }
+        // Skip empty/punctuation-only lines, preambles ("Here are 3 sentences:") and duplicates.
+        if key.isEmpty || text.hasSuffix(":") || seen.contains(key) { continue }
         seen.insert(key)
         out.append(Option(text: text, literal: false))
         if out.count == n { break }
@@ -182,4 +193,14 @@ public func summarizeEval(_ rs: [EvalResult]) -> EvalSummary {
         savedPct: total > 0 ? round2(Double(saved) / Double(total)) : 0,
         onDevicePct: round2(Double(rs.filter { $0.source == "on-device" }.count) / Double(n))
     )
+}
+
+public enum SyncAction: String, Sendable { case pull, push, none }
+
+/// Sync merge for profile + phrases (last write wins). Never push on a tie: pushing re-stamps the
+/// cloud copy as "newest" and could overwrite a newer offline edit made on another device.
+public func syncAction(remoteExists: Bool, remoteAt: Double, localAt: Double, dirty: Bool) -> SyncAction {
+    if !remoteExists { return .push }
+    if remoteAt > localAt { return .pull }
+    return dirty ? .push : .none
 }

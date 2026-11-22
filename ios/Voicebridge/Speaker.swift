@@ -29,6 +29,8 @@ final class Speaker: NSObject, ObservableObject, AVSpeechSynthesizerDelegate {
     private var online = true
     private let pathMonitor = NWPathMonitor()
     private let cloudTimeout = Duration.seconds(6)
+    /// Bumped by each speak(): an older call that finishes late must not play or report.
+    private var generation = 0
 
     var hasPersonalVoice: Bool { personalVoice != nil }
 
@@ -40,7 +42,6 @@ final class Speaker: NSObject, ObservableObject, AVSpeechSynthesizerDelegate {
         // Play and record: speech output while the mic can listen to the partner.
         try? AVAudioSession.sharedInstance().setCategory(.playAndRecord, mode: .default,
                                                          options: [.defaultToSpeaker, .allowBluetoothA2DP])
-        try? AVAudioSession.sharedInstance().setActive(true)
         pathMonitor.pathUpdateHandler = { @Sendable [weak self] path in
             let up = path.status == .satisfied
             Task { @MainActor in self?.online = up }
@@ -54,18 +55,28 @@ final class Speaker: NSObject, ObservableObject, AVSpeechSynthesizerDelegate {
         personalVoice = AVSpeechSynthesisVoice.speechVoices().first { $0.voiceTraits.contains(.isPersonalVoice) }
     }
 
-    /// Returns when the sentence has finished (or was cancelled by a newer one).
-    func speak(_ text: String, tone: Tone, config: AppConfig, cloudVoiceOn: Bool) async {
+    /// Returns true when this sentence finished; false when a newer speak() superseded it
+    /// (the caller then leaves the listener and the speaking state to the newer one).
+    @discardableResult
+    func speak(_ text: String, tone: Tone, config: AppConfig, cloudVoiceOn: Bool) async -> Bool {
         stopAll()
+        generation += 1
+        let mine = generation
+        try? AVAudioSession.sharedInstance().setActive(true)  // on use, not at launch: don't stop other audio early
         nowSpeaking = text
         spokenRange = nil
         usedCloudVoice = false
         let path = voicePath(tone: tone, hasPersonalVoice: hasPersonalVoice, cloudVoiceOn: cloudVoiceOn, online: online)
-        if path == .cloud, await speakCloud(text, tone: tone, config: config) {
-            usedCloudVoice = true
-            return
+        if path == .cloud {
+            let played = await speakCloud(text, tone: tone, config: config) { [weak self] in self?.generation == mine }
+            guard generation == mine else { return false }
+            if played {
+                usedCloudVoice = true
+                return true
+            }
         }
         await speakLocal(text, tone: tone, applyTone: path != .local)
+        return generation == mine
     }
 
     // MARK: On-device
@@ -87,7 +98,7 @@ final class Speaker: NSObject, ObservableObject, AVSpeechSynthesizerDelegate {
     // MARK: Cloud (Gemini TTS via Firebase AI Logic)
 
     /// Returns false (and has played nothing) if the cloud voice failed, so the caller speaks on-device.
-    private func speakCloud(_ text: String, tone: Tone, config: AppConfig) async -> Bool {
+    private func speakCloud(_ text: String, tone: Tone, config: AppConfig, current: () -> Bool) async -> Bool {
         let ai = FirebaseAI.firebaseAI(backend: .agentPlatform(location: "global"))
         let model = ai.generativeModel(
             modelName: config.ttsModel,
@@ -102,11 +113,11 @@ final class Speaker: NSObject, ObservableObject, AVSpeechSynthesizerDelegate {
         defer { timer.cancel() }
         guard let response = try? await work.value,
               let part = response.candidates.first?.content.parts.compactMap({ $0 as? InlineDataPart }).first,
-              nowSpeaking == text  // a newer sentence started meanwhile
+              current()  // a newer sentence started meanwhile
         else { return false }
         let audio = part.mimeType.contains("wav") ? part.data : Self.wav(fromPCM: part.data, mimeType: part.mimeType)
         let url = FileManager.default.temporaryDirectory.appendingPathComponent("voicebridge-tts.wav")
-        guard (try? audio.write(to: url)) != nil, let file = try? AVAudioFile(forReading: url) else { return false }
+        guard (try? audio.write(to: url)) != nil, let file = try? AVAudioFile(forReading: url), current() else { return false }
         // Tone on the phone: pitch (cents) and speed — never the words.
         let p = toneProsody(tone)
         timePitch.pitch = Float(1200 * log2(p.pitch))

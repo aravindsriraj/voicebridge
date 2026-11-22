@@ -106,6 +106,9 @@ export class Listener {
       if (e.error === "not-allowed" || e.error === "service-not-allowed") {
         this.stop();
         this.onError("Allow the microphone for this site to hear the other person.");
+      } else if (["audio-capture", "language-not-supported", "network"].includes(e.error)) {
+        this.stop(); // restarting would loop on the same error
+        this.onError(e.error === "audio-capture" ? "No microphone was found." : "Listening stopped: it isn't available on this device right now.");
       }
     };
     // Recognition ends on its own after silence; keep listening while switched on.

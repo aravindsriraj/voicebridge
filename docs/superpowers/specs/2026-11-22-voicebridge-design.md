@@ -110,7 +110,7 @@ build approach to me.
 
 ### Core loop (both platforms)
 
-1. **Partner speaks** (iOS only in v1). On-device speech recognition transcribes
+1. **Partner speaks** (iOS; on the web only where on-device recognition exists). On-device speech recognition transcribes
    it; the app shows `They said: "How was the appointment?"`. Mic is a visible
    toggle, off by default.
 2. **User types** letters / abbreviations / partial words.
@@ -213,9 +213,10 @@ Plain full-word typing must always work too (the model then completes/polishes).
 ### Web companion (Chrome)
 
 Same loop for people who use a computer (many eye-gaze systems are desktop-based),
-minus partner listening in v1: Chrome's built-in Web Speech recognition is not
-guaranteed to run on-device, which would break the privacy promise. A typed
-"They said" field is optional context instead. Same prompt, same Remote Config,
+with partner listening only where the browser can recognise speech on-device
+(Web Speech `processLocally`, checked with `SpeechRecognition.available()`);
+elsewhere there is no Listen button, so audio never goes to a server. A typed
+"What did they say?" field is always available as context. Same prompt, same Remote Config,
 same Firestore profile when signed in.
 
 **The hosted web app is the thing judges can actually try** (my call — most

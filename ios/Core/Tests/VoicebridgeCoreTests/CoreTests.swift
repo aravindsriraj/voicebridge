@@ -29,7 +29,8 @@ private struct Vectors: Decodable {
     let fillTemplate: [Fill]; let trimTurns: [Trim]; let candidateOptions: [Cands]; let hitAtK: [Hit]
     let keystrokeSavings: [Keys]; let voicePath: [VPath]; let toneProsody: [Prosody]
     struct Instr: Decodable { let contains, notContains: [String] }
-    let topPhrases: [Top]; let summarizeEval: [Summ]; let buildPrompt: [Build]; let buildInstructions: [Instr]
+    struct SyncCase: Decodable { let remoteExists: Bool; let remoteAt, localAt: Double; let dirty: Bool; let expected: String }
+    let topPhrases: [Top]; let summarizeEval: [Summ]; let buildPrompt: [Build]; let buildInstructions: [Instr]; let syncAction: [SyncCase]
 }
 
 private let v = try! load(Vectors.self, "vectors.json")
@@ -89,5 +90,12 @@ private let cfg: AppConfig = {
         let p = buildInstructions(cfg)
         for s in c.contains { #expect(p.contains(s), "missing: \(s)") }
         for s in c.notContains { #expect(!p.contains(s), "unexpected: \(s)") }
+    }
+}
+
+@Test func syncActionCases() {
+    for c in v.syncAction {
+        let r = syncAction(remoteExists: c.remoteExists, remoteAt: c.remoteAt, localAt: c.localAt, dirty: c.dirty)
+        #expect(r.rawValue == c.expected, "\(c)")
     }
 }

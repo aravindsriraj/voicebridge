@@ -12,6 +12,7 @@ import { ai } from "./firebase";
  */
 let audioCtx: AudioContext | undefined;
 let source: AudioBufferSourceNode | undefined;
+let gen = 0; // bumped by each speak(): an older one that finishes late must not play or report
 
 export function stopSpeaking(): void {
   speechSynthesis.cancel();
@@ -25,15 +26,20 @@ export async function speak(
   cfg: Config,
   cloudVoiceOn: boolean,
   onWord?: (start: number, end: number) => void,
-): Promise<"local" | "cloud"> {
+): Promise<"local" | "cloud" | "superseded"> {
   stopSpeaking();
+  const mine = ++gen;
   // Create/resume audio inside the click that triggered speaking (browser autoplay rules).
   audioCtx ??= new AudioContext();
   void audioCtx.resume();
   const path = voicePath({ tone, hasPersonalVoice: false, cloudVoiceOn, online: navigator.onLine });
-  if (path === "cloud" && (await speakCloud(text, tone, cfg))) return "cloud";
+  if (path === "cloud") {
+    const played = await speakCloud(text, tone, cfg, () => mine === gen);
+    if (mine !== gen) return "superseded";
+    if (played) return "cloud";
+  }
   await speakLocal(text, tone, path !== "local", onWord);
-  return "local";
+  return mine === gen ? "local" : "superseded";
 }
 
 function speakLocal(text: string, tone: Tone, applyTone: boolean, onWord?: (s: number, e: number) => void) {
@@ -55,7 +61,7 @@ function speakLocal(text: string, tone: Tone, applyTone: boolean, onWord?: (s: n
   });
 }
 
-async function speakCloud(text: string, tone: Tone, cfg: Config): Promise<boolean> {
+async function speakCloud(text: string, tone: Tone, cfg: Config, current: () => boolean): Promise<boolean> {
   try {
     const model = getGenerativeModel(ai, {
       model: cfg.tts_model,
@@ -68,10 +74,11 @@ async function speakCloud(text: string, tone: Tone, cfg: Config): Promise<boolea
     const { response } = await Promise.race([model.generateContent(text), timeout]);
     const part = response.candidates?.[0]?.content.parts.find((p) => "inlineData" in p);
     const data = part && "inlineData" in part ? part.inlineData : undefined;
-    if (!data || !audioCtx) return false;
+    if (!data || !audioCtx || !current()) return false;
     const pcmOrWav = Uint8Array.from(atob(data.data), (c) => c.charCodeAt(0));
     const bytes = data.mimeType.includes("wav") ? pcmOrWav : pcmToWav(pcmOrWav, data.mimeType);
     const buffer = await audioCtx.decodeAudioData(bytes.buffer.slice(0) as ArrayBuffer);
+    if (!current()) return false;
     const src = audioCtx.createBufferSource();
     src.buffer = buffer;
     const p = toneProsody(tone);

@@ -7,6 +7,8 @@ export type LocalData = {
   spokenCounts: Record<string, number>;
   /** ms; last edit of profile/phrases, for last-write-wins sync. */
   updatedAt?: number;
+  /** An edit not yet uploaded (sync pushes only real, unsynced edits). */
+  dirty?: boolean;
 };
 export type Settings = { onboarded: boolean; cloudSuggestions: boolean; cloudVoice: boolean; synced?: boolean };
 

@@ -33,29 +33,41 @@ final class Sync: ObservableObject {
         email = nil
     }
 
-    func push(_ data: LocalData) async {
+    /// Uploads profile + phrases and clears `dirty` on success; a failed upload stays dirty for next launch.
+    func push(_ store: LocalStore) async {
         guard let uid = Auth.auth().currentUser?.uid else { return }
+        let data = store.data
         let profile = ["name": data.profile.name, "people": data.profile.people,
                        "places": data.profile.places, "style": data.profile.style]
-        try? await db.collection("users").document(uid).setData(
-            ["profile": profile, "phrases": data.phrases, "updatedAt": FieldValue.serverTimestamp()])
+        do {
+            try await db.collection("users").document(uid).setData(
+                ["profile": profile, "phrases": data.phrases, "updatedAt": FieldValue.serverTimestamp()])
+            store.data.dirty = false
+            store.save(markEdited: false)
+        } catch {}
     }
 
-    /// The newer side wins: pull if the cloud copy is newer, otherwise push this device's copy.
+    /// Merge on sign-in/launch (see core syncAction): pull a newer cloud copy, push an unsynced edit.
     func reconcile(_ store: LocalStore) async {
         guard let uid = Auth.auth().currentUser?.uid else { return }
-        guard let snap = try? await db.collection("users").document(uid).getDocument() else { return }
+        // From the server: a stale cached copy must not overwrite newer local edits.
+        guard let snap = try? await db.collection("users").document(uid).getDocument(source: .server) else { return }
         let remote = snap.data()
         let remoteAt = (remote?["updatedAt"] as? Timestamp)?.dateValue().timeIntervalSince1970 ?? 0
-        if let remote, remoteAt > (store.data.updatedAt ?? 0),
-           let p = remote["profile"] as? [String: String], let phrases = remote["phrases"] as? [String] {
+        switch syncAction(remoteExists: remote != nil, remoteAt: remoteAt,
+                          localAt: store.data.updatedAt ?? 0, dirty: store.data.dirty ?? false) {
+        case .pull:
+            guard let p = remote?["profile"] as? [String: String], let phrases = remote?["phrases"] as? [String] else { return }
             store.data.profile = Profile(name: p["name"] ?? "", people: p["people"] ?? "",
                                          places: p["places"] ?? "", style: p["style"] ?? "")
             store.data.phrases = phrases
             store.data.updatedAt = remoteAt
+            store.data.dirty = false
             store.save(markEdited: false)
-        } else {
-            await push(store.data)
+        case .push:
+            await push(store)
+        case .none:
+            break
         }
     }
 

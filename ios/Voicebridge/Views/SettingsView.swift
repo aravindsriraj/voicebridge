@@ -30,7 +30,7 @@ struct SettingsView: View {
             } header: {
                 Text("About you")
             } footer: {
-                Text("Helps suggestions use the right names and sound like you. Stays on this iPhone.")
+                Text("Helps suggestions use the right names and sound like you. Saved on this iPhone; sent with your request only when cloud suggestions are on.")
             }
             .listRowBackground(Theme.card)
 
@@ -61,7 +61,7 @@ struct SettingsView: View {
             } header: {
                 Text("Privacy")
             } footer: {
-                Text("On this iPhone: suggestions (when available), listening and your voice. Sent to Google only if switched on: what you type and the recent conversation, for suggestions; the one sentence you choose, for the expressive voice.")
+                Text("On this iPhone: suggestions (when available), listening and your voice. Sent to Google only if switched on: what you type, the recent conversation, your profile and quick phrases, for suggestions; the one sentence you choose, for the expressive voice.")
             }
             .listRowBackground(Theme.card)
 
@@ -98,7 +98,7 @@ struct SettingsView: View {
             ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } }
         }
         .onDisappear {
-            if store.save(), sync.email != nil { Task { await sync.push(store.data) } }
+            if store.save(), sync.email != nil { Task { await sync.push(store) } }
         }
     }
 

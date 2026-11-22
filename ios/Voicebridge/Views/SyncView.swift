@@ -62,7 +62,7 @@ struct SyncView: View {
                         .frame(maxWidth: .infinity)
                         .foregroundStyle(Theme.ink)
                     }
-                    Text("Only your profile and quick phrases sync. Conversations and learned phrases never leave this iPhone.")
+                    Text("Only your profile and quick phrases sync. Conversations and learned phrases are never synced or saved online.")
                         .font(.footnote).foregroundStyle(Theme.inkSoft)
                 }
                 .padding(20)
