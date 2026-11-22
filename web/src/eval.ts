@@ -41,13 +41,15 @@ export function mountEval(root: HTMLElement, cfg: Config): void {
         { typed: item.typed, partner: item.partner, turns: [], profile: evalSet.profile as Profile, phrases: [] },
         cfg,
       );
+      // ponytail: fixed pacing for the free tier (15 cloud requests/min per project); drop once on a paid quota.
+      if (r.source === "cloud") await new Promise((res) => setTimeout(res, 4000));
       const options = r.options.filter((o) => !o.literal).map((o) => o.text);
       const row: Row = { item, options, hit: hitAtK(options, item.expected, 3), ms: r.ms, source: r.source, error: r.error };
       rows.push(row);
       $("ev-rows").insertAdjacentHTML(
         "beforeend",
         `<tr><td>${i + 1}</td><td>${esc(item.typed)}</td><td>${esc(item.expected)}</td>
-         <td>${esc(options.join(" | ") || row.error || "")}</td><td>${row.hit ? "✓" : ""}</td><td>${row.ms}</td><td>${row.source}</td></tr>`,
+         <td>${esc(options.join(" | ") || (row.error ?? "").slice(0, 120))}</td><td>${row.hit ? "✓" : ""}</td><td>${row.ms}</td><td>${row.source}</td></tr>`,
       );
     }
     const summary = (style: string) =>
