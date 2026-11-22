@@ -6,12 +6,14 @@ import VoicebridgeCore
 struct ContentView: View {
     @ObservedObject var model: AppModel
     @ObservedObject private var speaker: Speaker
+    @ObservedObject private var listener: Listener
     @FocusState private var typing: Bool
     @State private var showSettings = false
 
     init(model: AppModel) {
         self.model = model
         self.speaker = model.speaker
+        self.listener = model.listener
     }
 
     private var isEmpty: Bool { model.typed.trimmingCharacters(in: .whitespaces).isEmpty && model.options.isEmpty }
@@ -21,7 +23,14 @@ struct ContentView: View {
                 header
                 ScrollView {
                     VStack(alignment: .leading, spacing: 18) {
-                        if !model.partner.isEmpty { PartnerLine(text: model.partner) }
+                        if listener.isOn && !listener.partial.isEmpty {
+                            PartnerLine(text: listener.partial, live: true)
+                        } else if !model.partner.isEmpty {
+                            PartnerLine(text: model.partner, live: false)
+                        }
+                        if let reason = listener.unavailableReason {
+                            Text(reason).font(.footnote).foregroundStyle(Theme.rust)
+                        }
                         // While typing, the last sentence steps aside to give suggestions room.
                         if let line = speaker.nowSpeaking, model.speaking || model.typed.isEmpty {
                             SpokenLine(text: line, range: speaker.spokenRange, active: model.speaking)
@@ -50,6 +59,7 @@ struct ContentView: View {
         HStack {
             PrivacyChip(source: model.source)
             Spacer()
+            ListenButton(isOn: listener.isOn) { Task { await model.toggleListening() } }
             Button { showSettings = true } label: {
                 Image(systemName: "gearshape")
                     .font(.title3)
@@ -150,15 +160,35 @@ struct ContentView: View {
 
 // MARK: - Pieces
 
-/// The other person's words: interface type, muted, no tile.
+/// The other person's words: interface type, no tile. Live words are shown softer until they pause.
 private struct PartnerLine: View {
     let text: String
+    let live: Bool
     var body: some View {
         VStack(alignment: .leading, spacing: 2) {
-            Text("They said").font(.footnote).foregroundStyle(Theme.inkSoft)
-            Text(text).font(.title3).foregroundStyle(Theme.ink)
+            Text(live ? "Listening" : "They said").font(.footnote).foregroundStyle(live ? Theme.sage : Theme.inkSoft)
+            Text(text).font(.title3).foregroundStyle(live ? Theme.inkSoft : Theme.ink)
         }
         .accessibilityElement(children: .combine)
+    }
+}
+
+/// Microphone toggle for hearing the other person.
+private struct ListenButton: View {
+    let isOn: Bool
+    let action: () -> Void
+    var body: some View {
+        Button(action: action) {
+            Label(isOn ? "Listening" : "Listen", systemImage: isOn ? "ear.fill" : "ear")
+                .font(.footnote.weight(.semibold))
+                .foregroundStyle(isOn ? Theme.card : Theme.ink)
+                .padding(.horizontal, 12)
+                .frame(minHeight: 36)
+                .background(isOn ? Theme.sage : Theme.card, in: Capsule())
+        }
+        .buttonStyle(.plain)
+        .frame(minHeight: 44)
+        .accessibilityLabel(isOn ? "Stop listening to the other person" : "Listen to the other person")
     }
 }
 

@@ -21,6 +21,7 @@ final class AppModel: ObservableObject {
     let store = LocalStore()
     let configStore = ConfigStore()
     let speaker = Speaker()
+    let listener = Listener()
 
     private var task: Task<Void, Never>?
     private var requestID = 0
@@ -81,7 +82,9 @@ final class AppModel: ObservableObject {
         let toneNow = tone
         tone = .neutral  // a tone applies to the next sentence only
         speaking = true
+        listener.pause()  // never transcribe our own voice as the other person
         await speaker.speak(text, tone: toneNow)
+        listener.resume()
         speaking = false
     }
 
@@ -93,6 +96,11 @@ final class AppModel: ObservableObject {
         task?.cancel()
         keysTyped = 0
         options = []; source = nil; status = ""; thinking = false
+    }
+
+    /// Mic on/off. Off by default; the other person's speech is turned into text on this iPhone.
+    func toggleListening() async {
+        if listener.isOn { listener.stop() } else { await listener.start { [weak self] in self?.heard($0) } }
     }
 
     func heard(_ utterance: String) {
