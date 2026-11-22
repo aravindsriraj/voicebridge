@@ -7,20 +7,22 @@ Built for [#BuildHybridAI](https://firebasehybridaihackathon.devpost.com/) with 
 hybrid inference**: an iPhone app (Apple Foundation Models on-device) and a web app (Chrome's Gemini
 Nano on-device), both falling back to Gemini in the cloud only when the user allows it.
 
+**Try it now:** https://voicebridge-hybrid.web.app · **iPhone:** build from this repo (see [Run it](#run-it))
+
 ## Screenshots
 
 **iPhone** (Apple's on-device model; badge "On this iPhone")
 
 <table>
   <tr>
-    <td align="center"><img src="docs/screenshots/ios-onboarding.png" width="220" alt="First launch: typing 'ok bt tird' becomes 'It was okay, but I'm tired.'"><br><sub>First launch: the idea in one picture</sub></td>
     <td align="center"><img src="docs/screenshots/ios-suggestions.png" width="220" alt="Typing 'pls opn wndw' suggests 'Please open the window.' and two variations, plus 'Say as typed'"><br><sub>A few letters → full sentences, on-device</sub></td>
+    <td align="center"><img src="docs/screenshots/ios-look.png" width="220" alt="A menu photo read on the iPhone; typing 'msla dsa pls' suggests 'I need the Masala dosa, please.'"><br><sub>Look: a menu photo, read on the iPhone</sub></td>
     <td align="center"><img src="docs/screenshots/ios-speaking.png" width="220" alt="The chosen sentence spoken in a marigold panel, with letters saved"><br><sub>Tap to speak; letters saved</sub></td>
   </tr>
   <tr>
-    <td align="center"><img src="docs/screenshots/ios-home.png" width="220" alt="Home screen with quick phrases, tone bar and Listen button"><br><sub>Quick phrases, tones, Listen</sub></td>
+    <td align="center"><img src="docs/screenshots/ios-onboarding.png" width="220" alt="First launch: typing 'ok bt tird' becomes 'It was okay, but I'm tired.'"><br><sub>First launch: the idea in one picture</sub></td>
+    <td align="center"><img src="docs/screenshots/ios-home.png" width="220" alt="Home screen with quick phrases, tone bar, camera and Listen buttons"><br><sub>Quick phrases, tones, Look, Listen</sub></td>
     <td align="center"><img src="docs/screenshots/ios-settings.png" width="220" alt="Settings: about you and quick phrases"><br><sub>Profile and phrases, on this iPhone</sub></td>
-    <td align="center"><img src="docs/screenshots/ios-sync.png" width="220" alt="Optional sync sheet: sign in to use the same profile on the web"><br><sub>Optional sync with the web app</sub></td>
   </tr>
 </table>
 
@@ -28,11 +30,12 @@ Nano on-device), both falling back to Gemini in the cloud only when the user all
 
 <table>
   <tr>
-    <td align="center"><img src="docs/screenshots/web-suggestions.jpg" width="420" alt="The other person said 'How was the appointment?'; typing 'ok bt tird' suggests 'It was okay, but I'm tired.'"><br><sub>The conversation guides the suggestions</sub></td>
-    <td align="center"><img src="docs/screenshots/web-speaking.jpg" width="420" alt="Read-along: the word being spoken is highlighted in marigold"><br><sub>Read-along: each word lights up as it's spoken</sub></td>
+    <td align="center"><img src="docs/screenshots/web-replies.jpg" width="420" alt="The other person asked 'Do you want tea or coffee?'; three replies appear before anything is typed"><br><sub>Instant replies: answers before typing a letter</sub></td>
+    <td align="center"><img src="docs/screenshots/web-look.jpg" width="420" alt="A menu photo; typing 'msla dsa pls' suggests 'Masala dosa please.'"><br><sub>Look: the photo shapes the suggestions</sub></td>
   </tr>
   <tr>
-    <td align="center" colspan="2"><img src="docs/screenshots/web-onboarding.jpg" width="420" alt="Web first launch with a clear choice to use the cloud when the browser can't run AI privately"><br><sub>No on-device model? The user is asked, plainly, before anything goes to the cloud</sub></td>
+    <td align="center"><img src="docs/screenshots/web-suggestions.jpg" width="420" alt="The other person said 'How was the appointment?'; typing 'ok bt tird' suggests 'It was okay, but I'm tired.'"><br><sub>The conversation guides the suggestions</sub></td>
+    <td align="center"><img src="docs/screenshots/web-speaking.jpg" width="420" alt="Read-along: the word being spoken is highlighted in marigold"><br><sub>Read-along: each word lights up as it's spoken</sub></td>
   </tr>
 </table>
 
@@ -43,6 +46,133 @@ spell perfectly — but typing every letter with one finger, a switch, or eye-ga
 speaking speed. Conversations move on without them. Google Research's *SpeakFaster* showed that AI
 expansion of abbreviations speeds up eye-gaze typing; Voicebridge brings that to a free, private,
 everyday app.
+
+## Features — and how to try each one
+
+Every example below works on the web app; ✅ marks where each feature exists. Where it says *cloud*,
+switch on **Settings → Privacy → Use the cloud when on-device AI isn't available** (or accept it at first launch)
+if your browser has no on-device model.
+
+| Feature | iPhone | Web | Try this |
+|---|:-:|:-:|---|
+| [Sentences from a few letters](#1-sentences-from-a-few-letters) | ✅ | ✅ | type `pls opn wndw` |
+| [Say as typed](#2-say-as-typed) | ✅ | ✅ | type `xyz`, tap the grey tile |
+| [Conversation context](#3-the-conversation-guides-suggestions) | ✅ | ✅ | *What did they say?* `How was the appointment?`, then type `ok bt tird` |
+| [Instant replies](#4-instant-replies--answers-before-typing) | ✅ | ✅ | *What did they say?* `Do you want tea or coffee?` — type nothing |
+| [Urgent detection](#5-urgent-detection) | ✅ | ✅ | type `cant brth chst pn` |
+| [Tones](#6-tones) | ✅ | ✅ | tap **Warm**, then a sentence |
+| [Look (photo context)](#7-look--a-photo-shapes-the-suggestions) | ✅ | ✅ | camera button → a menu photo → type `msla dsa pls` |
+| [Hearing the other person](#8-listen--hearing-the-other-person) | ✅ | ✅* | tap **Listen** and let someone talk |
+| [Your calendar](#9-your-calendar-iphone) | ✅ | — | Settings → Calendar on, then type `apt` |
+| [Where you are](#10-where-you-are-iphone) | ✅ | — | Settings → Where I am on, then type `whr am i` |
+| [Text a carer](#11-text-a-carer-iphone) | ✅ | — | add a person in Settings, then type `tell mna tired` |
+| [Your profile and names](#12-your-profile-and-quick-phrases) | ✅ | ✅ | Settings → About you: `Meena (wife)`, then type `cl mna` |
+| [Quick phrases, learned phrases](#12-your-profile-and-quick-phrases) | ✅ | ✅ | tap a phrase on the home screen |
+| [Expressive cloud voice](#13-voices) | ✅ | ✅ | Settings → Expressive cloud voice |
+| [Apple Personal Voice](#13-voices) | ✅ | — | iOS Settings → Accessibility → Personal Voice |
+| [Read-along](#13-voices) | ✅ | ✅ | watch the spoken sentence light up word by word |
+| [Sync between iPhone and web](#14-sync-between-iphone-and-web) | ✅ | ✅ | the person icon → create an account on both |
+| [Keyboard only](#15-keyboard-friendly) | — | ✅ | type, press **↑**, **Enter** to speak |
+
+\* web listening only where the browser can recognise speech on the device; otherwise there is no Listen button.
+
+### 1. Sentences from a few letters
+Drop the vowels, or type the first letter of each word. Three sentences appear, plainest first; tap one
+and it's spoken. They stream in as the model writes them.
+
+| You type | You get (top suggestion) |
+|---|---|
+| `pls opn wndw` | Please open the window. |
+| `ok bt tird` | It was okay, but I'm tired. |
+| `wht r sd efcts` | What are the side effects? |
+| `cn u xplain agn` | Can you explain that again? |
+| `gr8 cnt wt` | Great, I can't wait. |
+| `iwsw` (first letters) | I want some water. *(cloud; small on-device models struggle with this style)* |
+
+The badge at the top says where it ran: **On this iPhone** / **In this browser** (on-device) or **Cloud**.
+
+### 2. Say as typed
+What you typed is always offered last, exactly as typed — nothing is spoken that you didn't choose.
+
+### 3. The conversation guides suggestions
+Type what the other person said into **What did they say?** (web) or let **Listen** hear it. Their words
+pick the meaning: after *"Did the nurse come?"*, `nt tdy` becomes *"Not today."*; after *"How was the
+appointment?"*, `ok bt tird` becomes *"It was okay, but I'm tired."*
+
+### 4. Instant replies — answers before typing
+When the other person says something and you haven't typed, three replies appear at once under
+*Reply to: "…"*. One tap answers.
+
+| They say | Replies |
+|---|---|
+| Do you want tea or coffee? | Tea, please. · Coffee, please. · Neither, thank you. |
+| Shall I call the nurse? | Yes, please call the nurse. · No, I do not need the nurse. · Not right now. |
+| Is the music too loud? | Yes, it is too loud. · No, it is fine. · Could you turn it down? |
+
+Start typing and they switch to normal suggestions; clear the field and they come back.
+
+### 5. Urgent detection
+Pain, breathing, falls and emergencies are flagged by the model and the **Urgent** tone is switched on
+for you. Try `cant brth chst pn` → *"I can't breathe and I have chest pain."* with Urgent selected.
+
+### 6. Tones
+**Plain, Warm, Urgent, Playful** change how the next sentence sounds (speed and pitch on the device).
+The tone never changes the words.
+
+### 7. Look — a photo shapes the suggestions
+Tap the **camera** button and take (or choose) a photo of a menu, a medicine box, a sign. It's read once
+into a short description shown in a chip, and for the next 10 minutes your suggestions use it:
+
+| Photo | You type | You get |
+|---|---|---|
+| A café menu with *Masala dosa* | `msla dsa pls` | Masala dosa, please. |
+
+- **iPhone:** Apple's Vision reads the text **on the iPhone** ("Read on this iPhone"). Only if the photo
+  has almost no text and cloud is on does it go to Gemini to describe the scene ("Looked with cloud").
+- **Web:** Gemini Nano reads the photo **in the browser**; the cloud only if you allowed it.
+- Photos are never saved or synced. Tap × to remove one.
+
+### 8. Listen — hearing the other person
+Tap **Listen**: speech is turned into text **on the device only** and fills *They said*; replies appear
+instantly. Listening pauses while Voicebridge speaks, so it never hears itself.
+
+### 9. Your calendar (iPhone)
+Settings → **Let suggestions use → Calendar**. Then:
+- `apt` → *"I have an appointment."* · *"The appointment is on Thursday, November 26, at 3:00 p.m."*
+- `whn s my apt` → *"When is my appointment?"* · *"My appointment is on Thursday … at Apollo Hospital."*
+
+The first suggestion never adds anything you didn't type; real details appear in the 2nd and 3rd.
+
+### 10. Where you are (iPhone)
+Settings → **Where I am**. Then `whr am i` → *"Where am I?"* · *"I am at Apollo Hospital, Greams Road,
+Chennai."* This uses an **on-device tool the model calls** (function calling). If the model doesn't call
+it, Voicebridge drops any sentence that states a place — a missing detail beats a wrong one.
+
+### 11. Text a carer (iPhone)
+Settings → **People to text → Add a person** (the system contact picker; Voicebridge only gets that
+person's name and number). Then type `tell`, `txt` or `msg`, a few letters of the name, and the message:
+- `tell mna tired` → a tile **Text Meena: "I am tired."**
+- `msg mna cm hm` → **Text Meena: "I am coming home."**
+
+Tap it and Messages opens with the text filled in — **you** tap Send.
+
+### 12. Your profile and quick phrases
+Settings → **About you**: names, places and how you talk. `cl mna` becomes *"Call Meena."* when Meena is
+in your profile. **Quick phrases** are one tap away on the home screen; sentences you say often are
+learned and added (forget them anytime in Settings).
+
+### 13. Voices
+- On-device voice by default, with **read-along** highlighting each word as it's spoken.
+- **Apple Personal Voice** (iPhone): if you've made one, Voicebridge speaks in your own voice.
+- **Expressive cloud voice** (optional): Gemini TTS speaks the exact sentence you chose — nothing else is sent.
+
+### 14. Sync between iPhone and web
+The person icon → create an account (email and password) on both. Your profile and quick phrases stay
+the same everywhere. Conversations, photos, learned phrases and people to text are never synced.
+
+### 15. Keyboard friendly
+Web: type, press **↑** to jump to the suggestions, arrows to move, **Enter** or **Space** to speak.
+iPhone: large tiles with VoiceOver labels on every control.
 
 ## Why hybrid — on-device first
 
@@ -57,52 +187,63 @@ The cloud adds what the device can't — and **only with consent**:
 
 | Request | Where it runs |
 |---|---|
-| Sentence suggestions | On-device. Cloud (`gemini-3.5-flash-lite`, receiving the typed text, recent conversation, profile and quick phrases) only if the user switches on *"Use cloud when on-device AI isn't available"* — asked once, plainly, at first launch on devices without a local model |
+| Sentence suggestions and replies | On-device. Cloud (`gemini-3.5-flash-lite`) only if the user switches it on; it then receives what's typed, the recent conversation, profile, quick phrases and photo text |
+| Look | iPhone: Vision on-device; the photo goes to Gemini only if it has almost no text **and** cloud is on. Web: Gemini Nano in the browser; cloud only if allowed |
+| Calendar, location (iPhone) | Read on the iPhone when switched on; location is turned into a place name by Apple. With cloud on, a fallback request may include them |
 | Hearing the other person | On-device speech recognition only (iOS `requiresOnDeviceRecognition`, web `processLocally`); never a server |
-| Speaking | On-device voice (or the user's Apple **Personal Voice**). Optional *Expressive cloud voice* (`gemini-3.8-flash-tts`) receives only the one sentence chosen |
-| Sync (optional) | Profile and quick phrases only, after signing in; conversations and learned phrases are never synced or stored online |
-| Tone (Warm, Urgent, Playful) | Applied on the device as pitch/speed — see "What we learned" |
+| Speaking | On-device voice (or Apple **Personal Voice**). Optional *Expressive cloud voice* (`gemini-3.8-flash-tts`) receives only the one sentence chosen |
+| Sync (optional) | Profile and quick phrases only, after signing in |
+| Tone | Applied on the device as pitch/speed — see "What we learned" |
 
 ## Where Firebase AI Logic is used
 
-- **iOS** — [`ios/Voicebridge/Suggester.swift`](ios/Voicebridge/Suggester.swift): `HybridModel(primary: SystemLanguageModel(guardrails: .permissiveContentTransformations), secondary: geminiModel)` with session `instructions`; on-device only when cloud is off. [`Speaker.swift`](ios/Voicebridge/Speaker.swift): Gemini TTS.
-- **Web** — [`web/src/ai.ts`](web/src/ai.ts): `getGenerativeModel` with `InferenceMode.ONLY_ON_DEVICE` / `PREFER_ON_DEVICE`, system instructions for both on-device and cloud, `inferenceSource` for the badge. [`web/src/voice.ts`](web/src/voice.ts): Gemini TTS.
+| Capability | iPhone | Web |
+|---|---|---|
+| **Hybrid inference** | [`Suggester.swift`](ios/Voicebridge/Suggester.swift): `HybridModel(primary: SystemLanguageModel(guardrails: .permissiveContentTransformations), secondary: geminiModel)`; on-device only when cloud is off | [`ai.ts`](web/src/ai.ts): `getGenerativeModel` with `InferenceMode.PREFER_ON_DEVICE` / `ONLY_ON_DEVICE`; `inferenceSource` drives the badge |
+| **Structured output** | `@Generable struct Suggestions { sentences; urgent }` via `streamResponse(generating:)` | one JSON Schema for Nano (`responseConstraint`) and the cloud (`responseJsonSchema`) |
+| **Streaming** | partially generated snapshots fill the tiles | `generateContentStream`; finished sentences extracted from partial JSON ([`core.ts`](web/src/core.ts) `partialSentences`) |
+| **Image input** | cloud scene description when Vision finds little text ([`Look.swift`](ios/Voicebridge/Look.swift)) | photo to Gemini Nano on-device, cloud fallback ([`look.ts`](web/src/look.ts)) |
+| **Function calling** | `whereAmI` as a `FoundationModels.Tool` through the hybrid session ([`Tools.swift`](ios/Voicebridge/Tools.swift)) | — (Nano has no tools) |
+| **System instructions** | session `instructions` | `systemInstruction` (cloud) + `initialPrompts` system role (Nano) |
+| **TTS** | [`Speaker.swift`](ios/Voicebridge/Speaker.swift): Gemini TTS | [`voice.ts`](web/src/voice.ts): Gemini TTS |
+
 - **Provider** — Agent Platform Gemini API (Vertex AI), `global` location.
 - **App Check** — required; debug provider in development (tokens are never committed), Fraud Defense (reCAPTCHA Enterprise) on the hosted web app.
-- **Authentication + Cloud Firestore** — optional sync of profile and quick phrases between iPhone and web (`users/{uid}`, last edit wins). Owner-only, schema-validated [security rules](firestore.rules). Code: [`web/src/sync.ts`](web/src/sync.ts), [`ios/Voicebridge/Sync.swift`](ios/Voicebridge/Sync.swift).
+- **Remote Config** — the prompts (`instructions`, `prompt_template`, `reply_template`), model names, `structured_output` and tuning live in [`shared/defaults.json`](shared/defaults.json), generated into the Remote Config template by [`scripts/rc-template.mjs`](scripts/rc-template.mjs).
+- **Authentication + Cloud Firestore** — optional sync (`users/{uid}`, last edit wins, unsynced edits never overwritten). Owner-only, schema-validated [security rules](firestore.rules).
 - **Hosting** — the web app: https://voicebridge-hybrid.web.app
-- **Remote Config** — the prompt (`instructions`, `prompt_template`), model names and tuning live in [`shared/defaults.json`](shared/defaults.json), generated into the Remote Config template by [`scripts/rc-template.mjs`](scripts/rc-template.mjs).
 
 ## Results (our evaluation)
 
-[`shared/eval.json`](shared/eval.json): 50 tuning items (40 shortened-word, 10 first-letter) plus **20 held-out items never used for tuning**. Scored by hand on meaning: is the intended sentence among the top 3? Full log: [`eval/README.md`](eval/README.md). The eval set is written by us, not by AAC users.
+[`shared/eval.json`](shared/eval.json): 50 tuning items (40 shortened-word, 10 first-letter), **20 held-out
+items never used for tuning**, 15 reply items, and 10 iPhone tool items. Scored by hand on meaning: is
+the intended sentence among the top 3? Full log: [`eval/README.md`](eval/README.md). The eval set is
+written by us, not by AAC users.
 
-| Shortened-word typing | Main set (40) | Held-out (15) | Latency |
-|---|---|---|---|
-| iPhone 16 Pro, Apple on-device model | 87.5% | 73% | ~1.2 s |
-| Chrome, Gemini Nano on-device | 92% | — | ~1 s |
-| Cloud, `gemini-3.5-flash-lite` | 100% (40/40) | 100% (15/15) | ~1.3 s |
+| Shortened-word typing (structured output) | Main set (40) | Held-out (15) | Replies (15) | Latency |
+|---|---|---|---|---|
+| iPhone 16 Pro, Apple on-device model | ~78–85% | 80% | 14/15 | ~2.4 s |
+| Chrome, Gemini Nano on-device | ~90% | ~15/15 | ~15/15 | ~1.6 s |
+| Cloud, `gemini-3.5-flash-lite` | 40/40 | 15/15 (19/20 incl. first-letter) | 15/15 | ~1.1 s |
 
-First-letter typing (`iwsw` → "I want some water") works well in the cloud (7/10 main, 4/5 held-out — so 19/20 on the whole held-out set) and poorly on Apple's small model (1–2/10); it isn't promised.
+iPhone personal context (calendar, place, texts to carers): **9/10 in two runs, zero wrong drafts**.
+First-letter typing works well in the cloud and poorly on small on-device models; it isn't promised.
 
 ## What we learned (the honest bits)
 
 - **Apple's default guardrails refused 31 of 50 ordinary prompts** ("Thanks for today") as unsafe. Rewriting the user's own text is a *content transformation*; `permissiveContentTransformations` fixed every refusal.
-- **Prompt structure mattered more than model size.** Moving fixed rules into session instructions, adding five worked examples (none from the eval set), and forbidding added facts took the iPhone from 75% to 87.5%. `gemini-3.8-flash` matched flash-lite on quality but took 4–11 s, so we kept the cheaper, faster model.
-- **TTS models speak their stage directions.** Every way of asking for a tone ("Say warmly:", `[Director's Note: …]`, `[warm]`) was sometimes read aloud or changed the words — Lite read the director's note in 7 of 18 clips. For someone who can't speak, saying words they didn't choose is worse than a flat voice, so the cloud voice gets **only the exact sentence** (flash-tts: 18/18 exact) and tone is applied on the device.
+- **Prompt structure mattered more than model size.** Moving fixed rules into instructions, adding worked examples and forbidding added facts took the iPhone from 75% to 87.5%.
+- **Small on-device models skip tools and invent facts.** Given calendar and clock tools, Apple's model often answered without calling them — *"My appointment is at 1700 hours."* For someone whose words these are, a wrong time in their voice is worse than none. So the clock and calendar are looked up by the app; location stays a real tool, guarded: a sentence stating a place is dropped if the tool didn't run.
+- **Structured output needs exact counts.** With "1 to 3 sentences", Gemini Nano often returned one; asking for exactly three restored the choices. Repeating the schema in the prompt doubled Apple-model latency for no gain.
+- **TTS models speak their stage directions.** Every way of asking for a tone was sometimes read aloud, so the cloud voice gets **only the exact sentence** and tone is applied on the device.
 
 ## Safety and trust
 
-- **Nothing is ever spoken without a tap.** What you typed is always offered as *"Say as typed"*.
-- The conversation lives in memory only — never stored or synced. Learned phrases can be forgotten in Settings.
+- **Nothing is ever spoken or sent without a tap.** What you typed is always offered as *"Say as typed"*. Texts to carers open Messages; you press Send.
+- The first suggestion never adds facts you didn't type; real details (calendar, place, photo) appear only from real sources.
+- Conversations and photos live in memory only — never stored or synced. Learned phrases can be forgotten in Settings.
 - Listening pauses while Voicebridge speaks, so it never hears itself as the other person.
 - No medical advice: suggestions only rephrase what was typed.
-
-## Try it
-
-**Web:** https://voicebridge-hybrid.web.app — works in any modern browser (with cloud consent); in Chrome with built-in AI it runs fully on-device. Keyboard: type, press ↑ to reach the suggestions, Enter to speak.
-
-**iPhone:** see *Run it* below (needs Xcode and an Apple Intelligence iPhone), or watch the demo video.
 
 ## Run it
 
@@ -112,7 +253,7 @@ First-letter typing (`iwsw` → "I want some water") works well in the cloud (7/
 cd web && npm install && npm run dev
 ```
 
-Open the console, copy the *App Check debug token*, and register it in Firebase console → App Check → your web app → *Manage debug tokens*.
+Open the console, copy the *App Check debug token*, and register it in Firebase console → App Check → your web app → *Manage debug tokens*. The evaluation page is at `/#eval`.
 
 **iOS** (Xcode 26+, an Apple Intelligence iPhone, a free Apple account works):
 
@@ -124,6 +265,8 @@ brew install xcodegen && xcodegen && open Voicebridge.xcodeproj
 The repo includes this project's `GoogleService-Info.plist` (public client identifiers only, like the web config; App Check protects the backend), so the app builds and runs against the hosted Voicebridge project as-is — use any bundle ID in `Local.xcconfig`.
 
 **App Check debug token (judges and testers):** run on the device once, copy the line `Firebase App Check debug token: …` from the Xcode console, and [open an issue](https://github.com/aravindsriraj/voicebridge/issues/new?title=App%20Check%20debug%20token) with the token — we'll register it, usually within a day. Until it's registered, Firebase rejects the app's requests; typing and speaking what you typed still work. Or use your own Firebase project: replace the plist with yours and register the token there.
+
+**Evaluations on iPhone** (from Xcode's scheme arguments or `xcrun devicectl … process launch`): `--auto-eval` (suggestions and replies), `--auto-eval --cloud`, `--auto-eval --tools` (calendar, place, texts to carers with stand-in data). Results print as JSON in the console.
 
 **Your own Firebase project:** Blaze plan, AI Logic with the Agent Platform (Vertex AI) provider, App Check enforced (web: Fraud Defense / reCAPTCHA Enterprise), Authentication with Email/Password, Firestore. Update `web/src/firebase-config.ts`, then:
 
@@ -145,7 +288,7 @@ Both run the same shared test cases ([`shared/vectors.json`](shared/vectors.json
 
 ## Not yet
 
-Android (no Nano-capable test device), picture-symbol AAC, first-letter typing on small on-device models, testing with AAC users and speech-language therapists.
+Android (no Nano-capable test device), picture-symbol AAC, first-letter typing on small on-device models, calendar and texts to carers on the web, testing with AAC users and speech-language therapists.
 
 ## License
 

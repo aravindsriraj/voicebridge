@@ -197,3 +197,16 @@ If time runs short, cut from the bottom of 4 (`whereAmI` first), never 1–2.
 - Photo read once into scene text rather than sent with each request.
 - "People to text" stored on the device only, not synced.
 - Web Look hidden when there's no on-device model and cloud is off.
+
+## Changes made during the build (with evidence in eval/README.md)
+
+- **Calendar and time are looked up by the app**, not offered as model tools: Apple's on-device model
+  skipped the tool calls about half the time and invented times ("1700 hours"). The user first chose
+  "tools + safety guard"; the guard could not catch times written in words, so the calendar moved to an
+  app lookup into the prompt. **Location stays a model tool** with the guard (`dropUnsupportedFacts`).
+- **Texts to carers are built by the app**: the cue and name are matched exactly (`carerCue`) and the
+  model only expands the message; as a tool it passed raw abbreviations as the message.
+- Tools are offered only when the typed words point to them (`ToolChoice`).
+- The structured schema asks for exactly `candidate_count` sentences (Nano returned one with "1 to 3").
+- Look on iPhone offers **Take a photo / Choose a photo**.
+- Development builds used the bundled prompt until v2's Remote Config template shipped.
