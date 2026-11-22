@@ -15,19 +15,16 @@ final class AppModel: ObservableObject {
     @Published private(set) var savedTotal = (saved: 0, total: 0)
     @Published var tone: Tone = .neutral
     @Published private(set) var speaking = false
+    /// A suggestion request is in flight (previous options stay visible, dimmed).
+    @Published private(set) var thinking = false
 
-    let store: LocalStore
-    let configStore: ConfigStore
+    let store = LocalStore()
+    let configStore = ConfigStore()
     let speaker = Speaker()
 
     private var task: Task<Void, Never>?
     private var requestID = 0
     private var resetting = false
-
-    init(store: LocalStore, configStore: ConfigStore) {
-        self.store = store
-        self.configStore = configStore
-    }
 
     var quickPhrases: [String] {
         topPhrases(saved: store.data.phrases, counts: store.data.spokenCounts, limit: 10)
@@ -42,7 +39,7 @@ final class AppModel: ObservableObject {
         requestID += 1
         let id = requestID
         guard !typed.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
-            options = []; source = nil; status = ""
+            options = []; source = nil; status = ""; thinking = false
             return
         }
         let config = configStore.config
@@ -52,9 +49,11 @@ final class AppModel: ObservableObject {
         task = Task { [weak self] in
             try? await Task.sleep(for: .milliseconds(config.debounceMs))
             guard !Task.isCancelled else { return }
+            self?.thinking = true
             let r = await Suggester(config: config, cloudAllowed: cloud).suggest(input)
             // Only the newest request may update the screen.
             guard let self, !Task.isCancelled, id == self.requestID else { return }
+            self.thinking = false
             self.options = r.options
             self.source = r.source
             self.status = r.source == .error ? Self.errorStatus(cloud: cloud) : ""
@@ -78,18 +77,22 @@ final class AppModel: ObservableObject {
         turns.append(Turn(.me, text))
         store.data.spokenCounts[text, default: 0] += 1
         store.save()
-        task?.cancel()
-        resetting = true
-        typed = ""
-        resetting = false
-        keysTyped = 0
-        options = []
-        source = nil
+        clearTyped()
         let toneNow = tone
         tone = .neutral  // a tone applies to the next sentence only
         speaking = true
         await speaker.speak(text, tone: toneNow)
         speaking = false
+    }
+
+    /// Clear the text field in one tap without counting it as keystrokes.
+    func clearTyped() {
+        resetting = true
+        typed = ""
+        resetting = false
+        task?.cancel()
+        keysTyped = 0
+        options = []; source = nil; status = ""; thinking = false
     }
 
     func heard(_ utterance: String) {

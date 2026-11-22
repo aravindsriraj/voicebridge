@@ -7,6 +7,7 @@ struct SettingsView: View {
     @AppStorage("cloudSuggestions") private var cloudSuggestions = false
     @AppStorage("cloudVoice") private var cloudVoice = false
     @State private var newPhrase = ""
+    @Environment(\.dismiss) private var dismiss
 
     init(model: AppModel) {
         self.model = model
@@ -23,6 +24,7 @@ struct SettingsView: View {
             } footer: {
                 Text("Runs on this iPhone: suggestions (when available), listening, your voice. Sent to Google only if switched on: your typed text and conversation for suggestions; the one sentence you chose for expressive voice.")
             }
+            .listRowBackground(Theme.card)
 
             Section("About you") {
                 TextField("Your name", text: $store.data.profile.name)
@@ -30,6 +32,7 @@ struct SettingsView: View {
                 TextField("Places", text: $store.data.profile.places)
                 TextField("How you talk, e.g. short, dry humour", text: $store.data.profile.style, axis: .vertical)
             }
+            .listRowBackground(Theme.card)
 
             Section("Saved phrases") {
                 ForEach(store.data.phrases, id: \.self) { Text($0) }
@@ -45,19 +48,28 @@ struct SettingsView: View {
                     .disabled(newPhrase.trimmingCharacters(in: .whitespaces).isEmpty)
                 }
             }
+            .listRowBackground(Theme.card)
 
             Section {
                 Button("Clear conversation", role: .destructive) { model.clearConversation() }
             } footer: {
                 Text("The conversation is kept in memory only and is never saved or synced.")
             }
+            .listRowBackground(Theme.card)
 
             Section("Developer") {
                 NavigationLink("Run evaluation") { EvalView(config: model.configStore.config) }
             }
+            .listRowBackground(Theme.card)
         }
+        .scrollContentBackground(.hidden)
+        .background(Theme.mist.ignoresSafeArea())
+        .tint(Theme.ink)
         .navigationTitle("Settings")
-        .toolbar { EditButton() }
+        .toolbar {
+            ToolbarItem(placement: .topBarLeading) { EditButton() }
+            ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } }
+        }
         .onDisappear { store.save() }
     }
 }

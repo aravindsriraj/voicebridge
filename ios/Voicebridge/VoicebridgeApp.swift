@@ -4,8 +4,7 @@ import SwiftUI
 
 @main
 struct VoicebridgeApp: App {
-    @StateObject private var configStore: ConfigStore
-    @StateObject private var model: AppModel
+    @StateObject private var model = AppModel()
     @AppStorage("onboarded") private var onboarded = false
     private let autoEval = ProcessInfo.processInfo.arguments.contains("--auto-eval")
 
@@ -14,23 +13,20 @@ struct VoicebridgeApp: App {
         // ponytail: debug provider only (no paid Apple account for App Attest); add App Attest for a store release.
         AppCheck.setAppCheckProviderFactory(AppCheckDebugProviderFactory())
         FirebaseApp.configure()
-        let config = ConfigStore()
-        _configStore = StateObject(wrappedValue: config)
-        _model = StateObject(wrappedValue: AppModel(store: LocalStore(), configStore: config))
     }
 
     var body: some Scene {
         WindowGroup {
             Group {
                 if autoEval {
-                    NavigationStack { EvalView(config: configStore.config) }
+                    NavigationStack { EvalView(config: model.configStore.config) }
                 } else if onboarded {
                     ContentView(model: model)
                 } else {
                     OnboardingView(speaker: model.speaker)
                 }
             }
-            .task { await configStore.refresh() }
+            .task { await model.configStore.refresh() }
         }
     }
 }

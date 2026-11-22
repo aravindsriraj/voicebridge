@@ -5,7 +5,8 @@ import VoicebridgeCore
 /// Conversation turns are never stored; they live in memory in AppModel.
 struct LocalData: Codable {
     var profile = Profile.empty
-    var phrases: [String] = []
+    /// Starter phrases for a new user (editable in Settings).
+    var phrases = ["Yes.", "No.", "Thank you.", "Please wait, I'm typing.", "Can you repeat that?", "I need help."]
     var spokenCounts: [String: Int] = [:]
 }
 

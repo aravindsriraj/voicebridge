@@ -4,7 +4,11 @@ import VoicebridgeCore
 /// Speaks the sentence the user chose. On-device: the user's Apple Personal Voice when authorised,
 /// otherwise the system voice; tones are applied as rate/pitch changes.
 @MainActor
-final class Speaker: NSObject, AVSpeechSynthesizerDelegate {
+final class Speaker: NSObject, ObservableObject, AVSpeechSynthesizerDelegate {
+    /// The sentence being spoken and the word currently being spoken (for the read-along line).
+    @Published private(set) var nowSpeaking: String?
+    @Published private(set) var spokenRange: NSRange?
+
     private let synth = AVSpeechSynthesizer()
     private var personalVoice: AVSpeechSynthesisVoice?
     /// One continuation per utterance, so a cancelled utterance never resumes the next one.
@@ -38,13 +42,23 @@ final class Speaker: NSObject, AVSpeechSynthesizerDelegate {
             u.pitchMultiplier = Float(p.pitch)
         }
         synth.stopSpeaking(at: .immediate)
+        nowSpeaking = text
+        spokenRange = nil
         await withCheckedContinuation { c in
             pending[ObjectIdentifier(u)] = c
             synth.speak(u)
         }
     }
 
-    private func finished(_ id: ObjectIdentifier) { pending.removeValue(forKey: id)?.resume() }
+    private func finished(_ id: ObjectIdentifier) {
+        pending.removeValue(forKey: id)?.resume()
+        if pending.isEmpty { spokenRange = nil }
+    }
+
+    nonisolated func speechSynthesizer(_ s: AVSpeechSynthesizer, willSpeakRangeOfSpeechString range: NSRange,
+                                       utterance: AVSpeechUtterance) {
+        Task { @MainActor in self.spokenRange = range }
+    }
 
     nonisolated func speechSynthesizer(_ s: AVSpeechSynthesizer, didFinish u: AVSpeechUtterance) {
         let id = ObjectIdentifier(u)

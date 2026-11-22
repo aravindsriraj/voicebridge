@@ -41,5 +41,6 @@ targets:
         GENERATE_INFOPLIST_FILE: YES
         INFOPLIST_KEY_UILaunchScreen_Generation: YES
         INFOPLIST_KEY_CFBundleDisplayName: Voicebridge
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         INFOPLIST_KEY_NSMicrophoneUsageDescription: "Voicebridge listens to the person you're talking with so it can suggest replies. Audio is processed on this iPhone."
         INFOPLIST_KEY_NSSpeechRecognitionUsageDescription: "Speech is turned into text on this iPhone only."

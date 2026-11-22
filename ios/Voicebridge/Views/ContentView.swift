@@ -1,126 +1,334 @@
 import SwiftUI
 import VoicebridgeCore
 
-/// Main screen: what they said, suggestions, quick phrases, tone, typing.
+/// Main screen, top to bottom in conversation order: their words, what you're saying,
+/// your options, then quick phrases, tone and typing at the thumb.
 struct ContentView: View {
     @ObservedObject var model: AppModel
+    @ObservedObject private var speaker: Speaker
     @FocusState private var typing: Bool
+    @State private var showSettings = false
+
+    init(model: AppModel) {
+        self.model = model
+        self.speaker = model.speaker
+    }
+
+    private var isEmpty: Bool { model.typed.trimmingCharacters(in: .whitespaces).isEmpty && model.options.isEmpty }
 
     var body: some View {
-        NavigationStack {
-            VStack(alignment: .leading, spacing: 12) {
-                if !model.partner.isEmpty {
-                    Text("They said: “\(model.partner)”")
-                        .font(.title3)
-                        .padding(12)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .background(.thinMaterial, in: RoundedRectangle(cornerRadius: 12))
-                        .accessibilityLabel("They said: \(model.partner)")
-                }
-
+        VStack(spacing: 0) {
+                header
                 ScrollView {
-                    VStack(spacing: 8) {
-                        ForEach(model.options, id: \.self) { option in
-                            OptionButton(option: option) { Task { await model.speak(option) } }
+                    VStack(alignment: .leading, spacing: 18) {
+                        if !model.partner.isEmpty { PartnerLine(text: model.partner) }
+                        // While typing, the last sentence steps aside to give suggestions room.
+                        if let line = speaker.nowSpeaking, model.speaking || model.typed.isEmpty {
+                            SpokenLine(text: line, range: speaker.spokenRange, active: model.speaking)
                         }
+                        if isEmpty { home } else { suggestions }
                     }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.horizontal, 20)
+                    .padding(.vertical, 12)
                 }
-                .frame(maxHeight: .infinity)
-
-                if !model.quickPhrases.isEmpty {
-                    ScrollView(.horizontal, showsIndicators: false) {
-                        HStack {
-                            ForEach(model.quickPhrases.prefix(6), id: \.self) { phrase in
-                                Button(phrase) { Task { await model.speak(Option(text: phrase, literal: false)) } }
-                                    .buttonStyle(.bordered)
-                                    .frame(minHeight: 44)
-                            }
-                        }
-                    }
-                }
-
-                Picker("Tone", selection: $model.tone) {
-                    ForEach(Tone.allCases, id: \.self) { Text($0.rawValue.capitalized).tag($0) }
-                }
-                .pickerStyle(.segmented)
-                .accessibilityLabel("Tone for the next sentence")
-
-                HStack(alignment: .bottom) {
-                    TextField("Type a few letters…", text: $model.typed, axis: .vertical)
-                        .font(.title2)
-                        .lineLimit(1...3)
-                        // Abbreviations must not be "corrected".
-                        .textInputAutocapitalization(.never)
-                        .autocorrectionDisabled()
-                        .focused($typing)
-                        .padding(10)
-                        .background(.background.secondary, in: RoundedRectangle(cornerRadius: 12))
-                    SourceBadge(source: model.source)
-                }
-
-                HStack {
-                    Text("Saved \(model.savedTotal.saved) of \(model.savedTotal.total) keys")
-                    Spacer()
-                    if model.speaking { Label("Speaking", systemImage: "speaker.wave.2.fill") }
-                }
-                .font(.footnote)
-                .foregroundStyle(.secondary)
-
-                if !model.status.isEmpty {
-                    Text(model.status).font(.footnote).foregroundStyle(.orange)
-                }
+                .scrollDismissesKeyboard(.never)
+                dock
             }
-            .padding()
-            .navigationTitle("Voicebridge")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                NavigationLink { SettingsView(model: model) } label: {
-                    Image(systemName: "gearshape").accessibilityLabel("Settings")
-                }
-            }
-            .onAppear { typing = true }
+        .background(Theme.mist.ignoresSafeArea())
+        .sensoryFeedback(.impact(weight: .medium), trigger: speaker.nowSpeaking)
+        .onAppear { typing = true }
+        .sheet(isPresented: $showSettings, onDismiss: { typing = true }) {
+            NavigationStack { SettingsView(model: model) }
         }
+        .tint(Theme.ink)
+    }
+
+    // MARK: Header
+
+    private var header: some View {
+        HStack {
+            PrivacyChip(source: model.source)
+            Spacer()
+            Button { showSettings = true } label: {
+                Image(systemName: "gearshape")
+                    .font(.title3)
+                    .foregroundStyle(Theme.inkSoft)
+                    .frame(width: 44, height: 44)
+            }
+            .accessibilityLabel("Settings")
+        }
+        .padding(.horizontal, 12)
+    }
+
+    // MARK: Empty state: quick phrases are the home screen
+
+    private var home: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            if model.savedTotal.total == 0 {
+                Text("Type a few letters, like “ok bt tird”, and pick the sentence you mean.")
+                    .font(.body)
+                    .foregroundStyle(Theme.inkSoft)
+                    .padding(.bottom, 4)
+            }
+            ForEach(model.quickPhrases.prefix(8), id: \.self) { phrase in
+                SentenceTile(text: phrase) { Task { await model.speak(Option(text: phrase, literal: false)) } }
+            }
+            if model.quickPhrases.isEmpty {
+                Text("Sentences you save or say often will appear here, ready to speak in one tap.")
+                    .font(.footnote)
+                    .foregroundStyle(Theme.inkSoft)
+            }
+        }
+    }
+
+    // MARK: Suggestions
+
+    private var suggestions: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            ForEach(model.options, id: \.self) { option in
+                if option.literal {
+                    LiteralTile(text: option.text) { Task { await model.speak(option) } }
+                } else {
+                    SentenceTile(text: option.text) { Task { await model.speak(option) } }
+                }
+            }
+            if model.thinking && model.options.isEmpty {
+                HStack(spacing: 8) {
+                    ProgressView()
+                    Text("Finding sentences").foregroundStyle(Theme.inkSoft)
+                }
+                .padding(.vertical, 8)
+            }
+            if !model.status.isEmpty {
+                Text(model.status).font(.footnote).foregroundStyle(Theme.rust)
+            }
+        }
+        .opacity(model.thinking && !model.options.isEmpty ? 0.55 : 1)
+        .animation(.easeOut(duration: 0.15), value: model.thinking)
+    }
+
+    // MARK: Dock
+
+    private var dock: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            ToneBar(tone: $model.tone)
+            HStack(spacing: 8) {
+                TextField("Type here", text: $model.typed, axis: .vertical)
+                    .font(.title2)
+                    .lineLimit(1...3)
+                    // Abbreviations must not be "corrected".
+                    .textInputAutocapitalization(.never)
+                    .autocorrectionDisabled()
+                    .focused($typing)
+                    .foregroundStyle(Theme.ink)
+                if !model.typed.isEmpty {
+                    Button { model.clearTyped() } label: {
+                        Image(systemName: "xmark.circle.fill").font(.title2).foregroundStyle(Theme.inkSoft)
+                            .frame(width: 44, height: 44)
+                    }
+                    .accessibilityLabel("Clear")
+                }
+            }
+            .padding(.leading, 16)
+            .padding(.trailing, 4)
+            .padding(.vertical, 6)
+            .background(Theme.mist, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+            if model.savedTotal.total > 0 {
+                Text("\(model.savedTotal.saved) of \(model.savedTotal.total) letters saved")
+                    .font(.footnote)
+                    .foregroundStyle(Theme.inkSoft)
+                    .accessibilityLabel("You saved \(model.savedTotal.saved) of \(model.savedTotal.total) letters")
+            }
+        }
+        .padding(.horizontal, 16)
+        .padding(.top, 12)
+        .padding(.bottom, 8)
+        .background(Theme.card.shadow(.drop(color: .black.opacity(0.06), radius: 12, y: -2)), ignoresSafeAreaEdges: .bottom)
     }
 }
 
-private struct OptionButton: View {
-    let option: Option
+// MARK: - Pieces
+
+/// The other person's words: interface type, muted, no tile.
+private struct PartnerLine: View {
+    let text: String
+    var body: some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text("They said").font(.footnote).foregroundStyle(Theme.inkSoft)
+            Text(text).font(.title3).foregroundStyle(Theme.ink)
+        }
+        .accessibilityElement(children: .combine)
+    }
+}
+
+/// The user's voice. Each word lights up in marigold as it is spoken, so the other person can read along.
+private struct SpokenLine: View {
+    let text: String
+    let range: NSRange?
+    let active: Bool
+
+    var body: some View {
+        HStack(alignment: .top, spacing: 14) {
+            Capsule().fill(Theme.marigold).frame(width: 5)
+            Text(attributed)
+                .font(Theme.voice(.title, weight: .semibold))
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .padding(.vertical, 14)
+        .padding(.trailing, 16)
+        .padding(.leading, 12)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(active ? Theme.marigoldWash : Theme.card,
+                    in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+        .animation(.easeOut(duration: 0.2), value: active)
+        .accessibilityLabel(active ? "Speaking: \(text)" : "You said: \(text)")
+    }
+
+    private var attributed: AttributedString {
+        var a = AttributedString(text)
+        a.foregroundColor = Theme.ink
+        guard active, let range, let r = Range(range, in: text) else { return a }
+        if let done = Range(text.startIndex..<r.lowerBound, in: a) { a[done].foregroundColor = Theme.ink }
+        if let rest = Range(r.upperBound..<text.endIndex, in: a) { a[rest].foregroundColor = Theme.inkSoft.opacity(0.7) }
+        if let word = Range(r, in: a) {
+            a[word].foregroundColor = Theme.ink
+            a[word].backgroundColor = Theme.marigold.opacity(0.55)
+        }
+        return a
+    }
+}
+
+/// A sentence the user might say: serif, large, full width, marigold edge.
+private struct SentenceTile: View {
+    let text: String
     let action: () -> Void
 
     var body: some View {
         Button(action: action) {
-            HStack(spacing: 12) {
-                Image(systemName: "play.fill").foregroundStyle(.tint)
-                Text(option.text).font(.title3).multilineTextAlignment(.leading)
+            HStack(spacing: 14) {
+                RoundedRectangle(cornerRadius: 2).fill(Theme.marigold).frame(width: 4)
+                Text(text)
+                    .font(Theme.voice(.title2))
+                    .foregroundStyle(Theme.ink)
+                    .multilineTextAlignment(.leading)
+                    .fixedSize(horizontal: false, vertical: true)
                 Spacer(minLength: 0)
-                if option.literal { Text("as typed").font(.caption).foregroundStyle(.secondary) }
+                Image(systemName: "speaker.wave.2.fill").font(.callout).foregroundStyle(Theme.inkSoft.opacity(0.6))
             }
-            .frame(maxWidth: .infinity, minHeight: 60, alignment: .leading)
-            .contentShape(Rectangle())
+            .padding(.vertical, 16)
+            .padding(.horizontal, 14)
+            .frame(maxWidth: .infinity, minHeight: 64, alignment: .leading)
+            .background(Theme.card, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+            .contentShape(RoundedRectangle(cornerRadius: 14))
         }
-        .buttonStyle(.bordered)
-        .accessibilityLabel(option.literal ? "\(option.text), as typed" : option.text)
+        .buttonStyle(PressStyle())
+        .accessibilityLabel(text)
         .accessibilityHint("Speaks this sentence")
     }
 }
 
-private struct SourceBadge: View {
+/// Exactly what was typed: always available, deliberately quiet.
+private struct LiteralTile: View {
+    let text: String
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            HStack {
+                Text(text).font(.title3).foregroundStyle(Theme.ink)
+                Spacer()
+                Text("Say as typed").font(.footnote).foregroundStyle(Theme.inkSoft)
+            }
+            .padding(.vertical, 12)
+            .padding(.horizontal, 16)
+            .frame(maxWidth: .infinity, minHeight: 56, alignment: .leading)
+            .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(Theme.line, lineWidth: 1.5))
+            .contentShape(RoundedRectangle(cornerRadius: 14))
+        }
+        .buttonStyle(PressStyle())
+        .accessibilityLabel("\(text), as typed")
+        .accessibilityHint("Speaks exactly what you typed")
+    }
+}
+
+private struct ToneBar: View {
+    @Binding var tone: Tone
+
+    var body: some View {
+        HStack(spacing: 6) {
+            ForEach(Tone.allCases, id: \.self) { t in
+                Button { tone = t } label: {
+                    Label(t.label, systemImage: t.icon)
+                        .font(.subheadline.weight(tone == t ? .semibold : .regular))
+                        .labelStyle(.titleAndIcon)
+                        .foregroundStyle(tone == t ? Theme.card : Theme.ink)
+                        .frame(maxWidth: .infinity, minHeight: 40)
+                        .background(tone == t ? Theme.ink : Color.clear, in: Capsule())
+                        .contentShape(Capsule())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("\(t.label) tone")
+                .accessibilityAddTraits(tone == t ? .isSelected : [])
+            }
+        }
+        .padding(3)
+        .background(Theme.mist, in: Capsule())
+    }
+}
+
+/// Where suggestions run right now.
+private struct PrivacyChip: View {
     let source: Source?
 
     var body: some View {
+        let (text, icon, color) = content
+        Label(text, systemImage: icon)
+            .font(.footnote.weight(.semibold))
+            .foregroundStyle(color)
+            .padding(.horizontal, 10)
+            .padding(.vertical, 6)
+            .background(color.opacity(0.12), in: Capsule())
+            .accessibilityLabel("Suggestions: \(text)")
+    }
+
+    private var content: (String, String, Color) {
         switch source {
-        case .onDevice: badge("On-device", "bolt.fill", .green)
-        case .cloud: badge("Cloud", "cloud.fill", .blue)
-        case .error: badge("No AI", "exclamationmark.triangle.fill", .orange)
-        case nil: EmptyView()
+        case .cloud: ("Cloud", "cloud.fill", Theme.sky)
+        case .error: ("No suggestions", "exclamationmark.triangle.fill", Theme.rust)
+        case .onDevice: ("On this iPhone", "lock.fill", Theme.sage)
+        case nil:
+            Suggester.onDeviceStatus.available
+                ? ("On this iPhone", "lock.fill", Theme.sage)
+                : ("On-device AI off", "lock.slash", Theme.inkSoft)
+        }
+    }
+}
+
+private struct PressStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .scaleEffect(configuration.isPressed ? 0.98 : 1)
+            .opacity(configuration.isPressed ? 0.85 : 1)
+    }
+}
+
+extension Tone {
+    var label: String {
+        switch self {
+        case .neutral: "Plain"
+        case .warm: "Warm"
+        case .urgent: "Urgent"
+        case .joking: "Playful"
         }
     }
 
-    private func badge(_ text: String, _ icon: String, _ color: Color) -> some View {
-        Label(text, systemImage: icon)
-            .font(.caption.bold())
-            .foregroundStyle(color)
-            .padding(.bottom, 12)
-            .accessibilityLabel("Suggestions: \(text)")
+    var icon: String {
+        switch self {
+        case .neutral: "text.bubble"
+        case .warm: "heart"
+        case .urgent: "exclamationmark.2"
+        case .joking: "face.smiling"
+        }
     }
 }
