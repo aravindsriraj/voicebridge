@@ -12,6 +12,8 @@ struct LocalData: Codable {
     var updatedAt: Double?
     /// An edit not yet uploaded (sync pushes only real, unsynced edits).
     var dirty: Bool?
+    /// People to text (name + number). On this iPhone only: never synced.
+    var carers: [Carer]?
 }
 
 @MainActor

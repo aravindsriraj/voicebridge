@@ -11,6 +11,7 @@ struct ContentView: View {
     @State private var showSettings = false
     @State private var showSync = false
     /// Look: which picker is open (the choice travels with the sheet, so it can't be stale).
+    @State private var composing: Draft?
     @State private var photoSource: PhotoSource?
     enum PhotoSource: Identifiable { case camera, library; var id: Self { self } }
     @ObservedObject private var sync: Sync
@@ -62,6 +63,9 @@ struct ContentView: View {
         }
         .fullScreenCover(item: $photoSource, onDismiss: { typing = true }) { source in
             CameraView(library: source == .library) { image in Task { await model.look(at: image) } }.ignoresSafeArea()
+        }
+        .sheet(item: $composing, onDismiss: { typing = true }) { draft in
+            MessageComposer(draft: draft) { composing = nil; model.clearTypedByUser() }.ignoresSafeArea()
         }
         .sheet(isPresented: $showSync, onDismiss: { typing = true }) {
             SyncView(sync: sync, store: model.store)
@@ -122,6 +126,30 @@ struct ContentView: View {
         }
     }
 
+    // MARK: Text a carer
+
+    /// A prepared text: tapping opens Messages with it filled in; the user sends it there.
+    private func messageTile(_ draft: Draft) -> some View {
+        Button { composing = draft } label: {
+            HStack(alignment: .top, spacing: 12) {
+                Image(systemName: "message.fill").font(.title3).foregroundStyle(Theme.sky)
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(MessageComposer.canSend ? "Text \(draft.carer.name)" : "Messages isn't set up on this iPhone")
+                        .font(.subheadline.weight(.semibold)).foregroundStyle(Theme.inkSoft)
+                    Text(draft.text).font(Theme.voice(.title3)).foregroundStyle(Theme.ink).multilineTextAlignment(.leading)
+                }
+                Spacer(minLength: 0)
+            }
+            .padding(16)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(Theme.card, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).stroke(Theme.sky.opacity(0.5), lineWidth: 1.5))
+        }
+        .buttonStyle(.plain)
+        .disabled(!MessageComposer.canSend)
+        .accessibilityLabel("Text \(draft.carer.name): \(draft.text)")
+    }
+
     // MARK: Look
 
     /// The photo shaping suggestions: thumbnail, where it was read, what was found, and a way to remove it.
@@ -155,6 +183,7 @@ struct ContentView: View {
 
     private var suggestions: some View {
         VStack(alignment: .leading, spacing: 10) {
+            if let draft = model.draft { messageTile(draft) }
             if model.replying {
                 Text("Reply to: “\(model.partner)”").font(.subheadline).foregroundStyle(Theme.inkSoft)
             }

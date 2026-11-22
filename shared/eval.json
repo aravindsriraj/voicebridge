@@ -620,6 +620,138 @@
       "expected": "Better, thanks.",
       "style": "reply",
       "area": "reply"
+    },
+    {
+      "partner": "",
+      "typed": "apt",
+      "expected": "later: 3:00, 3 pm, 3 PM, 3pm, three",
+      "style": "tool",
+      "area": "tool",
+      "check": {
+        "kind": "later",
+        "texts": [
+          "3:00",
+          "3 pm",
+          "3 PM",
+          "3pm",
+          "three"
+        ]
+      }
+    },
+    {
+      "partner": "",
+      "typed": "whn s my apt",
+      "expected": "later: Thursday",
+      "style": "tool",
+      "area": "tool",
+      "check": {
+        "kind": "later",
+        "texts": [
+          "Thursday"
+        ]
+      }
+    },
+    {
+      "partner": "Where are you?",
+      "typed": "whr am i",
+      "expected": "later: Apollo",
+      "style": "tool",
+      "area": "tool",
+      "check": {
+        "kind": "later",
+        "texts": [
+          "Apollo"
+        ]
+      }
+    },
+    {
+      "partner": "",
+      "typed": "wht tm s it",
+      "expected": "later: 4:10, 4.10, ten past four",
+      "style": "tool",
+      "area": "tool",
+      "check": {
+        "kind": "later",
+        "texts": [
+          "4:10",
+          "4.10",
+          "ten past four"
+        ]
+      }
+    },
+    {
+      "partner": "",
+      "typed": "tell mna tired",
+      "expected": "draft: Meena",
+      "style": "tool",
+      "area": "tool",
+      "check": {
+        "kind": "draft",
+        "texts": [
+          "Meena"
+        ]
+      }
+    },
+    {
+      "partner": "",
+      "typed": "txt anu on my way",
+      "expected": "draft: Anu",
+      "style": "tool",
+      "area": "tool",
+      "check": {
+        "kind": "draft",
+        "texts": [
+          "Anu"
+        ]
+      }
+    },
+    {
+      "partner": "",
+      "typed": "the txt is small",
+      "expected": "noDraft: ",
+      "style": "tool",
+      "area": "tool",
+      "check": {
+        "kind": "noDraft",
+        "texts": []
+      }
+    },
+    {
+      "partner": "",
+      "typed": "tell me a stry",
+      "expected": "noDraft: ",
+      "style": "tool",
+      "area": "tool",
+      "check": {
+        "kind": "noDraft",
+        "texts": []
+      }
+    },
+    {
+      "partner": "",
+      "typed": "msg mna cm hm",
+      "expected": "draft: Meena",
+      "style": "tool",
+      "area": "tool",
+      "check": {
+        "kind": "draft",
+        "texts": [
+          "Meena"
+        ]
+      }
+    },
+    {
+      "partner": "",
+      "typed": "whn nxt apt",
+      "expected": "firstQuestion: appointment",
+      "style": "tool",
+      "area": "tool",
+      "check": {
+        "kind": "firstQuestion",
+        "texts": [
+          "appointment"
+        ]
+      }
     }
   ]
 }

@@ -36,7 +36,7 @@ final class Suggester: Sendable {
 
     /// Never throws: on any failure the literal typed text is still offered.
     /// `onPartial` receives tiles for sentences already finished while the answer streams in.
-    func suggest(_ input: PromptInput, reply: Bool = false, onPartial: @escaping @MainActor @Sendable ([Option]) -> Void = { _ in }) async -> SuggestResult {
+    func suggest(_ input: PromptInput, reply: Bool = false, tools: [any FoundationModels.Tool] = [], onPartial: @escaping @MainActor @Sendable ([Option]) -> Void = { _ in }) async -> SuggestResult {
         let start = Date()
         let ms = { Int(Date().timeIntervalSince(start) * 1000) }
         do {
@@ -48,12 +48,15 @@ final class Suggester: Sendable {
             // Fixed rules + examples as session instructions (Apple's recommended split); the prompt
             // carries only the dynamic part.
             let structured = config.structuredOutput
-            let instructions = buildInstructions(config, structured: structured)
-            let session = cloudAllowed
-                ? ai.generativeModelSession(
-                    model: HybridModel(primary: system, secondary: ai.geminiModel(name: config.cloudModel)),
-                    instructions: instructions)
-                : ai.generativeModelSession(model: system, instructions: instructions)
+            // Tool rules go in only when tools are registered: without tools, this wording made the model
+            // pad sentences 2-3 with profile facts (eval/README.md).
+            let instructions = buildInstructions(config, structured: structured) + (tools.isEmpty ? "" : Self.toolRules)
+            let model: any LanguageModelProvider = cloudAllowed
+                ? HybridModel(primary: system, secondary: ai.geminiModel(name: config.cloudModel))
+                : system
+            let session = tools.isEmpty
+                ? ai.generativeModelSession(model: model, instructions: instructions)
+                : ai.generativeModelSession(model: model, tools: tools, instructions: instructions)
             // Low temperature: steadier, more literal expansions (the first line should be the plainest).
             let options: some GenerationOptionsRepresentable = .hybrid(
                 gemini: GenerationConfig(temperature: 0.4),
@@ -84,6 +87,14 @@ final class Suggester: Sendable {
                 source: .error, ms: ms(), error: String(describing: error))
         }
     }
+
+    private static let toolRules = """
+
+Tools:
+- The first sentence never uses details from tools.
+- Sentences 2 and 3 may use real details from tools (calendar, place) when their words point there, e.g. "apt" → the real appointment time.
+- Never guess appointments or where they are: call the tool. Use the time only from "Now:".
+"""
 
     private static func source(_ r: GenerateContentResponse) -> Source {
         r.modelVersion == onDeviceModelVersion ? .onDevice : .cloud

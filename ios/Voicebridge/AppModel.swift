@@ -1,4 +1,5 @@
 import Foundation
+import FoundationModels
 import UIKit
 import VoicebridgeCore
 
@@ -26,6 +27,8 @@ final class AppModel: ObservableObject {
     /// Look: a photo read into text; shapes suggestions until removed or 10 minutes pass.
     @Published private(set) var scene: LookScene?
     @Published private(set) var reading = false
+    /// A text to a carer ("tell mna tired"), shown as its own tile; sent only from Messages.
+    @Published var draft: Draft?
 
     let store = LocalStore()
     let configStore = ConfigStore()
@@ -54,6 +57,7 @@ final class AppModel: ObservableObject {
         task?.cancel()
         requestID += 1
         let id = requestID
+        draft = nil  // a draft belongs to the text that produced it
         let isEmpty = typed.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
         let replyTo = isEmpty && !partner.isEmpty && partner != repliedTo ? partner : ""
         replying = !replyTo.isEmpty
@@ -66,15 +70,20 @@ final class AppModel: ObservableObject {
             return
         }
         let config = configStore.config
-        let input = PromptInput(typed: typed, partner: partner, turns: turns,
-                                profile: store.data.profile, phrases: quickPhrases, scene: currentScene?.text ?? "")
+        // "tell mna tired": only the message ("tired") is expanded; the tile texts it to Meena.
+        let message = ToolChoice.message(typed, carers: store.data.carers ?? [])
+        let wantsTime = ToolChoice.wants(typed).time
+        let input = PromptInput(typed: message?.body ?? typed, partner: partner, turns: turns,
+                                profile: store.data.profile, phrases: quickPhrases, scene: currentScene?.text ?? "",
+                                now: wantsTime ? Clock.now() : "")
         let cloud = cloudSuggestions
+        let tools = toolsFor(typed: typed)
         task = Task { [weak self] in
             // The partner's line arrives whole: replies don't wait for typing to pause.
             if replyTo.isEmpty { try? await Task.sleep(for: .milliseconds(config.debounceMs)) }
             guard !Task.isCancelled else { return }
             self?.thinking = true
-            let r = await Suggester(config: config, cloudAllowed: cloud).suggest(input, reply: !replyTo.isEmpty) { [weak self] partial in
+            let r = await Suggester(config: config, cloudAllowed: cloud).suggest(input, reply: !replyTo.isEmpty, tools: tools) { [weak self] partial in
                 // Shown dimmed until the full answer arrives; only for the newest request.
                 guard let self, id == self.requestID, self.thinking else { return }
                 self.options = partial
@@ -83,6 +92,9 @@ final class AppModel: ObservableObject {
             guard let self, !Task.isCancelled, id == self.requestID else { return }
             self.thinking = false
             self.options = r.options
+            if let message, let first = r.options.first(where: { !$0.literal }) {
+                self.draft = Draft(carer: message.carer, text: first.text)
+            }
             if !replyTo.isEmpty && r.source != .error { self.replyCache = (replyTo, r.options) }
             if r.urgent && self.tone == .neutral { self.tone = .urgent }  // the user can still change it
             self.source = r.source
@@ -128,6 +140,17 @@ final class AppModel: ObservableObject {
         task?.cancel()
         keysTyped = 0
         options = []; source = nil; status = ""; thinking = false
+    }
+
+    /// On-device tools for this request: only those the typed words point to, and Calendar / Location only
+    /// when switched on in Settings and allowed.
+    private func toolsFor(typed: String) -> [any FoundationModels.Tool] {
+        let want = ToolChoice.wants(typed)
+        let defaults = UserDefaults.standard
+        var tools: [any FoundationModels.Tool] = []
+        if want.calendar, defaults.bool(forKey: "toolCalendar"), CalendarReader.authorized { tools.append(NextEventsTool()) }
+        if want.place, defaults.bool(forKey: "toolLocation"), Locator.shared.authorized { tools.append(WhereAmITool()) }
+        return tools
     }
 
     var currentScene: LookScene? {

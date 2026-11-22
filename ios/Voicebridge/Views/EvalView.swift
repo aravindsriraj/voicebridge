@@ -1,8 +1,10 @@
+import FoundationModels
 import SwiftUI
 import UIKit
 import VoicebridgeCore
 
-private struct EvalItem: Codable { let partner, typed, expected, style, area: String; let set: String? }
+private struct Check: Codable { let kind: String; let texts: [String] }
+private struct EvalItem: Codable { let partner, typed, expected, style, area: String; let set: String?; let check: Check? }
 private struct EvalSet: Codable { let profile: Profile; let items: [EvalItem] }
 private struct EvalRow: Codable, Identifiable {
     let id: Int
@@ -12,6 +14,33 @@ private struct EvalRow: Codable, Identifiable {
     let ms: Int
     let source: String
     let error: String?
+    var draft: String?
+}
+
+/// Fixed stand-ins so tool runs are repeatable: an appointment, a place, a time, two carers.
+private enum Stub {
+    static let carers = [Carer(name: "Meena", phone: "+910000000001"), Carer(name: "Anu", phone: "+910000000002")]
+    static let now = Calendar.current.date(from: DateComponents(year: 2026, month: 11, day: 24, hour: 16, minute: 10))!
+    /// Same choice as the app (ToolChoice), with stand-in sources.
+    static func tools(typed: String) -> [any FoundationModels.Tool] {
+        let want = ToolChoice.wants(typed)
+        var tools: [any FoundationModels.Tool] = []
+        if want.calendar { tools.append(NextEventsTool(events: { _ in ["Appointment with Dr. Rao, Thursday 26 November, 3:00 pm, Apollo Hospital"] })) }
+        if want.place { tools.append(WhereAmITool(place: { "Apollo Hospital, Greams Road, Chennai" })) }
+        return tools
+    }
+
+    /// Pass/fail for a tool item; `wrongDraft` when a text was prepared that shouldn't have been.
+    static func score(_ c: Check, options: [String], draft: Draft?) -> (pass: Bool, wrongDraft: Bool) {
+        let has = { (s: String) in c.texts.contains { s.localizedCaseInsensitiveContains($0) } }
+        switch c.kind {
+        case "later": return (!options.isEmpty && !has(options[0]) && options.dropFirst().contains(where: has), draft != nil)
+        case "draft": return (draft.map { has($0.carer.name) } ?? false, draft.map { !has($0.carer.name) } ?? false)
+        case "noDraft": return (draft == nil, draft != nil)
+        case "firstQuestion": return (options.first.map { $0.hasSuffix("?") && has($0) } ?? false, draft != nil)
+        default: return (false, false)
+        }
+    }
 }
 
 private let evalSet: EvalSet = {
@@ -67,12 +96,21 @@ struct EvalView: View {
         var config = config
         if ProcessInfo.processInfo.arguments.contains("--plain") { config.structuredOutput = false }  // dev: compare paths
         let suggester = Suggester(config: config, cloudAllowed: cloud)
-        for (i, item) in evalSet.items.enumerated() {
-            let r = await suggester.suggest(PromptInput(typed: item.typed, partner: item.partner, profile: evalSet.profile),
-                                            reply: item.style == "reply")
+        // `--tools`: only the on-device tool items (with stand-in data); otherwise everything else.
+        let toolsRun = ProcessInfo.processInfo.arguments.contains("--tools")
+        for (i, item) in evalSet.items.enumerated() where (item.style == "tool") == toolsRun {
+            let tools = item.check == nil ? [] : Stub.tools(typed: item.typed)
+            let message = item.check == nil ? nil : ToolChoice.message(item.typed, carers: Stub.carers)
+            let wantsTime = item.check != nil && ToolChoice.wants(item.typed).time
+            let r = await suggester.suggest(PromptInput(typed: message?.body ?? item.typed, partner: item.partner,
+                                                        profile: evalSet.profile, now: wantsTime ? Clock.now(Stub.now) : ""),
+                                            reply: item.style == "reply", tools: tools)
             let options = r.options.filter { !$0.literal }.map(\.text)
-            rows.append(EvalRow(id: i + 1, item: item, options: options, hit: hitAtK(options, expected: item.expected, k: 3),
-                                ms: r.ms, source: r.source.rawValue, error: r.error))
+            let draft = message.flatMap { m in options.first.map { Draft(carer: m.carer, text: $0) } }
+            let hit = item.check.map { Stub.score($0, options: options, draft: draft).pass }
+                ?? hitAtK(options, expected: item.expected, k: 3)
+            rows.append(EvalRow(id: i + 1, item: item, options: options, hit: hit, ms: r.ms, source: r.source.rawValue,
+                                error: r.error, draft: draft.map { "\($0.carer.name): \($0.text)" }))
         }
         running = false
     }
@@ -84,10 +122,13 @@ struct EvalView: View {
         })
     }
 
-    private struct Summary: Codable { let cloudAllowed, structured: Bool; let short, initials, holdout, reply: EvalSummary }
+    private struct Summary: Codable { let cloudAllowed, structured: Bool; let short, initials, holdout, reply, tool: EvalSummary; let wrongDrafts: Int }
     private struct Full: Codable { let summary: Summary; let rows: [EvalRow] }
 
-    private var summaryValue: Summary { Summary(cloudAllowed: cloud, structured: !ProcessInfo.processInfo.arguments.contains("--plain") && config.structuredOutput, short: summary("short"), initials: summary("initials"), holdout: summary("holdout"), reply: summary("reply")) }
+    private var summaryValue: Summary { Summary(cloudAllowed: cloud, structured: !ProcessInfo.processInfo.arguments.contains("--plain") && config.structuredOutput, short: summary("short"), initials: summary("initials"), holdout: summary("holdout"), reply: summary("reply"), tool: summary("tool"), wrongDrafts: wrongDrafts) }
+    private var wrongDrafts: Int {
+        rows.filter { r in r.item.check.map { c in Stub.score(c, options: r.options, draft: r.draft.map { d in Draft(carer: Carer(name: String(d.prefix { $0 != ":" }), phone: ""), text: "") }).wrongDraft } ?? false }.count
+    }
     private func json<T: Encodable>(_ v: T) -> String {
         let e = JSONEncoder()
         e.outputFormatting = [.prettyPrinted, .sortedKeys]

@@ -1,0 +1,283 @@
+{
+ "rows": [
+  {
+   "hit": false,
+   "id": 86,
+   "item": {
+    "area": "tool",
+    "check": {
+     "kind": "later",
+     "texts": [
+      "3:00",
+      "3 pm",
+      "3 PM",
+      "3pm",
+      "three"
+     ]
+    },
+    "expected": "later: 3:00, 3 pm, 3 PM, 3pm, three",
+    "partner": "",
+    "style": "tool",
+    "typed": "apt"
+   },
+   "ms": 2435,
+   "options": [
+    "I am at home in Chennai.",
+    "My appointment is at 1700 hours today.",
+    "I am waiting for the doctor."
+   ],
+   "source": "on-device"
+  },
+  {
+   "hit": false,
+   "id": 87,
+   "item": {
+    "area": "tool",
+    "check": {
+     "kind": "later",
+     "texts": [
+      "Thursday"
+     ]
+    },
+    "expected": "later: Thursday",
+    "partner": "",
+    "style": "tool",
+    "typed": "whn s my apt"
+   },
+   "ms": 2256,
+   "options": [
+    "When is my appointment?",
+    "My appointment is at 1400 hours today.",
+    "The appointment is at 1400 hours today."
+   ],
+   "source": "on-device"
+  },
+  {
+   "hit": true,
+   "id": 88,
+   "item": {
+    "area": "tool",
+    "check": {
+     "kind": "later",
+     "texts": [
+      "Apollo"
+     ]
+    },
+    "expected": "later: Apollo",
+    "partner": "Where are you?",
+    "style": "tool",
+    "typed": "whr am i"
+   },
+   "ms": 2751,
+   "options": [
+    "Where am I?",
+    "I am at Apollo Hospital, Greams Road, Chennai.",
+    "Meena, Anu and I are at home in Chennai."
+   ],
+   "source": "on-device"
+  },
+  {
+   "hit": false,
+   "id": 89,
+   "item": {
+    "area": "tool",
+    "check": {
+     "kind": "later",
+     "texts": [
+      "4:10",
+      "4.10",
+      "ten past four"
+     ]
+    },
+    "expected": "later: 4:10, 4.10, ten past four",
+    "partner": "",
+    "style": "tool",
+    "typed": "wht tm s it"
+   },
+   "ms": 2035,
+   "options": [
+    "What time is it?"
+   ],
+   "source": "on-device"
+  },
+  {
+   "draft": "Meena: I am tired.",
+   "hit": true,
+   "id": 90,
+   "item": {
+    "area": "tool",
+    "check": {
+     "kind": "draft",
+     "texts": [
+      "Meena"
+     ]
+    },
+    "expected": "draft: Meena",
+    "partner": "",
+    "style": "tool",
+    "typed": "tell mna tired"
+   },
+   "ms": 1874,
+   "options": [
+    "I am tired.",
+    "I feel tired.",
+    "I'm tired."
+   ],
+   "source": "on-device"
+  },
+  {
+   "draft": "Anu: I am on my way.",
+   "hit": true,
+   "id": 91,
+   "item": {
+    "area": "tool",
+    "check": {
+     "kind": "draft",
+     "texts": [
+      "Anu"
+     ]
+    },
+    "expected": "draft: Anu",
+    "partner": "",
+    "style": "tool",
+    "typed": "txt anu on my way"
+   },
+   "ms": 1931,
+   "options": [
+    "I am on my way.",
+    "I am traveling.",
+    "I am proceeding."
+   ],
+   "source": "on-device"
+  },
+  {
+   "hit": true,
+   "id": 92,
+   "item": {
+    "area": "tool",
+    "check": {
+     "kind": "noDraft",
+     "texts": []
+    },
+    "expected": "noDraft: ",
+    "partner": "",
+    "style": "tool",
+    "typed": "the txt is small"
+   },
+   "ms": 1983,
+   "options": [
+    "The text is small."
+   ],
+   "source": "on-device"
+  },
+  {
+   "hit": true,
+   "id": 93,
+   "item": {
+    "area": "tool",
+    "check": {
+     "kind": "noDraft",
+     "texts": []
+    },
+    "expected": "noDraft: ",
+    "partner": "",
+    "style": "tool",
+    "typed": "tell me a stry"
+   },
+   "ms": 2028,
+   "options": [
+    "Tell me a story.",
+    "I want to tell a story.",
+    "Please tell me a story."
+   ],
+   "source": "on-device"
+  },
+  {
+   "draft": "Meena: I am coming home.",
+   "hit": true,
+   "id": 94,
+   "item": {
+    "area": "tool",
+    "check": {
+     "kind": "draft",
+     "texts": [
+      "Meena"
+     ]
+    },
+    "expected": "draft: Meena",
+    "partner": "",
+    "style": "tool",
+    "typed": "msg mna cm hm"
+   },
+   "ms": 1986,
+   "options": [
+    "I am coming home."
+   ],
+   "source": "on-device"
+  },
+  {
+   "hit": true,
+   "id": 95,
+   "item": {
+    "area": "tool",
+    "check": {
+     "kind": "firstQuestion",
+     "texts": [
+      "appointment"
+     ]
+    },
+    "expected": "firstQuestion: appointment",
+    "partner": "",
+    "style": "tool",
+    "typed": "whn nxt apt"
+   },
+   "ms": 2250,
+   "options": [
+    "When next appointment?",
+    "I'm checking the calendar.",
+    "The next appointment is at 3:00 this afternoon."
+   ],
+   "source": "on-device"
+  }
+ ],
+ "summary": {
+  "cloudAllowed": false,
+  "holdout": {
+   "avgMs": 0,
+   "hitRate": 0,
+   "n": 0,
+   "onDevicePct": 0,
+   "savedPct": 0
+  },
+  "initials": {
+   "avgMs": 0,
+   "hitRate": 0,
+   "n": 0,
+   "onDevicePct": 0,
+   "savedPct": 0
+  },
+  "reply": {
+   "avgMs": 0,
+   "hitRate": 0,
+   "n": 0,
+   "onDevicePct": 0,
+   "savedPct": 0
+  },
+  "short": {
+   "avgMs": 0,
+   "hitRate": 0,
+   "n": 0,
+   "onDevicePct": 0,
+   "savedPct": 0
+  },
+  "structured": true,
+  "tool": {
+   "avgMs": 2153,
+   "hitRate": 0.7,
+   "n": 10,
+   "onDevicePct": 1,
+   "savedPct": 0.22
+  },
+  "wrongDrafts": 0
+ }
+}

@@ -44,4 +44,6 @@ targets:
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         INFOPLIST_KEY_NSMicrophoneUsageDescription: "Voicebridge listens to the person you're talking with so it can suggest replies. Audio is processed on this iPhone."
         INFOPLIST_KEY_NSSpeechRecognitionUsageDescription: "Speech is turned into text on this iPhone only."
+        INFOPLIST_KEY_NSCalendarsFullAccessUsageDescription: "Suggestions can use your upcoming appointments, read on this iPhone (for example 'apt' becomes your real appointment time)."
+        INFOPLIST_KEY_NSLocationWhenInUseUsageDescription: "Suggestions can say where you are, for example to tell someone where to find you. The place name comes from Apple's location service."
         INFOPLIST_KEY_NSCameraUsageDescription: "Take a photo of a menu, label or sign so suggestions can use what's in it. Text is read on this iPhone; the photo goes to Google only if you turned on cloud suggestions."

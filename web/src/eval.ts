@@ -1,4 +1,7 @@
 import evalSet from "../../shared/eval.json";
+
+/** Tool items need on-device tools (iPhone only). */
+const webCount = evalSet.items.filter((i) => i.style !== "tool").length;
 import { buildPrompt, buildReplyPrompt, hitAtK, summarizeEval, type Config, type Profile } from "./core";
 import { initOnDevice, makeGenerate, onDeviceAvailability } from "./ai";
 import { suggest } from "./suggest";
@@ -16,12 +19,12 @@ export function mountEval(root: HTMLElement, cfg: Config): void {
   root.innerHTML = `<main class="eval">
     <p><a href="#">Back to Voicebridge</a></p>
     <h1>Evaluation</h1>
-    <p class="muted">Runs the shared test set (${evalSet.items.length} items, 20 of them held out from tuning) through the real model and scores whether the intended sentence is in the top 3.</p>
+    <p class="muted">Runs the shared test set (${webCount} items, 20 of them held out from tuning) through the real model and scores whether the intended sentence is in the top 3.</p>
     <p id="ev-status">Checking on-device model…</p>
     <div class="eval-controls"><label class="switch"><input type="checkbox" id="ev-cloud"> <span>Allow cloud fallback</span></label>
     <label class="switch"><input type="checkbox" id="ev-structured"${cfg.structured_output ? " checked" : ""}> <span>Structured output (JSON)</span></label>
     <label>Cloud model <select id="ev-model">${CLOUD_MODELS.map((m) => `<option${m === cfg.cloud_model ? " selected" : ""}>${m}</option>`).join("")}</select></label>
-    <button class="pill" id="ev-run">Run eval (${evalSet.items.length} items)</button>
+    <button class="pill" id="ev-run">Run eval (${webCount} items)</button>
     <button class="secondary" id="ev-copy" disabled>Copy JSON</button></div>
     <div id="ev-summary"></div>
     <table><thead><tr><th>#</th><th>Typed</th><th>Expected</th><th>Top 3</th><th>Hit</th><th>ms</th><th>Source</th></tr></thead>
@@ -47,6 +50,7 @@ export function mountEval(root: HTMLElement, cfg: Config): void {
     const run = { ...cfg, cloud_model: model, structured_output: structured };
     const generate = makeGenerate(cloud, run);
     for (const [i, item] of evalSet.items.entries()) {
+      if (item.style === "tool") continue; // iPhone-only (on-device tools)
       const input = { typed: item.typed, partner: item.partner, turns: [], profile: evalSet.profile as Profile, phrases: [] };
       // Reply items: nothing typed, answer what the other person said.
       const prompt = item.style === "reply" ? buildReplyPrompt(input, run) : buildPrompt(input, run);

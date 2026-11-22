@@ -9,6 +9,9 @@ struct SettingsView: View {
     @ObservedObject private var sync: Sync
     @AppStorage("cloudSuggestions") private var cloudSuggestions = false
     @AppStorage("cloudVoice") private var cloudVoice = false
+    @AppStorage("toolCalendar") private var toolCalendar = false
+    @AppStorage("toolLocation") private var toolLocation = false
+    @State private var pickingContact = false
     @State private var newPhrase = ""
     @State private var cleared = false
     @FocusState private var addingPhrase: Bool
@@ -56,6 +59,33 @@ struct SettingsView: View {
             .listRowBackground(Theme.card)
 
             Section {
+                Toggle("Calendar", isOn: $toolCalendar)
+                    .onChange(of: toolCalendar) { _, on in
+                        if on { Task { if !(await CalendarReader.requestAccess()) { toolCalendar = false } } }
+                    }
+                Toggle("Where I am", isOn: $toolLocation)
+                    .onChange(of: toolLocation) { _, on in if on { Locator.shared.requestPermission() } }
+            } header: {
+                Text("Let suggestions use")
+            } footer: {
+                Text("Read on this iPhone when a suggestion needs them, like your next appointment or where you are. Your location is turned into a place name by Apple. When cloud suggestions are on, what these read may be sent with a request.")
+            }
+            .listRowBackground(Theme.card)
+
+            Section {
+                ForEach(store.data.carers ?? [], id: \.self) { c in
+                    LabeledContent(c.name, value: c.phone)
+                }
+                .onDelete { store.data.carers?.remove(atOffsets: $0) }
+                Button("Add a person", systemImage: "plus") { pickingContact = true }
+            } header: {
+                Text("People to text")
+            } footer: {
+                Text("Type “tell” or “txt” and a name, like “tell mna tired”, to get a ready-to-send text. You always tap Send yourself. Kept on this iPhone only.")
+            }
+            .listRowBackground(Theme.card)
+
+            Section {
                 Toggle("Use the cloud when on-device AI isn't available", isOn: $cloudSuggestions)
                 Toggle("Expressive cloud voice", isOn: $cloudVoice)
             } header: {
@@ -96,6 +126,15 @@ struct SettingsView: View {
         .toolbar {
             ToolbarItem(placement: .topBarLeading) { EditButton() }
             ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } }
+        }
+        .fullScreenCover(isPresented: $pickingContact) {
+            ContactPicker { carer in
+                if let carer, !(store.data.carers ?? []).contains(carer) {
+                    store.data.carers = (store.data.carers ?? []) + [carer]
+                }
+                pickingContact = false
+            }
+            .presentationBackground(.clear)
         }
         .onDisappear {
             if store.save(), sync.email != nil { Task { await sync.push(store) } }
