@@ -6,7 +6,7 @@ import { suggest } from "./suggest";
 type Row = { item: (typeof evalSet.items)[number]; options: string[]; hit: boolean; ms: number; source: string; error?: string };
 
 // Candidate cloud models to compare (Firebase AI Logic featured text models, Nov 2026).
-const CLOUD_MODELS = ["gemini-4-hydrogen", "gemini-3.8-flash", "gemini-3.5-flash-lite"];
+const CLOUD_MODELS = ["gemini-3.5-flash-lite", "gemini-3.8-flash"];
 const sleep = (ms: number) => new Promise((res) => setTimeout(res, ms));
 
 const esc = (s: string) => s.replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);

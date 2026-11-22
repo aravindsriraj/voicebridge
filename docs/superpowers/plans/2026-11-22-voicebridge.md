@@ -27,7 +27,7 @@
 - Repo root is `/Users/aravindan/Downloads/hybrid_ai_firebase` (not yet a git repo; Task 1 runs `git init`). License: Apache-2.0.
 - iOS deployment target **26.0**; firebase-ios-sdk **≥ 12.13.0** via SPM only (hybrid is SPM-only).
 - JS SDK `firebase` **≥ 13.0.0**; Chrome desktop **139+** with `chrome://flags/#prompt-api-for-gemini-nano-multimodal-input` Enabled for on-device.
-- Never use Gemini 1.x/2.x model names. Defaults: cloud suggestions `gemini-3.5-flash-lite`, TTS `gemini-3.1-flash-tts-preview`, both read from Remote Config.
+- Never use Gemini 1.x/2.x model names. Defaults: cloud suggestions `gemini-3.5-flash-lite`, TTS `gemini-3.8-flash-lite-tts`, both read from Remote Config. Provider: **Agent Platform Gemini API** (formerly Vertex AI) — web `new AgentPlatformBackend()`, iOS the SDK's Agent Platform/Vertex backend (check the exact Swift name in FirebaseAILogic).
 - On-device iOS output is plain text; **do not use structured output or function calling** (undocumented). Same plain-line contract on web, for parity.
 - Cloud is **off by default** for both suggestions (`cloudSuggestions`) and voice (`cloudVoice`). Only the onboarding screen or Settings can turn them on.
 - **Never auto-speak.** The literal typed text is always the last option whenever typed text is non-empty.
@@ -89,7 +89,7 @@ Delete Vite's demo files (`counter.ts`, sample assets and CSS). Add `"test": "vi
   "context_turns": 6,
   "max_context_chars": 6000,
   "cloud_model": "gemini-3.5-flash-lite",
-  "tts_model": "gemini-3.1-flash-tts-preview",
+  "tts_model": "gemini-3.8-flash-lite-tts",
   "tts_voice": "Puck",
   "debounce_ms": 400
 }
@@ -232,7 +232,7 @@ Delete Vite's demo files (`counter.ts`, sample assets and CSS). Add `"test": "vi
     - `apps:create ios voicebridge-ios --bundle-id <user's reverse-domain id>`
   - Run `firebase init ailogic`.
   - In the console:
-    - Turn on the **Gemini Developer API** provider.
+    - Provider is the **Agent Platform Gemini API** (Blaze billing; Gemini Developer API needs prepaid credits).
     - Create a Firestore database (Native mode, nearest region).
     - Turn on Auth → Email/Password.
     - Confirm App Check is **Enforced** for AI Logic.
@@ -288,7 +288,7 @@ Delete Vite's demo files (`counter.ts`, sample assets and CSS). Add `"test": "vi
   - Info.plist: `NSMicrophoneUsageDescription` = "Voicebridge listens to the person you're talking with so it can suggest replies. Audio is processed on this iPhone." and `NSSpeechRecognitionUsageDescription` = "Speech is turned into text on this iPhone only."
 - [ ] **Step 2: App init.** Call `AppCheck.setAppCheckProviderFactory(AppCheckDebugProviderFactory())` **before** `FirebaseApp.configure()`. Add the user's `GoogleService-Info.plist` to `ios/Voicebridge/` (gitignored).
 - [ ] **Step 3: Implement `Suggester`.**
-  - `let ai = FirebaseAI.firebaseAI(backend: .googleAI())`.
+  - `let ai = FirebaseAI.firebaseAI(backend: <Agent Platform backend, location global>)`.
   - Create a **new session per call**:
     - cloud allowed: `ai.generativeModelSession(model: HybridModel(primary: FirebaseAI.SystemLanguageModel.default, secondary: ai.geminiModel(name: config.cloudModel)))`
     - otherwise: `ai.generativeModelSession(model: FirebaseAI.SystemLanguageModel.default)`

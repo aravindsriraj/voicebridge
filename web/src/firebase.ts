@@ -1,6 +1,6 @@
 import { initializeApp } from "firebase/app";
 import { initializeAppCheck, ReCaptchaV3Provider } from "firebase/app-check";
-import { getAI, GoogleAIBackend } from "firebase/ai";
+import { AgentPlatformBackend, getAI } from "firebase/ai";
 import { fetchAndActivate, getRemoteConfig, getValue } from "firebase/remote-config";
 import defaults from "../../shared/defaults.json";
 import type { Config } from "./core";
@@ -19,7 +19,8 @@ if (import.meta.env.DEV || RECAPTCHA_SITE_KEY) {
   console.warn("No reCAPTCHA site key set: AI calls will be rejected by App Check.");
 }
 
-export const ai = getAI(app, { backend: new GoogleAIBackend() });
+// Agent Platform (Vertex AI) provider: postpaid billing on the Blaze plan, global location.
+export const ai = getAI(app, { backend: new AgentPlatformBackend() });
 
 /** Remote Config over the bundled defaults; offline or failing fetch silently keeps defaults. */
 export async function loadConfig(): Promise<Config> {
