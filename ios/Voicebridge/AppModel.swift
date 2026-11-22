@@ -22,6 +22,7 @@ final class AppModel: ObservableObject {
     let configStore = ConfigStore()
     let speaker = Speaker()
     let listener = Listener()
+    let sync = Sync()
 
     private var task: Task<Void, Never>?
     private var requestID = 0

@@ -7,11 +7,15 @@ struct SettingsView: View {
     @AppStorage("cloudSuggestions") private var cloudSuggestions = false
     @AppStorage("cloudVoice") private var cloudVoice = false
     @State private var newPhrase = ""
+    @ObservedObject private var sync: Sync
+    @State private var email = ""
+    @State private var password = ""
     @Environment(\.dismiss) private var dismiss
 
     init(model: AppModel) {
         self.model = model
         self.store = model.store
+        self.sync = model.sync
     }
 
     var body: some View {
@@ -58,6 +62,30 @@ struct SettingsView: View {
             .listRowBackground(Theme.card)
 
             Section {
+                if let signedIn = sync.email {
+                    Text("Signed in as \(signedIn)")
+                    Button("Sign out", role: .destructive) { sync.signOut() }
+                } else {
+                    TextField("Email", text: $email)
+                        .textContentType(.username).keyboardType(.emailAddress)
+                        .textInputAutocapitalization(.never).autocorrectionDisabled()
+                    SecureField("Password", text: $password).textContentType(.password)
+                    HStack {
+                        Button("Sign in") { Task { await sync.signIn(email: email, password: password, create: false, store: store) } }
+                        Spacer()
+                        Button("Create account") { Task { await sync.signIn(email: email, password: password, create: true, store: store) } }
+                    }
+                    .buttonStyle(.borderless)
+                    if !sync.note.isEmpty { Text(sync.note).font(.footnote).foregroundStyle(Theme.rust) }
+                }
+            } header: {
+                Text("Sync")
+            } footer: {
+                Text("Sign in to use the same profile and saved phrases on the web app. Conversations and learned phrases are never synced.")
+            }
+            .listRowBackground(Theme.card)
+
+            Section {
                 Button("Clear conversation", role: .destructive) { model.clearConversation() }
             } footer: {
                 Text("The conversation is kept in memory only and is never saved or synced.")
@@ -77,6 +105,8 @@ struct SettingsView: View {
             ToolbarItem(placement: .topBarLeading) { EditButton() }
             ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } }
         }
-        .onDisappear { store.save() }
+        .onDisappear {
+            if store.save(), sync.email != nil { Task { await sync.push(store.data) } }
+        }
     }
 }

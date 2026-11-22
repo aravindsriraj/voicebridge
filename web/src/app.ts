@@ -373,6 +373,56 @@ function renderMain(root: HTMLElement, cfg: Config, settings: Settings, device: 
   });
   $("open-settings").addEventListener("click", () => openSettings());
 
+  // ---------- sync (optional, lazily loaded) ----------
+  let syncEmail = "";
+  let syncNote = "";
+  // Only real edits to profile/phrases move updatedAt (last-write-wins must not be fooled by UI events).
+  const synced = () => JSON.stringify([data.profile, data.phrases]);
+  let lastSaved = synced();
+  function syncCard() {
+    return settings.synced && syncEmail
+      ? `<p>Signed in as <strong>${esc(syncEmail)}</strong></p>
+         <button type="button" class="text-btn danger" id="sync-out">Sign out</button>`
+      : `<div class="fields">
+           <input id="sync-email" type="email" autocomplete="email" placeholder="Email">
+           <input id="sync-password" type="password" autocomplete="current-password" placeholder="Password">
+         </div>
+         <div class="add"><button type="button" class="text-btn" id="sync-in">Sign in</button>
+         <button type="button" class="text-btn" id="sync-create">Create account</button></div>
+         ${syncNote ? `<p class="status">${esc(syncNote)}</p>` : ""}`;
+  }
+  async function syncSignIn(create: boolean) {
+    const d = root.querySelector<HTMLDialogElement>("#settings")!;
+    const email = d.querySelector<HTMLInputElement>("#sync-email")!.value.trim();
+    const password = d.querySelector<HTMLInputElement>("#sync-password")!.value;
+    const m = await import("./sync");
+    try {
+      await m.signIn(email, password, create);
+      settings.synced = true;
+      syncEmail = m.user()?.email ?? email;
+      syncNote = "";
+      saveSettings(settings);
+      if (await m.reconcile(data)) saveLocal(data);
+      lastSaved = synced();
+    } catch (e) {
+      syncNote = m.message(e);
+    }
+    openSettings();
+  }
+  if (settings.synced) {
+    // Restore the session and pull any newer profile/phrases from another device.
+    void import("./sync").then(async (m) => {
+      const u = await m.ready;
+      if (!u) return;
+      syncEmail = u.email ?? "";
+      if (await m.reconcile(data)) {
+        saveLocal(data);
+        lastSaved = synced();
+        renderStage();
+      }
+    }).catch(() => {});
+  }
+
   // ---------- settings ----------
   let settingsListeners: AbortController | undefined;
   function openSettings() {
@@ -406,6 +456,9 @@ function renderMain(root: HTMLElement, cfg: Config, settings: Settings, device: 
           ${Object.keys(data.spokenCounts).length ? `<button type="button" class="text-btn danger" id="set-forget">Forget learned phrases</button>` : ""}
         </div>
         <p class="muted small">Sentences you say often are learned in this browser and added to your quick phrases.</p>
+        <h3>Sync</h3>
+        <div class="card" id="sync-card">${syncCard()}</div>
+        <p class="muted small">Sign in to use the same profile and saved phrases on your iPhone and here. Conversations and learned phrases are never synced.</p>
         <div class="card">
           <button type="button" class="text-btn danger" id="set-clear-convo">Clear conversation</button>
         </div>
@@ -423,8 +476,12 @@ function renderMain(root: HTMLElement, cfg: Config, settings: Settings, device: 
         style: q<HTMLInputElement>("set-style")!.value,
       });
       saveSettings(settings);
-      saveLocal(data);
       generate = makeGenerate(settings.cloudSuggestions, cfg);
+      if (synced() === lastSaved) return;
+      lastSaved = synced();
+      data.updatedAt = Date.now();
+      saveLocal(data);
+      if (settings.synced) void import("./sync").then((m) => m.push(data)).catch(() => {});
     };
     d.addEventListener("change", persist, { signal });
     d.addEventListener("click", (e) => {
@@ -438,6 +495,18 @@ function renderMain(root: HTMLElement, cfg: Config, settings: Settings, device: 
         data.spokenCounts = {};
       } else if (t.id === "set-clear-convo") {
         Object.assign(s, { turns: [], partner: "" });
+      } else if (t.id === "sync-in" || t.id === "sync-create") {
+        void syncSignIn(t.id === "sync-create");
+        return;
+      } else if (t.id === "sync-out") {
+        void import("./sync").then(async (m) => {
+          await m.signOutUser();
+          settings.synced = false;
+          syncEmail = "";
+          saveSettings(settings);
+          openSettings();
+        });
+        return;
       } else return;
       persist();
       openSettings(); // re-render the list

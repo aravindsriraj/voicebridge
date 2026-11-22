@@ -8,6 +8,8 @@ struct LocalData: Codable {
     /// Starter phrases for a new user (editable in Settings).
     var phrases = ["Yes.", "No.", "Thank you.", "Please wait, I'm typing.", "Can you repeat that?", "I need help."]
     var spokenCounts: [String: Int] = [:]
+    /// Seconds since 1970 of the last real edit to profile/phrases (last-write-wins sync).
+    var updatedAt: Double?
 }
 
 @MainActor
@@ -17,12 +19,27 @@ final class LocalStore: ObservableObject {
     private static let url = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
         .appendingPathComponent("voicebridge.json")
 
+    private var lastSaved = ""
+
     init() {
         data = (try? JSONDecoder().decode(LocalData.self, from: Data(contentsOf: Self.url))) ?? LocalData()
+        lastSaved = snapshot
     }
 
-    func save() {
+    /// Profile + phrases, the part that syncs; only real changes to it move updatedAt.
+    private var snapshot: String {
+        String(decoding: (try? JSONEncoder().encode([data.profile.name, data.profile.people, data.profile.places,
+                                                     data.profile.style] + data.phrases)) ?? Data(), as: UTF8.self)
+    }
+
+    /// Returns true when profile/phrases were edited (so sync should push).
+    @discardableResult
+    func save(markEdited: Bool = true) -> Bool {
+        let edited = snapshot != lastSaved
+        if edited && markEdited { data.updatedAt = Date().timeIntervalSince1970 }
+        lastSaved = snapshot
         try? FileManager.default.createDirectory(at: Self.url.deletingLastPathComponent(), withIntermediateDirectories: true)
         try? JSONEncoder().encode(data).write(to: Self.url, options: .atomic)
+        return edited
     }
 }

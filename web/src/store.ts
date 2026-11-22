@@ -1,8 +1,14 @@
 import type { Profile } from "./core";
 
 /** Profile, saved phrases and spoken-sentence counts: this browser only. Conversation is never stored. */
-export type LocalData = { profile: Profile; phrases: string[]; spokenCounts: Record<string, number> };
-export type Settings = { onboarded: boolean; cloudSuggestions: boolean; cloudVoice: boolean };
+export type LocalData = {
+  profile: Profile;
+  phrases: string[];
+  spokenCounts: Record<string, number>;
+  /** ms; last edit of profile/phrases, for last-write-wins sync. */
+  updatedAt?: number;
+};
+export type Settings = { onboarded: boolean; cloudSuggestions: boolean; cloudVoice: boolean; synced?: boolean };
 
 // Same starter phrases as the iOS app (ios/Voicebridge/LocalStore.swift).
 const STARTERS = ["Yes.", "No.", "Thank you.", "Please wait, I'm typing.", "Can you repeat that?", "I need help."];

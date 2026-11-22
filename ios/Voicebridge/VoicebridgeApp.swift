@@ -26,7 +26,11 @@ struct VoicebridgeApp: App {
                     OnboardingView(speaker: model.speaker)
                 }
             }
-            .task { await model.configStore.refresh() }
+            .task {
+                await model.configStore.refresh()
+                // Signed in on this iPhone: pull a newer profile/phrases edited on the web.
+                if model.sync.email != nil { await model.sync.reconcile(model.store) }
+            }
         }
     }
 }

@@ -1,0 +1,83 @@
+rules_version = '2';
+
+// ===============================================================
+// Assumed Data Model
+// ===============================================================
+//
+// Collection: users
+// Document ID: the owner's Firebase Auth uid
+// Fields (exactly these, nothing else):
+//   - profile: map (required) with exactly these keys, each a string of 0–500 chars:
+//       name, people, places, style  — the user's own AAC profile (private)
+//   - phrases: list of strings (required, 0–200 items, all items together <= 20,000 chars)
+//   - updatedAt: timestamp (required, must equal request.time — written with serverTimestamp())
+//
+// Access pattern: the app only get()s and set()s the signed-in user's own document.
+// There are no queries. Conversations and learned phrases are never stored here.
+//
+// ===============================================================
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ---------- Helper Functions ----------
+
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    function hasOnlyAllowedFields(fields) {
+      return request.resource.data.keys().hasOnly(fields);
+    }
+
+    function hasRequiredFields(fields) {
+      return request.resource.data.keys().hasAll(fields);
+    }
+
+    function isShortString(value) {
+      return value is string && value.size() <= 500;
+    }
+
+    // ---------- Domain Validator (used on BOTH create and update) ----------
+
+    function isValidProfile(p) {
+      return p is map
+        && p.keys().hasOnly(['name', 'people', 'places', 'style'])
+        && p.keys().hasAll(['name', 'people', 'places', 'style'])
+        && isShortString(p.name)
+        && isShortString(p.people)
+        && isShortString(p.places)
+        && isShortString(p.style);
+    }
+
+    function isValidPhrases(list) {
+      // join() fails (and so denies) if any item is not a string; its size bounds the total text.
+      return list is list
+        && list.size() <= 200
+        && list.join('\n').size() <= 20000;
+    }
+
+    function isValidUserDoc(data) {
+      return hasOnlyAllowedFields(['profile', 'phrases', 'updatedAt'])
+        && hasRequiredFields(['profile', 'phrases', 'updatedAt'])
+        && isValidProfile(data.profile)
+        && isValidPhrases(data.phrases)
+        && data.updatedAt == request.time;
+    }
+
+    // ---------- Rules ----------
+
+    // Each user can read and write only their own sync document.
+    match /users/{userId} {
+      allow read: if isOwner(userId);
+      allow create, update: if isOwner(userId) && isValidUserDoc(request.resource.data);
+      allow delete: if isOwner(userId);
+    }
+
+    // Everything else is denied by default.
+  }
+}
