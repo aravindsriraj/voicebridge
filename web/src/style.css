@@ -90,6 +90,14 @@ details summary { cursor: pointer; color: var(--ink); }
 .chip.sky { color: var(--sky); background: color-mix(in srgb, var(--sky) 13%, transparent); }
 .chip.rust { color: var(--rust); background: color-mix(in srgb, var(--rust) 13%, transparent); }
 .chip.soft { color: var(--ink-soft); background: color-mix(in srgb, var(--ink-soft) 13%, transparent); }
+.top-actions { display: flex; align-items: center; gap: 6px; }
+.listen {
+  display: inline-flex; gap: 8px; align-items: center; min-height: 40px; padding: 0 14px; border: 0;
+  border-radius: 999px; background: var(--card); color: var(--ink); font-size: 14px; font-weight: 600;
+}
+.listen[aria-pressed="true"] { background: var(--sage); color: var(--card); }
+.listening-label { color: var(--sage); margin: 0; }
+.partner.live { color: var(--ink-soft); }
 .icon-btn { background: none; border: 0; color: var(--ink-soft); width: 44px; height: 44px; display: grid; place-items: center; border-radius: 12px; font-size: 20px; }
 [hidden] { display: none !important; }
 .icon-btn:hover { background: color-mix(in srgb, var(--ink) 6%, transparent); }

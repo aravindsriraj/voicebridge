@@ -1,6 +1,7 @@
 import { keystrokeSavings, topPhrases, type Config, type Option, type Tone, type Turn } from "./core";
 import { initOnDevice, makeGenerate, onDeviceAvailability, type Generate, type Source } from "./ai";
 import { createLatest } from "./latest";
+import { Listener, listenLanguage } from "./listen";
 import { loadLocal, loadSettings, saveLocal, saveSettings, type LocalData, type Settings } from "./store";
 import { suggest } from "./suggest";
 import { speak, stopSpeaking } from "./voice";
@@ -27,6 +28,7 @@ const ICONS: Record<string, string> = {
   bang: '<path d="M9 4v10M15 4v10M9 19h.01M15 19h.01"/>',
   smile: '<circle cx="12" cy="12" r="9"/><path d="M8.5 14a4 4 0 0 0 7 0M9 9.5h.01M15 9.5h.01"/>',
   x: '<path d="M7 7l10 10M17 7 7 17"/>',
+  ear: '<path d="M6 8.5a6 6 0 1 1 12 0c0 3.5-3 4.5-3 7.5a3.5 3.5 0 0 1-6.6 1.6"/><path d="M9 9a3 3 0 0 1 6 0c0 1.5-1.5 2-1.5 3.5"/>',
 };
 const icon = (name: string) =>
   `<svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${ICONS[name]}</svg>`;
@@ -37,7 +39,7 @@ export async function mountApp(root: HTMLElement, cfg: Config): Promise<void> {
   const settings = loadSettings();
   const device = await onDeviceAvailability();
   if (!settings.onboarded) renderOnboarding(root, cfg, settings, device);
-  else renderMain(root, cfg, settings, device);
+  else renderMain(root, cfg, settings, device, await listenLanguage());
 }
 
 // MARK: Onboarding
@@ -88,13 +90,15 @@ function renderOnboarding(root: HTMLElement, cfg: Config, settings: Settings, de
     }
     settings.onboarded = true;
     saveSettings(settings);
-    renderMain(root, cfg, settings, await onDeviceAvailability());
+    renderMain(root, cfg, settings, await onDeviceAvailability(), await listenLanguage());
   });
 }
 
 // MARK: Main
 
-function renderMain(root: HTMLElement, cfg: Config, settings: Settings, device: Availability) {
+type ListenLang = Awaited<ReturnType<typeof listenLanguage>>;
+
+function renderMain(root: HTMLElement, cfg: Config, settings: Settings, device: Availability, listen: ListenLang) {
   const data: LocalData = loadLocal();
   const latest = createLatest();
   let generate: Generate = makeGenerate(settings.cloudSuggestions, cfg);
@@ -116,13 +120,17 @@ function renderMain(root: HTMLElement, cfg: Config, settings: Settings, device: 
     speaking: false,
     range: null as [number, number] | null,
     usedCloud: false,
+    hearing: "",
   };
 
   root.innerHTML = `
     <main class="app">
       <header class="top">
         <span id="chip"></span>
-        <button class="icon-btn" id="open-settings" aria-label="Settings">${icon("gear")}</button>
+        <span class="top-actions">
+          ${listen ? `<button class="listen" id="listen" aria-pressed="false">${icon("ear")}<span>Listen</span></button>` : ""}
+          <button class="icon-btn" id="open-settings" aria-label="Settings">${icon("gear")}</button>
+        </span>
       </header>
       <section class="stage">
         <label class="said-field"><span>They said</span>
@@ -169,9 +177,11 @@ function renderMain(root: HTMLElement, cfg: Config, settings: Settings, device: 
   }
 
   function renderStage() {
-    $("partner").innerHTML = s.partner
-      ? `<p class="muted small">They said</p><p class="partner">${esc(s.partner)}</p>`
-      : "";
+    $("partner").innerHTML = s.hearing
+      ? `<p class="small listening-label">Listening</p><p class="partner live">${esc(s.hearing)}</p>`
+      : s.partner
+        ? `<p class="muted small">They said</p><p class="partner">${esc(s.partner)}</p>`
+        : "";
     const showSpoken = s.spoken && (s.speaking || !s.typed.trim());
     if (showSpoken) {
       const t = s.spoken!;
@@ -255,10 +265,12 @@ function renderMain(root: HTMLElement, cfg: Config, settings: Settings, device: 
     setTone("neutral"); // a tone applies to the next sentence only
     Object.assign(s, { spoken: text, speaking: true, range: null, usedCloud: false });
     renderStage();
+    listener?.pause(); // never transcribe our own voice as the other person
     const used = await speak(text, tone, cfg, settings.cloudVoice, (a, b) => {
       s.range = [a, b];
       renderStage();
     });
+    listener?.resume();
     Object.assign(s, { speaking: false, range: null, usedCloud: used === "cloud" });
     renderStage();
     typedEl.focus();
@@ -311,15 +323,53 @@ function renderMain(root: HTMLElement, cfg: Config, settings: Settings, device: 
     renderChip();
     typedEl.focus();
   });
+  function heard(text: string) {
+    s.partner = text;
+    s.hearing = "";
+    s.turns.push({ speaker: "them", text });
+    renderStage();
+    scheduleSuggest();
+  }
   $<HTMLInputElement>("partner-input").addEventListener("keydown", (e) => {
     const input = e.target as HTMLInputElement;
     if (e.key !== "Enter" || !input.value.trim()) return;
-    s.partner = input.value.trim();
-    s.turns.push({ speaker: "them", text: s.partner });
+    heard(input.value.trim());
     input.value = "";
-    renderStage();
-    scheduleSuggest();
     typedEl.focus();
+  });
+
+  // Listening (on-device only; the button exists only when this browser supports it).
+  const listener = listen
+    ? new Listener(
+        listen.lang,
+        (partial) => {
+          s.hearing = partial;
+          renderStage();
+        },
+        heard,
+        (message) => {
+          s.status = message;
+          setListening(false);
+          renderStage();
+        },
+      )
+    : undefined;
+  function setListening(on: boolean) {
+    const b = root.querySelector<HTMLButtonElement>("#listen");
+    if (!b) return;
+    b.setAttribute("aria-pressed", String(on));
+    b.querySelector("span")!.textContent = on ? "Listening" : "Listen";
+  }
+  root.querySelector("#listen")?.addEventListener("click", async () => {
+    if (!listener || !listen) return;
+    if (listener.isOn) {
+      listener.stop();
+      setListening(false);
+      return;
+    }
+    await listener.start(listen.state !== "available");
+    listen.state = "available";
+    setListening(listener.isOn);
   });
   $("open-settings").addEventListener("click", () => openSettings());
 
