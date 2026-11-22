@@ -1,0 +1,108 @@
+# Voicebridge
+
+**A faster, private voice for people who can't speak.** Type a few letters — `ok bt tird` — and
+Voicebridge offers the full sentence you mean — *"It was okay, but I'm tired."* Tap it and it's spoken.
+
+Built for [#BuildHybridAI](https://firebasehybridaihackathon.devpost.com/) with **Firebase AI Logic
+hybrid inference**: an iPhone app (Apple Foundation Models on-device) and a web app (Chrome's Gemini
+Nano on-device), both falling back to Gemini in the cloud only when the user allows it.
+
+## The problem
+
+People with ALS/MND, cerebral palsy, a removed voice box, or speech loss after a stroke often still
+spell perfectly — but typing every letter with one finger, a switch, or eye-gaze runs at a fraction of
+speaking speed. Conversations move on without them. Google Research's *SpeakFaster* showed that AI
+expansion of abbreviations speeds up eye-gaze typing; Voicebridge brings that to a free, private,
+everyday app.
+
+## Why hybrid — on-device first
+
+| Need | Why it must run on the device |
+|---|---|
+| **Speed** | A suggestion must land in about a second, mid-conversation |
+| **Privacy** | These are conversations with doctors, partners and carers |
+| **Cost** | AAC is used all day; per-keystroke cloud calls would make a free app impossible |
+| **Offline** | Hospitals and homes without signal |
+
+The cloud adds what the device can't — and **only with consent**:
+
+| Request | Where it runs |
+|---|---|
+| Sentence suggestions | On-device. Cloud (`gemini-3.5-flash-lite`) only if the user switches on *"Use cloud when on-device AI isn't available"* — asked once, plainly, at first launch on devices without a local model |
+| Hearing the other person | On-device speech recognition only (iOS `requiresOnDeviceRecognition`, web `processLocally`); never a server |
+| Speaking | On-device voice (or the user's Apple **Personal Voice**). Optional *Expressive cloud voice* (`gemini-3.8-flash-tts`) receives only the one sentence chosen |
+| Tone (Warm, Urgent, Playful) | Applied on the device as pitch/speed — see "What we learned" |
+
+## Where Firebase AI Logic is used
+
+- **iOS** — [`ios/Voicebridge/Suggester.swift`](ios/Voicebridge/Suggester.swift): `HybridModel(primary: SystemLanguageModel(guardrails: .permissiveContentTransformations), secondary: geminiModel)` with session `instructions`; on-device only when cloud is off. [`Speaker.swift`](ios/Voicebridge/Speaker.swift): Gemini TTS.
+- **Web** — [`web/src/ai.ts`](web/src/ai.ts): `getGenerativeModel` with `InferenceMode.ONLY_ON_DEVICE` / `PREFER_ON_DEVICE`, system instructions for both on-device and cloud, `inferenceSource` for the badge. [`web/src/voice.ts`](web/src/voice.ts): Gemini TTS.
+- **Provider** — Agent Platform Gemini API (Vertex AI), `global` location.
+- **App Check** — required; debug provider in development (tokens are never committed), reCAPTCHA v3 on the hosted web app.
+- **Remote Config** — the prompt (`instructions`, `prompt_template`), model names and tuning live in [`shared/defaults.json`](shared/defaults.json), generated into the Remote Config template by [`scripts/rc-template.mjs`](scripts/rc-template.mjs).
+
+## Results (our evaluation)
+
+[`shared/eval.json`](shared/eval.json): 50 tuning items (40 shortened-word, 10 first-letter) plus **20 held-out items never used for tuning**. Scored by hand on meaning: is the intended sentence among the top 3? Full log: [`eval/README.md`](eval/README.md). The eval set is written by us, not by AAC users.
+
+| Shortened-word typing | Main set | Held-out | Latency |
+|---|---|---|---|
+| iPhone 16 Pro, Apple on-device model | 87.5% | 73% | ~1.2 s |
+| Chrome, Gemini Nano on-device | 92% | — | ~1 s |
+| Cloud, `gemini-3.5-flash-lite` | 100% | 100% (15/15) | ~1.3 s |
+
+First-letter typing (`iwsw` → "I want some water") works well in the cloud (7/10) and poorly on Apple's small model (1–2/10); it isn't promised.
+
+## What we learned (the honest bits)
+
+- **Apple's default guardrails refused 31 of 50 ordinary prompts** ("Thanks for today") as unsafe. Rewriting the user's own text is a *content transformation*; `permissiveContentTransformations` fixed every refusal.
+- **Prompt structure mattered more than model size.** Moving fixed rules into session instructions, adding five worked examples (none from the eval set), and forbidding added facts took the iPhone from 75% to 87.5%. `gemini-3.8-flash` matched flash-lite on quality but took 4–11 s, so we kept the cheaper, faster model.
+- **TTS models speak their stage directions.** Every way of asking for a tone ("Say warmly:", `[Director's Note: …]`, `[warm]`) was sometimes read aloud or changed the words — Lite read the director's note in 7 of 18 clips. For someone who can't speak, saying words they didn't choose is worse than a flat voice, so the cloud voice gets **only the exact sentence** (flash-tts: 18/18 exact) and tone is applied on the device.
+
+## Safety and trust
+
+- **Nothing is ever spoken without a tap.** What you typed is always offered as *"Say as typed"*.
+- The conversation lives in memory only — never stored or synced. Learned phrases can be forgotten in Settings.
+- Listening pauses while Voicebridge speaks, so it never hears itself as the other person.
+- No medical advice: suggestions only rephrase what was typed.
+
+## Run it
+
+**Web** (Chrome 139+; for on-device AI enable `chrome://flags/#prompt-api-for-gemini-nano-multimodal-input`):
+
+```bash
+cd web && npm install && npm run dev
+```
+
+Open the console, copy the *App Check debug token*, and register it in Firebase console → App Check → your web app → *Manage debug tokens*.
+
+**iOS** (Xcode 26+, an Apple Intelligence iPhone, a free Apple account works):
+
+```bash
+cd ios && cp Local.xcconfig.example Local.xcconfig   # set your team ID and bundle ID
+brew install xcodegen && xcodegen && open Voicebridge.xcodeproj
+```
+
+Add your own `GoogleService-Info.plist` to `ios/Voicebridge/`, run on the device, and register the App Check debug token printed in the Xcode console.
+
+**Your own Firebase project:** Blaze plan, AI Logic with the Agent Platform (Vertex AI) provider, App Check enforced. Update `web/src/firebase-config.ts`.
+
+**Tests:**
+
+```bash
+cd web && npx vitest run
+```
+
+```bash
+cd ios/Core && swift test
+```
+
+Both run the same shared test cases ([`shared/vectors.json`](shared/vectors.json)) against the TypeScript and Swift cores.
+
+## Not yet
+
+Android (no Nano-capable test device), picture-symbol AAC, first-letter typing on small on-device models, testing with AAC users and speech-language therapists.
+
+## License
+
+Apache-2.0 — see [LICENSE](LICENSE).
