@@ -1,5 +1,13 @@
+import "./style.css";
 import { loadConfig } from "./firebase";
+import { mountApp } from "./app";
 import { mountEval } from "./eval";
 
-// Temporary: eval-only page. Task 9 replaces this with the full app (eval moves to #eval).
-loadConfig().then((cfg) => mountEval(document.querySelector<HTMLElement>("#app")!, cfg));
+const root = document.querySelector<HTMLElement>("#app")!;
+const route = async () => {
+  const cfg = await loadConfig();
+  if (location.hash === "#eval") mountEval(root, cfg);
+  else await mountApp(root, cfg);
+};
+window.addEventListener("hashchange", route);
+void route();
