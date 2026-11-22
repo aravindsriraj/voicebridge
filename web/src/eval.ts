@@ -5,6 +5,10 @@ import { suggest } from "./suggest";
 
 type Row = { item: (typeof evalSet.items)[number]; options: string[]; hit: boolean; ms: number; source: string; error?: string };
 
+// Candidate cloud models to compare (Firebase AI Logic featured text models, Nov 2026).
+const CLOUD_MODELS = ["gemini-4-hydrogen", "gemini-3.8-flash", "gemini-3.5-flash-lite"];
+const sleep = (ms: number) => new Promise((res) => setTimeout(res, ms));
+
 const esc = (s: string) => s.replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
 
 /** Hidden evaluation screen: runs shared/eval.json through the real model and scores it. */
@@ -13,6 +17,7 @@ export function mountEval(root: HTMLElement, cfg: Config): void {
     <h1>Voicebridge evaluation</h1>
     <p id="ev-status">Checking on-device model…</p>
     <label><input type="checkbox" id="ev-cloud"> Allow cloud fallback</label>
+    <label>Cloud model <select id="ev-model">${CLOUD_MODELS.map((m) => `<option${m === cfg.cloud_model ? " selected" : ""}>${m}</option>`).join("")}</select></label>
     <button id="ev-run">Run eval (${evalSet.items.length} items)</button>
     <button id="ev-copy" disabled>Copy JSON</button>
     <div id="ev-summary"></div>
@@ -34,22 +39,24 @@ export function mountEval(root: HTMLElement, cfg: Config): void {
     } catch (e) {
       status.textContent = `On-device model not ready: ${e instanceof Error ? e.message : e}`;
     }
-    const generate = makeGenerate(cloud, cfg);
+    const model = $<HTMLSelectElement>("ev-model").value;
+    const generate = makeGenerate(cloud, { ...cfg, cloud_model: model });
     for (const [i, item] of evalSet.items.entries()) {
-      const r = await suggest(
-        generate,
-        { typed: item.typed, partner: item.partner, turns: [], profile: evalSet.profile as Profile, phrases: [] },
-        cfg,
-      );
-      // ponytail: fixed pacing for the free tier (15 cloud requests/min per project); drop once on a paid quota.
-      if (r.source === "cloud") await new Promise((res) => setTimeout(res, 4000));
+      const input = { typed: item.typed, partner: item.partner, turns: [], profile: evalSet.profile as Profile, phrases: [] };
+      let r = await suggest(generate, input, cfg);
+      // Rate-limited (429): wait and retry, up to twice.
+      for (let tries = 0; tries < 2 && r.error?.includes("429"); tries++) {
+        status.textContent = `Rate limited on item ${i + 1}; retrying in 20 s…`;
+        await sleep(20_000);
+        r = await suggest(generate, input, cfg);
+      }
       const options = r.options.filter((o) => !o.literal).map((o) => o.text);
       const row: Row = { item, options, hit: hitAtK(options, item.expected, 3), ms: r.ms, source: r.source, error: r.error };
       rows.push(row);
       $("ev-rows").insertAdjacentHTML(
         "beforeend",
         `<tr><td>${i + 1}</td><td>${esc(item.typed)}</td><td>${esc(item.expected)}</td>
-         <td>${esc(options.join(" | ") || (row.error ?? "").slice(0, 120))}</td><td>${row.hit ? "✓" : ""}</td><td>${row.ms}</td><td>${row.source}</td></tr>`,
+         <td title="${esc(row.error ?? "")}">${esc(options.join(" | ") || (row.error ?? "").slice(0, 120))}</td><td>${row.hit ? "✓" : ""}</td><td>${row.ms}</td><td>${row.source}</td></tr>`,
       );
     }
     const summary = (style: string) =>
@@ -58,7 +65,8 @@ export function mountEval(root: HTMLElement, cfg: Config): void {
           .filter((r) => r.item.style === style)
           .map((r) => ({ hit: r.hit, ms: r.ms, source: r.source, typedKeys: [...r.item.typed].length, expected: r.item.expected })),
       );
-    const s = { cloudAllowed: cloud, short: summary("short"), initials: summary("initials") };
+    status.textContent = `Done: ${model}`;
+    const s = { cloudAllowed: cloud, model, short: summary("short"), initials: summary("initials") };
     $("ev-summary").innerHTML = `<pre>${esc(JSON.stringify(s, null, 2))}</pre>`;
     const copy = $<HTMLButtonElement>("ev-copy");
     copy.disabled = false;
