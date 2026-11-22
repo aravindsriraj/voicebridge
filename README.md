@@ -123,7 +123,7 @@ brew install xcodegen && xcodegen && open Voicebridge.xcodeproj
 
 The repo includes this project's `GoogleService-Info.plist` (public client identifiers only, like the web config; App Check protects the backend), so the app builds and runs against the hosted Voicebridge project as-is — use any bundle ID in `Local.xcconfig`.
 
-**App Check debug token (judges and testers):** run on the device once, copy the line `Firebase App Check debug token: …` from the Xcode console, and [open an issue](https://github.com/aravindsriraj/voicebridge/issues/new?title=App%20Check%20debug%20token) with the token — we'll register it, usually within a day. Until it's registered, suggestions show "Couldn't get suggestions" (typing and speaking still work). Or use your own Firebase project: replace the plist with yours and register the token there.
+**App Check debug token (judges and testers):** run on the device once, copy the line `Firebase App Check debug token: …` from the Xcode console, and [open an issue](https://github.com/aravindsriraj/voicebridge/issues/new?title=App%20Check%20debug%20token) with the token — we'll register it, usually within a day. Until it's registered, Firebase rejects the app's requests; typing and speaking what you typed still work. Or use your own Firebase project: replace the plist with yours and register the token there.
 
 **Your own Firebase project:** Blaze plan, AI Logic with the Agent Platform (Vertex AI) provider, App Check enforced (web: Fraud Defense / reCAPTCHA Enterprise), Authentication with Email/Password, Firestore. Update `web/src/firebase-config.ts`, then:
 
