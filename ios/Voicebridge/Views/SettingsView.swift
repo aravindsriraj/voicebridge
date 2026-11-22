@@ -1,0 +1,63 @@
+import SwiftUI
+import VoicebridgeCore
+
+struct SettingsView: View {
+    @ObservedObject var model: AppModel
+    @ObservedObject private var store: LocalStore
+    @AppStorage("cloudSuggestions") private var cloudSuggestions = false
+    @AppStorage("cloudVoice") private var cloudVoice = false
+    @State private var newPhrase = ""
+
+    init(model: AppModel) {
+        self.model = model
+        self.store = model.store
+    }
+
+    var body: some View {
+        Form {
+            Section {
+                Toggle("Use cloud when on-device AI isn't available", isOn: $cloudSuggestions)
+                Toggle("Expressive cloud voice", isOn: $cloudVoice)
+            } header: {
+                Text("Privacy")
+            } footer: {
+                Text("Runs on this iPhone: suggestions (when available), listening, your voice. Sent to Google only if switched on: your typed text and conversation for suggestions; the one sentence you chose for expressive voice.")
+            }
+
+            Section("About you") {
+                TextField("Your name", text: $store.data.profile.name)
+                TextField("People in your life, e.g. Meena (wife)", text: $store.data.profile.people, axis: .vertical)
+                TextField("Places", text: $store.data.profile.places)
+                TextField("How you talk, e.g. short, dry humour", text: $store.data.profile.style, axis: .vertical)
+            }
+
+            Section("Saved phrases") {
+                ForEach(store.data.phrases, id: \.self) { Text($0) }
+                    .onDelete { store.data.phrases.remove(atOffsets: $0) }
+                    .onMove { store.data.phrases.move(fromOffsets: $0, toOffset: $1) }
+                HStack {
+                    TextField("Add a phrase", text: $newPhrase)
+                    Button("Add") {
+                        let p = newPhrase.trimmingCharacters(in: .whitespacesAndNewlines)
+                        if !p.isEmpty && !store.data.phrases.contains(p) { store.data.phrases.append(p) }
+                        newPhrase = ""
+                    }
+                    .disabled(newPhrase.trimmingCharacters(in: .whitespaces).isEmpty)
+                }
+            }
+
+            Section {
+                Button("Clear conversation", role: .destructive) { model.clearConversation() }
+            } footer: {
+                Text("The conversation is kept in memory only and is never saved or synced.")
+            }
+
+            Section("Developer") {
+                NavigationLink("Run evaluation") { EvalView(config: model.configStore.config) }
+            }
+        }
+        .navigationTitle("Settings")
+        .toolbar { EditButton() }
+        .onDisappear { store.save() }
+    }
+}

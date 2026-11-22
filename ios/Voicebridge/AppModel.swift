@@ -1,0 +1,104 @@
+import Foundation
+import VoicebridgeCore
+
+/// The core loop: typed text → debounced suggestions → the user taps one → it is spoken.
+/// Nothing is ever spoken without a tap.
+@MainActor
+final class AppModel: ObservableObject {
+    @Published var typed = "" { didSet { typedChanged(from: oldValue) } }
+    @Published var partner = ""
+    @Published private(set) var turns: [Turn] = []
+    @Published private(set) var options: [Option] = []
+    @Published private(set) var source: Source?
+    @Published private(set) var status = ""
+    @Published private(set) var keysTyped = 0
+    @Published private(set) var savedTotal = (saved: 0, total: 0)
+    @Published var tone: Tone = .neutral
+    @Published private(set) var speaking = false
+
+    let store: LocalStore
+    let configStore: ConfigStore
+    let speaker = Speaker()
+
+    private var task: Task<Void, Never>?
+    private var requestID = 0
+    private var resetting = false
+
+    init(store: LocalStore, configStore: ConfigStore) {
+        self.store = store
+        self.configStore = configStore
+    }
+
+    var quickPhrases: [String] {
+        topPhrases(saved: store.data.phrases, counts: store.data.spokenCounts, limit: 10)
+    }
+
+    private var cloudSuggestions: Bool { UserDefaults.standard.bool(forKey: "cloudSuggestions") }
+
+    private func typedChanged(from old: String) {
+        guard !resetting else { return }
+        keysTyped += abs(typed.unicodeScalars.count - old.unicodeScalars.count)
+        task?.cancel()
+        requestID += 1
+        let id = requestID
+        guard !typed.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
+            options = []; source = nil; status = ""
+            return
+        }
+        let config = configStore.config
+        let input = PromptInput(typed: typed, partner: partner, turns: turns,
+                                profile: store.data.profile, phrases: quickPhrases)
+        let cloud = cloudSuggestions
+        task = Task { [weak self] in
+            try? await Task.sleep(for: .milliseconds(config.debounceMs))
+            guard !Task.isCancelled else { return }
+            let r = await Suggester(config: config, cloudAllowed: cloud).suggest(input)
+            // Only the newest request may update the screen.
+            guard let self, !Task.isCancelled, id == self.requestID else { return }
+            self.options = r.options
+            self.source = r.source
+            self.status = r.source == .error ? Self.errorStatus(cloud: cloud) : ""
+        }
+    }
+
+    private static func errorStatus(cloud: Bool) -> String {
+        let device = Suggester.onDeviceStatus
+        if !device.available && !cloud {
+            return "On-device AI isn't available (\(device.reason)). You can still speak what you typed, or turn on cloud suggestions in Settings."
+        }
+        return "Couldn't get suggestions right now. You can still speak what you typed."
+    }
+
+    /// Speak the chosen option. Called only from a user tap.
+    func speak(_ option: Option) async {
+        let text = option.text.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !text.isEmpty else { return }
+        let s = keystrokeSavings(keysTyped: keysTyped, spoken: text)
+        savedTotal = (savedTotal.saved + s.saved, savedTotal.total + s.total)
+        turns.append(Turn(.me, text))
+        store.data.spokenCounts[text, default: 0] += 1
+        store.save()
+        task?.cancel()
+        resetting = true
+        typed = ""
+        resetting = false
+        keysTyped = 0
+        options = []
+        source = nil
+        let toneNow = tone
+        tone = .neutral  // a tone applies to the next sentence only
+        speaking = true
+        await speaker.speak(text, tone: toneNow)
+        speaking = false
+    }
+
+    func heard(_ utterance: String) {
+        partner = utterance
+        turns.append(Turn(.them, utterance))
+    }
+
+    func clearConversation() {
+        turns = []
+        partner = ""
+    }
+}
