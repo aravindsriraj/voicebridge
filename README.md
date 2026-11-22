@@ -7,6 +7,35 @@ Built for [#BuildHybridAI](https://firebasehybridaihackathon.devpost.com/) with 
 hybrid inference**: an iPhone app (Apple Foundation Models on-device) and a web app (Chrome's Gemini
 Nano on-device), both falling back to Gemini in the cloud only when the user allows it.
 
+## Screenshots
+
+**iPhone** (Apple's on-device model; badge "On this iPhone")
+
+<table>
+  <tr>
+    <td align="center"><img src="docs/screenshots/ios-onboarding.png" width="220" alt="First launch: typing 'ok bt tird' becomes 'It was okay, but I'm tired.'"><br><sub>First launch: the idea in one picture</sub></td>
+    <td align="center"><img src="docs/screenshots/ios-suggestions.png" width="220" alt="Typing 'pls opn wndw' suggests 'Please open the window.' and two variations, plus 'Say as typed'"><br><sub>A few letters → full sentences, on-device</sub></td>
+    <td align="center"><img src="docs/screenshots/ios-speaking.png" width="220" alt="The chosen sentence spoken in a marigold panel, with letters saved"><br><sub>Tap to speak; letters saved</sub></td>
+  </tr>
+  <tr>
+    <td align="center"><img src="docs/screenshots/ios-home.png" width="220" alt="Home screen with quick phrases, tone bar and Listen button"><br><sub>Quick phrases, tones, Listen</sub></td>
+    <td align="center"><img src="docs/screenshots/ios-settings.png" width="220" alt="Settings: about you and quick phrases"><br><sub>Profile and phrases, on this iPhone</sub></td>
+    <td align="center"><img src="docs/screenshots/ios-sync.png" width="220" alt="Optional sync sheet: sign in to use the same profile on the web"><br><sub>Optional sync with the web app</sub></td>
+  </tr>
+</table>
+
+**Web** — https://voicebridge-hybrid.web.app (Chrome's Gemini Nano on-device, or cloud with consent)
+
+<table>
+  <tr>
+    <td align="center"><img src="docs/screenshots/web-suggestions.jpg" width="420" alt="The other person said 'How was the appointment?'; typing 'ok bt tird' suggests 'It was okay, but I'm tired.'"><br><sub>The conversation guides the suggestions</sub></td>
+    <td align="center"><img src="docs/screenshots/web-speaking.jpg" width="420" alt="Read-along: the word being spoken is highlighted in marigold"><br><sub>Read-along: each word lights up as it's spoken</sub></td>
+  </tr>
+  <tr>
+    <td align="center" colspan="2"><img src="docs/screenshots/web-onboarding.jpg" width="420" alt="Web first launch with a clear choice to use the cloud when the browser can't run AI privately"><br><sub>No on-device model? The user is asked, plainly, before anything goes to the cloud</sub></td>
+  </tr>
+</table>
+
 ## The problem
 
 People with ALS/MND, cerebral palsy, a removed voice box, or speech loss after a stroke often still

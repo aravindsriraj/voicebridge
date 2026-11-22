@@ -135,8 +135,8 @@ function renderMain(root: HTMLElement, cfg: Config, settings: Settings, device: 
         </span>
       </header>
       <section class="stage">
-        <label class="said-field"><span>They said</span>
-          <input id="partner-input" placeholder="What did they say? Press Enter (optional)" autocomplete="off">
+        <label class="said-field"><span>What did they say?</span>
+          <input id="partner-input" placeholder="Type it and press Enter (optional)" autocomplete="off">
         </label>
         <div id="partner"></div>
         <div id="spoken" aria-live="polite"></div>
