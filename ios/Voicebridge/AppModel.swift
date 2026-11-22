@@ -83,7 +83,8 @@ final class AppModel: ObservableObject {
         tone = .neutral  // a tone applies to the next sentence only
         speaking = true
         listener.pause()  // never transcribe our own voice as the other person
-        await speaker.speak(text, tone: toneNow)
+        await speaker.speak(text, tone: toneNow, config: configStore.config,
+                            cloudVoiceOn: UserDefaults.standard.bool(forKey: "cloudVoice"))
         listener.resume()
         speaking = false
     }

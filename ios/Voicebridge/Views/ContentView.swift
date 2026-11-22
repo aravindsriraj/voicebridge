@@ -33,7 +33,8 @@ struct ContentView: View {
                         }
                         // While typing, the last sentence steps aside to give suggestions room.
                         if let line = speaker.nowSpeaking, model.speaking || model.typed.isEmpty {
-                            SpokenLine(text: line, range: speaker.spokenRange, active: model.speaking)
+                            SpokenLine(text: line, range: speaker.spokenRange, active: model.speaking,
+                                       cloud: speaker.usedCloudVoice)
                         }
                         if isEmpty { home } else { suggestions }
                     }
@@ -197,13 +198,21 @@ private struct SpokenLine: View {
     let text: String
     let range: NSRange?
     let active: Bool
+    let cloud: Bool
 
     var body: some View {
         HStack(alignment: .top, spacing: 14) {
             Capsule().fill(Theme.marigold).frame(width: 5)
-            Text(attributed)
-                .font(Theme.voice(.title, weight: .semibold))
-                .fixedSize(horizontal: false, vertical: true)
+            VStack(alignment: .leading, spacing: 6) {
+                Text(attributed)
+                    .font(Theme.voice(.title, weight: .semibold))
+                    .fixedSize(horizontal: false, vertical: true)
+                if cloud {
+                    Label("Expressive voice from Google", systemImage: "cloud.fill")
+                        .font(.caption)
+                        .foregroundStyle(Theme.sky)
+                }
+            }
         }
         .padding(.vertical, 14)
         .padding(.trailing, 16)
