@@ -38,7 +38,20 @@ Meaning-reviewed by hand (intended meaning among the top 3). Strict = automatic 
 - Remaining misses: `cl dr` → "Close door." (genuinely ambiguous: door vs doctor, no context),
   initials `abmmb`, `cm`, `nbay`, `ctd`.
 
+## 2026-11-22 — web ON-DEVICE (user's Chrome, Gemini Nano, cloud off), prompt v2
+
+| | Meaning (manual) | Strict | Avg latency | Source |
+|---|---|---|---|---|
+| Short (40) | **37/40 (92%)** | 57% | 1.2 s (first call 7.7 s: model warm-up) | 100% on-device |
+| Initials (10) | 3/10 | 20% | 1.0 s | 100% on-device |
+
+- **Go/no-go (web): GO** — 92% ≥ 60% threshold. Initials recorded, not gating.
+- Misses: `mv pilw` → "My pillow is comfy." · `cl mna` → "Could you please come, Meena?" ·
+  `cl dr` → "Could you close the door?" (same ambiguity as cloud).
+- Weak alternates appear below a correct first option (`cnt brth` → "Can't breathe." then
+  "Can't birth."); the user always chooses, and the literal option is always present.
+- Raw JSON for this run was pasted in the session, not saved; the table above is the record.
+
 ## Pending
 
-- Web on-device (user's Chrome with Gemini Nano), cloud off and on.
 - iOS on-device (Task 4).
