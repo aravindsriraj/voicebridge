@@ -8,5 +8,5 @@ export const firebaseConfig = {
   appId: "1:181618749828:web:1f971646b69e84530badd1",
 };
 
-// reCAPTCHA v3 site key (public). Set once created; only used in production builds.
-export const RECAPTCHA_SITE_KEY = "";
+// Fraud Defense (reCAPTCHA Enterprise) site key — public; only used in production builds.
+export const RECAPTCHA_SITE_KEY = "6LduySwuAAAAAIKTbKv1BT1oRYGcHI5Mys366XwK";

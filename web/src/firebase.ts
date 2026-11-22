@@ -1,5 +1,5 @@
 import { initializeApp } from "firebase/app";
-import { initializeAppCheck, ReCaptchaV3Provider } from "firebase/app-check";
+import { initializeAppCheck, ReCaptchaEnterpriseProvider } from "firebase/app-check";
 import { AgentPlatformBackend, getAI } from "firebase/ai";
 import { fetchAndActivate, getRemoteConfig, getValue } from "firebase/remote-config";
 import defaults from "../../shared/defaults.json";
@@ -12,11 +12,11 @@ export const app = initializeApp(firebaseConfig);
 if (import.meta.env.DEV) (self as { FIREBASE_APPCHECK_DEBUG_TOKEN?: boolean }).FIREBASE_APPCHECK_DEBUG_TOKEN = true;
 if (import.meta.env.DEV || RECAPTCHA_SITE_KEY) {
   initializeAppCheck(app, {
-    provider: new ReCaptchaV3Provider(RECAPTCHA_SITE_KEY || "debug"),
+    provider: new ReCaptchaEnterpriseProvider(RECAPTCHA_SITE_KEY),
     isTokenAutoRefreshEnabled: true,
   });
 } else {
-  console.warn("No reCAPTCHA site key set: AI calls will be rejected by App Check.");
+  console.warn("No Fraud Defense site key set: AI calls will be rejected by App Check.");
 }
 
 // Agent Platform (Vertex AI) provider: postpaid billing on the Blaze plan, global location.
