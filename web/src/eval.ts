@@ -13,16 +13,18 @@ const esc = (s: string) => s.replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
 
 /** Hidden evaluation screen: runs shared/eval.json through the real model and scores it. */
 export function mountEval(root: HTMLElement, cfg: Config): void {
-  root.innerHTML = `
-    <h1>Voicebridge evaluation</h1>
+  root.innerHTML = `<main class="eval">
+    <p><a href="#">Back to Voicebridge</a></p>
+    <h1>Evaluation</h1>
+    <p class="muted">Runs the shared test set (${evalSet.items.length} items, 20 of them held out from tuning) through the real model and scores whether the intended sentence is in the top 3.</p>
     <p id="ev-status">Checking on-device model…</p>
-    <label><input type="checkbox" id="ev-cloud"> Allow cloud fallback</label>
+    <div class="eval-controls"><label class="switch"><input type="checkbox" id="ev-cloud"> <span>Allow cloud fallback</span></label>
     <label>Cloud model <select id="ev-model">${CLOUD_MODELS.map((m) => `<option${m === cfg.cloud_model ? " selected" : ""}>${m}</option>`).join("")}</select></label>
-    <button id="ev-run">Run eval (${evalSet.items.length} items)</button>
-    <button id="ev-copy" disabled>Copy JSON</button>
+    <button class="pill" id="ev-run">Run eval (${evalSet.items.length} items)</button>
+    <button class="secondary" id="ev-copy" disabled>Copy JSON</button></div>
     <div id="ev-summary"></div>
     <table><thead><tr><th>#</th><th>Typed</th><th>Expected</th><th>Top 3</th><th>Hit</th><th>ms</th><th>Source</th></tr></thead>
-    <tbody id="ev-rows"></tbody></table>`;
+    <tbody id="ev-rows"></tbody></table></main>`;
   const $ = <T extends HTMLElement>(id: string) => root.querySelector<T>(`#${id}`)!;
   const status = $("ev-status");
   onDeviceAvailability().then((a) => (status.textContent = `On-device model: ${a}`));

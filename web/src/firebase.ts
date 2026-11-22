@@ -27,11 +27,10 @@ export async function loadConfig(): Promise<Config> {
   const rc = getRemoteConfig(app);
   rc.defaultConfig = defaults;
   rc.settings.minimumFetchIntervalMillis = import.meta.env.DEV ? 0 : 3_600_000;
-  try {
-    await fetchAndActivate(rc);
-  } catch {
-    // keep defaults
-  }
+  rc.settings.fetchTimeoutMillis = 2000;
+  // Never hold the first screen on the network: after 2 s start with what we have (fetched values
+  // still activate for the next launch).
+  await Promise.race([fetchAndActivate(rc).catch(() => false), new Promise((r) => setTimeout(r, 2000))]);
   const entries = Object.entries(defaults).map(([k, v]) => {
     const val = getValue(rc, k);
     return [k, typeof v === "number" ? val.asNumber() : val.asString()];

@@ -28,6 +28,7 @@ const ICONS: Record<string, string> = {
   bang: '<path d="M9 4v10M15 4v10M9 19h.01M15 19h.01"/>',
   smile: '<circle cx="12" cy="12" r="9"/><path d="M8.5 14a4 4 0 0 0 7 0M9 9.5h.01M15 9.5h.01"/>',
   x: '<path d="M7 7l10 10M17 7 7 17"/>',
+  person: '<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',
   ear: '<path d="M6 8.5a6 6 0 1 1 12 0c0 3.5-3 4.5-3 7.5a3.5 3.5 0 0 1-6.6 1.6"/><path d="M9 9a3 3 0 0 1 6 0c0 1.5-1.5 2-1.5 3.5"/>',
 };
 const icon = (name: string) =>
@@ -129,6 +130,7 @@ function renderMain(root: HTMLElement, cfg: Config, settings: Settings, device: 
         <span id="chip"></span>
         <span class="top-actions">
           ${listen ? `<button class="listen" id="listen" aria-pressed="false">${icon("ear")}<span>Listen</span></button>` : ""}
+          <button class="icon-btn account-btn" id="open-account" aria-label="Sync across your devices">${icon("person")}<span class="dot" hidden></span></button>
           <button class="icon-btn" id="open-settings" aria-label="Settings">${icon("gear")}</button>
         </span>
       </header>
@@ -155,7 +157,8 @@ function renderMain(root: HTMLElement, cfg: Config, settings: Settings, device: 
         <p id="saved" class="muted"></p>
       </footer>
     </main>
-    <dialog id="settings" aria-labelledby="settings-title"></dialog>`;
+    <dialog id="settings" aria-labelledby="settings-title"></dialog>
+    <dialog id="account" class="compact" aria-labelledby="account-title"></dialog>`;
 
   const $ = <T extends HTMLElement>(id: string) => root.querySelector<T>(`#${id}`)!;
   const typedEl = $<HTMLTextAreaElement>("typed");
@@ -372,34 +375,52 @@ function renderMain(root: HTMLElement, cfg: Config, settings: Settings, device: 
     setListening(listener.isOn);
   });
   $("open-settings").addEventListener("click", () => openSettings());
+  $("open-account").addEventListener("click", () => openAccount());
 
   // ---------- sync (optional, lazily loaded) ----------
   let syncEmail = "";
   let syncNote = "";
+  let syncMode: "in" | "create" = "in";
+  let syncBusy = false;
+  let emailDraft = "";
   // Only real edits to profile/phrases move updatedAt (last-write-wins must not be fooled by UI events).
   const synced = () => JSON.stringify([data.profile, data.phrases]);
   let lastSaved = synced();
-  function syncCard() {
-    return settings.synced && syncEmail
-      ? `<p>Signed in as <strong>${esc(syncEmail)}</strong></p>
-         <button type="button" class="text-btn danger" id="sync-out">Sign out</button>`
-      : `<div class="fields">
-           <input id="sync-email" type="email" autocomplete="email" placeholder="Email">
-           <input id="sync-password" type="password" autocomplete="current-password" placeholder="Password">
-         </div>
-         <div class="add"><button type="button" class="text-btn" id="sync-in">Sign in</button>
-         <button type="button" class="text-btn" id="sync-create">Create account</button></div>
-         ${syncNote ? `<p class="status">${esc(syncNote)}</p>` : ""}`;
+
+  function syncSection() {
+    if (settings.synced && syncEmail) {
+      return `<div class="signed-in">
+          <span class="check">${icon("lock")}</span>
+          <div><p><strong>${esc(syncEmail)}</strong></p><p class="muted small">Profile and phrases stay the same on your iPhone and here.</p></div>
+        </div>
+        <button type="button" class="secondary" id="sync-out">Sign out</button>`;
+    }
+    const create = syncMode === "create";
+    return `<p class="muted small">${create ? "Create an account to keep" : "Sign in to keep"} your profile and quick phrases the same on your iPhone and here.</p>
+      <label class="field-label">Email<input class="box" id="sync-email" type="email" autocomplete="email" value="${esc(emailDraft)}"></label>
+      <label class="field-label">Password<input class="box" id="sync-password" type="password" autocomplete="${create ? "new-password" : "current-password"}"></label>
+      ${syncNote ? `<p class="status" role="alert">${esc(syncNote)}</p>` : ""}
+      <button type="button" class="primary small-primary" id="sync-go" ${syncBusy ? "disabled" : ""}>${
+        syncBusy ? "One moment…" : create ? "Create account" : "Sign in"
+      }</button>
+      <button type="button" class="link-btn" id="sync-mode">${create ? "I already have an account" : "New here? Create an account"}</button>`;
   }
-  async function syncSignIn(create: boolean) {
-    const d = root.querySelector<HTMLDialogElement>("#settings")!;
-    const email = d.querySelector<HTMLInputElement>("#sync-email")!.value.trim();
+
+  async function syncSubmit() {
+    const d = root.querySelector<HTMLDialogElement>("#account")!;
+    emailDraft = d.querySelector<HTMLInputElement>("#sync-email")!.value.trim();
     const password = d.querySelector<HTMLInputElement>("#sync-password")!.value;
+    if (!emailDraft || !password) {
+      syncNote = "Enter your email and a password.";
+      return openAccount();
+    }
+    syncBusy = true;
+    openAccount();
     const m = await import("./sync");
     try {
-      await m.signIn(email, password, create);
+      await m.signIn(emailDraft, password, syncMode === "create");
       settings.synced = true;
-      syncEmail = m.user()?.email ?? email;
+      syncEmail = m.user()?.email ?? emailDraft;
       syncNote = "";
       saveSettings(settings);
       if (await m.reconcile(data)) saveLocal(data);
@@ -407,14 +428,17 @@ function renderMain(root: HTMLElement, cfg: Config, settings: Settings, device: 
     } catch (e) {
       syncNote = m.message(e);
     }
-    openSettings();
+    syncBusy = false;
+    openAccount();
   }
+
   if (settings.synced) {
     // Restore the session and pull any newer profile/phrases from another device.
     void import("./sync").then(async (m) => {
       const u = await m.ready;
       if (!u) return;
       syncEmail = u.email ?? "";
+      renderAccountDot();
       if (await m.reconcile(data)) {
         saveLocal(data);
         lastSaved = synced();
@@ -423,49 +447,134 @@ function renderMain(root: HTMLElement, cfg: Config, settings: Settings, device: 
     }).catch(() => {});
   }
 
+  // ---------- account / sync sheet ----------
+  function renderAccountDot() {
+    root.querySelector<HTMLElement>("#open-account .dot")!.hidden = !(settings.synced && syncEmail);
+  }
+  let accountListeners: AbortController | undefined;
+  function openAccount(focusId?: string) {
+    const d = $<HTMLDialogElement>("account");
+    accountListeners?.abort();
+    accountListeners = new AbortController();
+    const signal = accountListeners.signal;
+    const on = settings.synced && !!syncEmail;
+    d.innerHTML = `
+      <div class="settings">
+        <header class="settings-head">
+          <h2 id="account-title">${on ? "Sync is on" : "Use Voicebridge on all your devices"}</h2>
+          <button type="button" class="pill" id="acc-done">Done</button>
+        </header>
+        <div class="settings-body">
+          <div class="card stack">${syncSection()}</div>
+          <p class="muted small">Only your profile and quick phrases sync. Conversations and learned phrases never leave this device.</p>
+        </div>
+      </div>`;
+    const q = <T extends HTMLElement>(id: string) => d.querySelector<T>(`#${id}`);
+    q(focusId ?? (on ? "acc-done" : "sync-email"))?.focus();
+    d.addEventListener("keydown", (e) => {
+      const id = (e.target as HTMLElement).id;
+      if (e.key === "Enter" && (id === "sync-email" || id === "sync-password")) {
+        e.preventDefault();
+        void syncSubmit();
+      }
+    }, { signal });
+    d.addEventListener("click", (e) => {
+      const t = (e.target as HTMLElement).closest<HTMLElement>("button");
+      if (!t) return;
+      if (t.id === "acc-done") return d.close();
+      if (t.id === "sync-go") return void syncSubmit();
+      if (t.id === "sync-mode") {
+        emailDraft = q<HTMLInputElement>("sync-email")?.value.trim() ?? emailDraft;
+        syncMode = syncMode === "in" ? "create" : "in";
+        syncNote = "";
+        return openAccount("sync-email");
+      }
+      if (t.id === "sync-out") {
+        void import("./sync").then(async (m) => {
+          await m.signOutUser();
+          settings.synced = false;
+          syncEmail = "";
+          saveSettings(settings);
+          renderAccountDot();
+          openAccount();
+        });
+      }
+    }, { signal });
+    d.addEventListener("close", () => {
+      renderStage();
+      typedEl.focus();
+    }, { once: true, signal });
+    renderAccountDot();
+    if (!d.open) d.showModal();
+  }
+
   // ---------- settings ----------
   let settingsListeners: AbortController | undefined;
-  function openSettings() {
+  function openSettings(focusId?: string) {
     const d = $<HTMLDialogElement>("settings");
+    const scroll = d.querySelector(".settings-body")?.scrollTop ?? 0; // keep the place on re-render
     settingsListeners?.abort(); // re-rendering the dialog must not stack listeners
     settingsListeners = new AbortController();
     const signal = settingsListeners.signal;
     const p = data.profile;
+    const learned = Object.keys(data.spokenCounts).length > 0;
     d.innerHTML = `
-      <form method="dialog" class="settings">
-        <header><h2 id="settings-title">Settings</h2><button class="text-btn" value="done">Done</button></header>
-        <h3>Privacy</h3>
-        <div class="card">
-          <label class="switch"><input type="checkbox" id="set-cloud" ${settings.cloudSuggestions ? "checked" : ""}> <span>Use cloud when on-device AI isn't available</span></label>
-          <label class="switch"><input type="checkbox" id="set-voice" ${settings.cloudVoice ? "checked" : ""}> <span>Expressive cloud voice</span></label>
+      <div class="settings">
+        <header class="settings-head"><h2 id="settings-title">Settings</h2><button type="button" class="pill" id="set-done">Done</button></header>
+        <div class="settings-body">
+          <section>
+            <h3>About you</h3>
+            <p class="muted small">Helps suggestions use the right names and sound like you. Stays in this browser.</p>
+            <div class="card stack">
+              <label class="field-label">Your name<input class="box" id="set-name" value="${esc(p.name)}"></label>
+              <label class="field-label">People in your life<input class="box" id="set-people" placeholder="Meena (wife), Anu (daughter)" value="${esc(p.people)}"></label>
+              <label class="field-label">Places<input class="box" id="set-places" placeholder="Home in Chennai" value="${esc(p.places)}"></label>
+              <label class="field-label">How you talk<input class="box" id="set-style" placeholder="Short, polite, dry humour" value="${esc(p.style)}"></label>
+            </div>
+          </section>
+
+          <section>
+            <h3>Quick phrases</h3>
+            <p class="muted small">Shown on the home screen, ready to speak in one tap.</p>
+            <div class="card">
+              <ul class="phrases">${data.phrases
+                .map(
+                  (ph, i) =>
+                    `<li><span>${esc(ph)}</span><button type="button" class="remove" data-del="${i}" aria-label="Remove ${esc(ph)}">${icon("x")}</button></li>`,
+                )
+                .join("")}</ul>
+              <div class="add-row">
+                <input class="box" id="set-new" placeholder="Add a phrase" aria-label="New phrase">
+                <button type="button" class="pill" id="set-add">Add</button>
+              </div>
+            </div>
+          </section>
+
+          <section>
+            <h3>Privacy</h3>
+            <div class="card">
+              <label class="switch"><input type="checkbox" id="set-cloud" ${settings.cloudSuggestions ? "checked" : ""}> <span>Use the cloud when on-device AI isn't available</span></label>
+              <label class="switch"><input type="checkbox" id="set-voice" ${settings.cloudVoice ? "checked" : ""}> <span>Expressive cloud voice</span></label>
+            </div>
+            <p class="muted small">In this browser: suggestions (when available), listening and the default voice. Sent to Google only if switched on: what you type and the recent conversation, for suggestions; the one sentence you choose, for the expressive voice.</p>
+          </section>
+
+
+          <section>
+            <h3>Your data</h3>
+            <div class="card actions">
+              <button type="button" class="secondary" id="set-clear-convo">Clear this conversation</button>
+              ${learned ? `<button type="button" class="secondary" id="set-forget">Forget learned phrases</button>` : ""}
+            </div>
+            <p class="muted small">Conversations stay in memory only and are never saved or synced.</p>
+          </section>
+
+          <p class="dev-link"><a href="#eval">For developers: run the evaluation</a></p>
         </div>
-        <p class="muted small">Runs in this browser: suggestions (when available) and the default voice. Sent to Google only if switched on: your typed text and conversation for suggestions; the one sentence you chose for the expressive voice.</p>
-        <h3>About you</h3>
-        <div class="card fields">
-          <input id="set-name" placeholder="Your name" value="${esc(p.name)}">
-          <input id="set-people" placeholder="People in your life, e.g. Meena (wife)" value="${esc(p.people)}">
-          <input id="set-places" placeholder="Places" value="${esc(p.places)}">
-          <input id="set-style" placeholder="How you talk, e.g. short, dry humour" value="${esc(p.style)}">
-        </div>
-        <h3>Saved phrases</h3>
-        <div class="card">
-          <ul class="phrases">${data.phrases
-            .map((ph, i) => `<li><span>${esc(ph)}</span><button type="button" class="text-btn danger" data-del="${i}" aria-label="Delete ${esc(ph)}">Delete</button></li>`)
-            .join("")}</ul>
-          <div class="add"><input id="set-new" placeholder="Add a phrase"><button type="button" class="text-btn" id="set-add">Add</button></div>
-          ${Object.keys(data.spokenCounts).length ? `<button type="button" class="text-btn danger" id="set-forget">Forget learned phrases</button>` : ""}
-        </div>
-        <p class="muted small">Sentences you say often are learned in this browser and added to your quick phrases.</p>
-        <h3>Sync</h3>
-        <div class="card" id="sync-card">${syncCard()}</div>
-        <p class="muted small">Sign in to use the same profile and saved phrases on your iPhone and here. Conversations and learned phrases are never synced.</p>
-        <div class="card">
-          <button type="button" class="text-btn danger" id="set-clear-convo">Clear conversation</button>
-        </div>
-        <p class="muted small">The conversation is kept in memory only and is never saved or synced.</p>
-        <p class="small"><a href="#eval">Run evaluation</a></p>
-      </form>`;
+      </div>`;
     const q = <T extends HTMLElement>(id: string) => d.querySelector<T>(`#${id}`);
+    d.querySelector(".settings-body")!.scrollTop = scroll;
+    if (focusId) q(focusId)?.focus();
     const persist = () => {
       settings.cloudSuggestions = q<HTMLInputElement>("set-cloud")!.checked;
       settings.cloudVoice = q<HTMLInputElement>("set-voice")!.checked;
@@ -483,33 +592,33 @@ function renderMain(root: HTMLElement, cfg: Config, settings: Settings, device: 
       saveLocal(data);
       if (settings.synced) void import("./sync").then((m) => m.push(data)).catch(() => {});
     };
-    d.addEventListener("change", persist, { signal });
-    d.addEventListener("click", (e) => {
-      const t = e.target as HTMLElement;
-      if (t.dataset.del) {
-        data.phrases.splice(Number(t.dataset.del), 1);
-      } else if (t.id === "set-add") {
-        const v = q<HTMLInputElement>("set-new")!.value.trim();
-        if (v && !data.phrases.includes(v)) data.phrases.push(v);
-      } else if (t.id === "set-forget") {
-        data.spokenCounts = {};
-      } else if (t.id === "set-clear-convo") {
-        Object.assign(s, { turns: [], partner: "" });
-      } else if (t.id === "sync-in" || t.id === "sync-create") {
-        void syncSignIn(t.id === "sync-create");
-        return;
-      } else if (t.id === "sync-out") {
-        void import("./sync").then(async (m) => {
-          await m.signOutUser();
-          settings.synced = false;
-          syncEmail = "";
-          saveSettings(settings);
-          openSettings();
-        });
-        return;
-      } else return;
+    const addPhrase = () => {
+      const v = q<HTMLInputElement>("set-new")!.value.trim();
+      if (v && !data.phrases.includes(v)) data.phrases.push(v);
       persist();
-      openSettings(); // re-render the list
+      openSettings("set-new");
+    };
+    d.addEventListener("change", persist, { signal });
+    // Enter acts on the field it was pressed in.
+    d.addEventListener("keydown", (e) => {
+      const id = (e.target as HTMLElement).id;
+      if (e.key !== "Enter") return;
+      if (id === "set-new") {
+        e.preventDefault();
+        addPhrase();
+      }
+    }, { signal });
+    d.addEventListener("click", (e) => {
+      const t = (e.target as HTMLElement).closest<HTMLElement>("button");
+      if (!t) return;
+      if (t.id === "set-done") return d.close();
+      if (t.id === "set-add") return addPhrase();
+      if (t.dataset.del) data.phrases.splice(Number(t.dataset.del), 1);
+      else if (t.id === "set-forget") data.spokenCounts = {};
+      else if (t.id === "set-clear-convo") Object.assign(s, { turns: [], partner: "" });
+      else return;
+      persist();
+      openSettings();
     }, { signal });
     d.addEventListener(
       "close",

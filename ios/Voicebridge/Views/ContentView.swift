@@ -9,11 +9,14 @@ struct ContentView: View {
     @ObservedObject private var listener: Listener
     @FocusState private var typing: Bool
     @State private var showSettings = false
+    @State private var showSync = false
+    @ObservedObject private var sync: Sync
 
     init(model: AppModel) {
         self.model = model
         self.speaker = model.speaker
         self.listener = model.listener
+        self.sync = model.sync
     }
 
     private var isEmpty: Bool { model.typed.trimmingCharacters(in: .whitespaces).isEmpty && model.options.isEmpty }
@@ -42,7 +45,7 @@ struct ContentView: View {
                     .padding(.horizontal, 20)
                     .padding(.vertical, 12)
                 }
-                .scrollDismissesKeyboard(.never)
+                .scrollDismissesKeyboard(.interactively)  // scroll to see more phrases
                 dock
             }
         .background(Theme.mist.ignoresSafeArea())
@@ -50,6 +53,9 @@ struct ContentView: View {
         .onAppear { typing = true }
         .sheet(isPresented: $showSettings, onDismiss: { typing = true }) {
             NavigationStack { SettingsView(model: model) }
+        }
+        .sheet(isPresented: $showSync, onDismiss: { typing = true }) {
+            SyncView(sync: sync, store: model.store)
         }
         .tint(Theme.ink)
     }
@@ -61,6 +67,13 @@ struct ContentView: View {
             PrivacyChip(source: model.source)
             Spacer()
             ListenButton(isOn: listener.isOn) { Task { await model.toggleListening() } }
+            Button { showSync = true } label: {
+                Image(systemName: sync.email == nil ? "person.circle" : "person.crop.circle.badge.checkmark")
+                    .font(.title3)
+                    .foregroundStyle(sync.email == nil ? Theme.inkSoft : Theme.sage)
+                    .frame(width: 44, height: 44)
+            }
+            .accessibilityLabel(sync.email == nil ? "Sync across your devices" : "Sync is on")
             Button { showSettings = true } label: {
                 Image(systemName: "gearshape")
                     .font(.title3)
