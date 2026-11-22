@@ -77,13 +77,13 @@ The cloud adds what the device can't — and **only with consent**:
 
 [`shared/eval.json`](shared/eval.json): 50 tuning items (40 shortened-word, 10 first-letter) plus **20 held-out items never used for tuning**. Scored by hand on meaning: is the intended sentence among the top 3? Full log: [`eval/README.md`](eval/README.md). The eval set is written by us, not by AAC users.
 
-| Shortened-word typing | Main set | Held-out | Latency |
+| Shortened-word typing | Main set (40) | Held-out (15) | Latency |
 |---|---|---|---|
 | iPhone 16 Pro, Apple on-device model | 87.5% | 73% | ~1.2 s |
 | Chrome, Gemini Nano on-device | 92% | — | ~1 s |
-| Cloud, `gemini-3.5-flash-lite` | 100% | 100% (15/15) | ~1.3 s |
+| Cloud, `gemini-3.5-flash-lite` | 100% (40/40) | 100% (15/15) | ~1.3 s |
 
-First-letter typing (`iwsw` → "I want some water") works well in the cloud (7/10) and poorly on Apple's small model (1–2/10); it isn't promised.
+First-letter typing (`iwsw` → "I want some water") works well in the cloud (7/10 main, 4/5 held-out — so 19/20 on the whole held-out set) and poorly on Apple's small model (1–2/10); it isn't promised.
 
 ## What we learned (the honest bits)
 
