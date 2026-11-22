@@ -9,6 +9,14 @@ Nano on-device), both falling back to Gemini in the cloud only when the user all
 
 **Try it now:** https://voicebridge-hybrid.web.app · **iPhone:** build from this repo (see [Run it](#run-it))
 
+**In one minute:** type a few letters → pick one of three full sentences → it's spoken. Voicebridge also
+answers what the other person just said before you type, reads a photo of a menu, and (on iPhone)
+knows your appointments and can text a carer. It runs on the device first; the cloud only if you allow it.
+
+**Contents:** [Screenshots](#screenshots) · [Features and how to try them](#features--and-how-to-try-each-one) ·
+[On-device or cloud?](#on-device-or-cloud-when-each-model-is-used) · [Firebase AI Logic](#where-firebase-ai-logic-is-used) ·
+[Results](#results-our-evaluation) · [What we learned](#what-we-learned-the-honest-bits) · [Run it](#run-it)
+
 ## Screenshots
 
 **iPhone** (Apple's on-device model; badge "On this iPhone")
@@ -89,7 +97,7 @@ and it's spoken. They stream in as the model writes them.
 | `gr8 cnt wt` | Great, I can't wait. |
 | `iwsw` (first letters) | I want some water. *(cloud; small on-device models struggle with this style)* |
 
-The badge at the top says where it ran: **On this iPhone** / **In this browser** (on-device) or **Cloud**.
+The badge at the top says where it ran: **On this iPhone** / **In this browser** (on-device) or **Cloud** — see [On-device or cloud?](#on-device-or-cloud-when-each-model-is-used).
 
 ### 2. Say as typed
 What you typed is always offered last, exactly as typed — nothing is spoken that you didn't choose.
@@ -164,7 +172,7 @@ learned and added (forget them anytime in Settings).
 ### 13. Voices
 - On-device voice by default, with **read-along** highlighting each word as it's spoken.
 - **Apple Personal Voice** (iPhone): if you've made one, Voicebridge speaks in your own voice.
-- **Expressive cloud voice** (optional): Gemini TTS speaks the exact sentence you chose — nothing else is sent.
+- **Expressive cloud voice** (optional): with a Warm, Urgent or Playful tone, Gemini TTS speaks the exact sentence you chose — nothing else is sent. Plain sentences always use the device voice.
 
 ### 14. Sync between iPhone and web
 The person icon → create an account (email and password) on both. Your profile and quick phrases stay
@@ -174,7 +182,45 @@ the same everywhere. Conversations, photos, learned phrases and people to text a
 Web: type, press **↑** to jump to the suggestions, arrows to move, **Enter** or **Space** to speak.
 iPhone: large tiles with VoiceOver labels on every control.
 
-## Why hybrid — on-device first
+## On-device or cloud? When each model is used
+
+**The rule:** everything runs on the device first. The cloud is used only when you switch it on —
+and then only for the requests the device can't handle. Two switches control it (both **off** by default,
+offered plainly at first launch):
+
+- **Use the cloud when on-device AI isn't available** — for suggestions, replies and Look.
+- **Expressive cloud voice** — for speaking with a tone.
+
+The badge at the top always shows where the last suggestion ran: **On this iPhone** / **In this browser**
+(on-device) or **Cloud**.
+
+### iPhone
+
+| Feature | On-device (Apple) | Cloud (Google Gemini) — only when… |
+|---|---|---|
+| Suggestions, instant replies | Apple Foundation Models, through Firebase AI Logic | …the cloud switch is on **and** Apple's on-device model isn't available (iPhone without Apple Intelligence, Apple Intelligence turned off, or the model still downloading). Model: `gemini-3.5-flash-lite` |
+| Look (photo) | Apple Vision reads the text in the photo | …the cloud switch is on **and** the photo has almost no text (e.g. a room): the photo goes to Gemini for a short description |
+| Calendar | Read from your calendar by the app, on the iPhone | — (it's sent along only if that suggestion falls back to the cloud) |
+| Where you are | Location on the iPhone; Apple turns it into a place name | — (sent along only on a cloud fallback) |
+| Text a carer | The message is expanded like any suggestion (same rule as above); Messages sends it when *you* tap Send | — |
+| Hearing the other person (Listen) | Apple speech recognition, on-device only | never |
+| Speaking | iPhone voice, or your **Personal Voice** | …you picked **Warm / Urgent / Playful**, the cloud voice switch is on, you're online, and you have no Personal Voice. Model: `gemini-3.8-flash-tts`, sent only the one sentence |
+| Sync | — | …you sign in (Firestore; profile and quick phrases only) |
+
+### Web
+
+| Feature | On-device (Chrome's Gemini Nano) | Cloud (Google Gemini) — only when… |
+|---|---|---|
+| Suggestions, instant replies | Gemini Nano in Chrome (desktop, version 139+), through Firebase AI Logic | …the cloud switch is on **and** Nano isn't available in this browser (other browsers, phones, Nano not downloaded). With the switch off and no Nano, you can still speak what you type |
+| Look (photo) | Gemini Nano reads the photo (needs Chrome's multimodal input) | …the cloud switch is on **and** Nano can't take images here. With neither, the camera button is hidden |
+| Hearing the other person (Listen) | The browser's speech recognition with on-device processing | never — browsers that can't do it on-device get no Listen button |
+| Speaking | The browser's built-in voice | …you picked **Warm / Urgent / Playful**, the cloud voice switch is on and you're online. Sent only the one sentence |
+| Sync | — | …you sign in |
+
+When a request does go to the cloud, it carries what that feature needs: what you typed, the recent
+conversation, your profile and quick phrases, and the photo text (or photo) — nothing else.
+
+### Why on-device first
 
 | Need | Why it must run on the device |
 |---|---|
@@ -182,18 +228,6 @@ iPhone: large tiles with VoiceOver labels on every control.
 | **Privacy** | These are conversations with doctors, partners and carers |
 | **Cost** | AAC is used all day; per-keystroke cloud calls would make a free app impossible |
 | **Offline** | Hospitals and homes without signal |
-
-The cloud adds what the device can't — and **only with consent**:
-
-| Request | Where it runs |
-|---|---|
-| Sentence suggestions and replies | On-device. Cloud (`gemini-3.5-flash-lite`) only if the user switches it on; it then receives what's typed, the recent conversation, profile, quick phrases and photo text |
-| Look | iPhone: Vision on-device; the photo goes to Gemini only if it has almost no text **and** cloud is on. Web: Gemini Nano in the browser; cloud only if allowed |
-| Calendar, location (iPhone) | Read on the iPhone when switched on; location is turned into a place name by Apple. With cloud on, a fallback request may include them |
-| Hearing the other person | On-device speech recognition only (iOS `requiresOnDeviceRecognition`, web `processLocally`); never a server |
-| Speaking | On-device voice (or Apple **Personal Voice**). Optional *Expressive cloud voice* (`gemini-3.8-flash-tts`) receives only the one sentence chosen |
-| Sync (optional) | Profile and quick phrases only, after signing in |
-| Tone | Applied on the device as pitch/speed — see "What we learned" |
 
 ## Where Firebase AI Logic is used
 
