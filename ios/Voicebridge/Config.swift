@@ -20,12 +20,7 @@ final class ConfigStore: ObservableObject {
 
     init() { config = Self.decode(Self.defaultsJSON) }
 
-    static let v2DevBundledOnly = true
-
     func refresh() async {
-        // v2 in development: the deployed Remote Config still holds v1's prompt.
-        // Bundled defaults until v2 ships with its template (plan Task 9 removes this).
-        if Self.v2DevBundledOnly { return }
         let rc = RemoteConfig.remoteConfig()
         rc.setDefaults(Self.defaultsJSON.mapValues { $0 as! NSObject })
         _ = try? await rc.fetchAndActivate()
