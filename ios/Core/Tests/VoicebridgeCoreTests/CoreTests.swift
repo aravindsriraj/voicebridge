@@ -1,0 +1,87 @@
+import Foundation
+import Testing
+@testable import VoicebridgeCore
+
+// Same cases as web/src/core.test.ts, read from the shared vectors file.
+private let repoRoot = URL(fileURLWithPath: #filePath)
+    .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+    .deletingLastPathComponent().deletingLastPathComponent()
+
+private func load<T: Decodable>(_ type: T.Type, _ file: String) throws -> T {
+    let data = try Data(contentsOf: repoRoot.appendingPathComponent("shared/\(file)"))
+    return try JSONDecoder().decode(T.self, from: data)
+}
+
+private struct Vectors: Decodable {
+    struct Fill: Decodable { let template: String; let vars: [String: String]; let expected: String }
+    struct Trim: Decodable { let turns: [Turn]; let maxTurns: Int; let maxChars: Int; let expected: [Turn] }
+    struct Cands: Decodable { let raw: String; let typed: String; let n: Int; let expected: [Option] }
+    struct Hit: Decodable { let texts: [String]; let expected: String; let k: Int; let result: Bool }
+    struct Keys: Decodable { let keysTyped: Int; let spoken: String; let saved: Int; let total: Int }
+    struct VPath: Decodable { let tone: Tone; let hasPersonalVoice, cloudVoiceOn, online: Bool; let expected: String }
+    struct Prosody: Decodable { let tone: Tone; let rate, pitch: Double }
+    struct TTS: Decodable { let text: String; let tone: Tone; let expected: String }
+    struct Top: Decodable { let saved: [String]; let counts: [String: Int]; let limit: Int; let expected: [String] }
+    struct Summ: Decodable { let results: [EvalResult]; let expected: EvalSummary }
+    struct Build: Decodable {
+        struct Input: Decodable { let typed, partner: String; let turns: [Turn]; let profile: Profile; let phrases: [String] }
+        let input: Input; let contains, notContains: [String]; let maxLength: Int?
+    }
+    let fillTemplate: [Fill]; let trimTurns: [Trim]; let candidateOptions: [Cands]; let hitAtK: [Hit]
+    let keystrokeSavings: [Keys]; let voicePath: [VPath]; let toneProsody: [Prosody]; let ttsPrompt: [TTS]
+    let topPhrases: [Top]; let summarizeEval: [Summ]; let buildPrompt: [Build]
+}
+
+private let v = try! load(Vectors.self, "vectors.json")
+private let cfg: AppConfig = {
+    let d = JSONDecoder(); d.keyDecodingStrategy = .convertFromSnakeCase
+    return try! d.decode(AppConfig.self, from: Data(contentsOf: repoRoot.appendingPathComponent("shared/defaults.json")))
+}()
+
+@Test func fillTemplateCases() { for c in v.fillTemplate { #expect(fillTemplate(c.template, c.vars) == c.expected) } }
+
+@Test func trimTurnsCases() {
+    for c in v.trimTurns { #expect(trimTurns(c.turns, maxTurns: c.maxTurns, maxChars: c.maxChars) == c.expected) }
+}
+
+@Test func candidateOptionsCases() {
+    for c in v.candidateOptions { #expect(candidateOptions(raw: c.raw, typed: c.typed, n: c.n) == c.expected) }
+}
+
+@Test func hitAtKCases() { for c in v.hitAtK { #expect(hitAtK(c.texts, expected: c.expected, k: c.k) == c.result) } }
+
+@Test func keystrokeSavingsCases() {
+    for c in v.keystrokeSavings {
+        let r = keystrokeSavings(keysTyped: c.keysTyped, spoken: c.spoken)
+        #expect(r.saved == c.saved && r.total == c.total, "\(c.spoken)")
+    }
+}
+
+@Test func voicePathCases() {
+    for c in v.voicePath {
+        let r = voicePath(tone: c.tone, hasPersonalVoice: c.hasPersonalVoice, cloudVoiceOn: c.cloudVoiceOn, online: c.online)
+        #expect(r.rawValue == c.expected)
+    }
+}
+
+@Test func toneProsodyCases() {
+    for c in v.toneProsody { let r = toneProsody(c.tone); #expect(r.rate == c.rate && r.pitch == c.pitch) }
+}
+
+@Test func ttsPromptCases() { for c in v.ttsPrompt { #expect(ttsPrompt(c.text, c.tone) == c.expected) } }
+
+@Test func topPhrasesCases() {
+    for c in v.topPhrases { #expect(topPhrases(saved: c.saved, counts: c.counts, limit: c.limit) == c.expected) }
+}
+
+@Test func summarizeEvalCases() { for c in v.summarizeEval { #expect(summarizeEval(c.results) == c.expected) } }
+
+@Test func buildPromptCases() {
+    for c in v.buildPrompt {
+        let i = c.input
+        let p = buildPrompt(PromptInput(typed: i.typed, partner: i.partner, turns: i.turns, profile: i.profile, phrases: i.phrases), cfg)
+        for s in c.contains { #expect(p.contains(s), "missing: \(s)") }
+        for s in c.notContains { #expect(!p.contains(s), "unexpected: \(s)") }
+        if let max = c.maxLength { #expect(p.unicodeScalars.count < max) }
+    }
+}

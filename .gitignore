@@ -8,3 +8,5 @@ ios/Local.xcconfig
 ios/*.xcodeproj
 .firebase/
 .vitest/
+.build/
+.swiftpm/
