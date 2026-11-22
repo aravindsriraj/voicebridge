@@ -29,7 +29,8 @@ private struct Vectors: Decodable {
     }
     let fillTemplate: [Fill]; let trimTurns: [Trim]; let candidateOptions: [Cands]; let hitAtK: [Hit]
     let keystrokeSavings: [Keys]; let voicePath: [VPath]; let toneProsody: [Prosody]; let ttsPrompt: [TTS]
-    let topPhrases: [Top]; let summarizeEval: [Summ]; let buildPrompt: [Build]
+    struct Instr: Decodable { let contains, notContains: [String] }
+    let topPhrases: [Top]; let summarizeEval: [Summ]; let buildPrompt: [Build]; let buildInstructions: [Instr]
 }
 
 private let v = try! load(Vectors.self, "vectors.json")
@@ -83,5 +84,13 @@ private let cfg: AppConfig = {
         for s in c.contains { #expect(p.contains(s), "missing: \(s)") }
         for s in c.notContains { #expect(!p.contains(s), "unexpected: \(s)") }
         if let max = c.maxLength { #expect(p.unicodeScalars.count < max) }
+    }
+}
+
+@Test func buildInstructionsCases() {
+    for c in v.buildInstructions {
+        let p = buildInstructions(cfg)
+        for s in c.contains { #expect(p.contains(s), "missing: \(s)") }
+        for s in c.notContains { #expect(!p.contains(s), "unexpected: \(s)") }
     }
 }

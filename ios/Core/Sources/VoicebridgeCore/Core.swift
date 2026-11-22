@@ -22,6 +22,7 @@ public enum Tone: String, Codable, CaseIterable, Sendable { case neutral, warm, 
 
 /// Decode from shared/defaults.json with `.convertFromSnakeCase`.
 public struct AppConfig: Codable, Equatable, Sendable {
+    public var instructions: String
     public var promptTemplate: String
     public var candidateCount, contextTurns, maxContextChars: Int
     public var cloudModel, ttsModel, ttsVoice: String
@@ -94,6 +95,11 @@ public func buildPrompt(_ input: PromptInput, _ cfg: AppConfig) -> String {
         "typed": trim(input.typed),
         "n": String(cfg.candidateCount),
     ])
+}
+
+/// Fixed rules + examples, sent as the session's system instructions.
+public func buildInstructions(_ cfg: AppConfig) -> String {
+    fillTemplate(cfg.instructions, ["n": String(cfg.candidateCount)])
 }
 
 /// Lowercase, keep only letters/numbers/whitespace, collapse whitespace (JS: [^\p{L}\p{N}\s]).

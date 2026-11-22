@@ -1,55 +1,520 @@
 {
-  "profile": { "name": "Ravi", "people": "Meena (wife), Anu (daughter)", "places": "Home in Chennai", "style": "short, polite, dry humour" },
+  "profile": {
+    "name": "Ravi",
+    "people": "Meena (wife), Anu (daughter)",
+    "places": "Home in Chennai",
+    "style": "short, polite, dry humour"
+  },
   "items": [
-    { "partner": "", "typed": "pls opn wndw", "expected": "Please open the window.", "style": "short", "area": "care" },
-    { "partner": "Do you need anything?", "typed": "wtr pls", "expected": "Water, please.", "style": "short", "area": "care" },
-    { "partner": "Are you comfortable?", "typed": "mv pilw", "expected": "Please move my pillow.", "style": "short", "area": "care" },
-    { "partner": "", "typed": "too cld", "expected": "It's too cold.", "style": "short", "area": "care" },
-    { "partner": "Shall I turn the light off?", "typed": "ys pls", "expected": "Yes, please.", "style": "short", "area": "care" },
-    { "partner": "", "typed": "nd bthrm", "expected": "I need the bathroom.", "style": "short", "area": "care" },
-    { "partner": "Is the TV too loud?", "typed": "lttl lwr", "expected": "A little lower, please.", "style": "short", "area": "care" },
-    { "partner": "", "typed": "itchy bck", "expected": "My back is itchy.", "style": "short", "area": "care" },
-    { "partner": "Do you want to sit up?", "typed": "nt yt", "expected": "Not yet.", "style": "short", "area": "care" },
-    { "partner": "", "typed": "chrg my phn", "expected": "Please charge my phone.", "style": "short", "area": "care" },
-    { "partner": "How was the appointment?", "typed": "ok bt tird", "expected": "It was okay, but I'm tired.", "style": "short", "area": "medical" },
-    { "partner": "How is your pain today?", "typed": "wrs thn ystrdy", "expected": "Worse than yesterday.", "style": "short", "area": "medical" },
-    { "partner": "Did you take your medicine?", "typed": "nt yt", "expected": "Not yet.", "style": "short", "area": "medical" },
-    { "partner": "Any side effects?", "typed": "bt dizzy", "expected": "I'm a bit dizzy.", "style": "short", "area": "medical" },
-    { "partner": "Where does it hurt?", "typed": "lft shldr", "expected": "My left shoulder.", "style": "short", "area": "medical" },
-    { "partner": "", "typed": "cn u xplain agn", "expected": "Can you explain that again?", "style": "short", "area": "medical" },
-    { "partner": "We'd like to change your dose.", "typed": "wht r sd efcts", "expected": "What are the side effects?", "style": "short", "area": "medical" },
-    { "partner": "How did you sleep?", "typed": "bdly", "expected": "Badly.", "style": "short", "area": "medical" },
-    { "partner": "", "typed": "whn nxt apt", "expected": "When is the next appointment?", "style": "short", "area": "medical" },
-    { "partner": "Are you breathing okay?", "typed": "lttl shrt", "expected": "A little short of breath.", "style": "short", "area": "medical" },
-    { "partner": "Dad, I got the job!", "typed": "so prd of u", "expected": "I'm so proud of you!", "style": "short", "area": "family" },
-    { "partner": "What do you want for dinner?", "typed": "dosa", "expected": "Dosa, please.", "style": "short", "area": "family" },
-    { "partner": "", "typed": "cl mna", "expected": "Call Meena.", "style": "short", "area": "family" },
-    { "partner": "Anu is coming this weekend.", "typed": "gr8 cnt wt", "expected": "Great, I can't wait.", "style": "short", "area": "family" },
-    { "partner": "", "typed": "lv u", "expected": "I love you.", "style": "short", "area": "family" },
-    { "partner": "Should we visit your brother?", "typed": "mybe nxt wk", "expected": "Maybe next week.", "style": "short", "area": "family" },
-    { "partner": "I'm sorry I was late.", "typed": "ts ok", "expected": "It's okay.", "style": "short", "area": "family" },
-    { "partner": "", "typed": "hw ws schl", "expected": "How was school?", "style": "short", "area": "family" },
-    { "partner": "Do you want me to stay?", "typed": "ys pls stay", "expected": "Yes, please stay.", "style": "short", "area": "family" },
-    { "partner": "", "typed": "thnks fr tdy", "expected": "Thanks for today.", "style": "short", "area": "family" },
-    { "partner": "Did you watch the match?", "typed": "ys wht a gm", "expected": "Yes, what a game!", "style": "short", "area": "smalltalk" },
-    { "partner": "Lovely weather today.", "typed": "2 hot 4 me", "expected": "Too hot for me.", "style": "short", "area": "smalltalk" },
-    { "partner": "", "typed": "wht nws", "expected": "What's the news?", "style": "short", "area": "smalltalk" },
-    { "partner": "How are you?", "typed": "nt bd u", "expected": "Not bad, and you?", "style": "short", "area": "smalltalk" },
-    { "partner": "See you tomorrow!", "typed": "cya", "expected": "See you.", "style": "short", "area": "smalltalk" },
-    { "partner": "", "typed": "hlp now", "expected": "Help me now!", "style": "short", "area": "urgent" },
-    { "partner": "", "typed": "cnt brth", "expected": "I can't breathe.", "style": "short", "area": "urgent" },
-    { "partner": "", "typed": "cl dr", "expected": "Call the doctor.", "style": "short", "area": "urgent" },
-    { "partner": "What's wrong?", "typed": "chst pain", "expected": "I have chest pain.", "style": "short", "area": "urgent" },
-    { "partner": "", "typed": "stp", "expected": "Stop.", "style": "short", "area": "urgent" },
-    { "partner": "Want anything?", "typed": "iwsw", "expected": "I want some water.", "style": "initials", "area": "care" },
-    { "partner": "How was the appointment?", "typed": "iwobit", "expected": "It was okay, but I'm tired.", "style": "initials", "area": "medical" },
-    { "partner": "", "typed": "cyotw", "expected": "Can you open the window?", "style": "initials", "area": "care" },
-    { "partner": "Dad, I passed!", "typed": "ispoy", "expected": "I'm so proud of you.", "style": "initials", "area": "family" },
-    { "partner": "", "typed": "intgttb", "expected": "I need to go to the bathroom.", "style": "initials", "area": "care" },
-    { "partner": "Are you in pain?", "typed": "abmmb", "expected": "A bit, mostly my back.", "style": "initials", "area": "medical" },
-    { "partner": "", "typed": "cm", "expected": "Call Meena.", "style": "initials", "area": "family" },
-    { "partner": "How are you?", "typed": "nbay", "expected": "Not bad, and you?", "style": "initials", "area": "smalltalk" },
-    { "partner": "", "typed": "ily", "expected": "I love you.", "style": "initials", "area": "family" },
-    { "partner": "", "typed": "ctd", "expected": "Call the doctor.", "style": "initials", "area": "urgent" }
+    {
+      "partner": "",
+      "typed": "pls opn wndw",
+      "expected": "Please open the window.",
+      "style": "short",
+      "area": "care"
+    },
+    {
+      "partner": "Do you need anything?",
+      "typed": "wtr pls",
+      "expected": "Water, please.",
+      "style": "short",
+      "area": "care"
+    },
+    {
+      "partner": "Are you comfortable?",
+      "typed": "mv pilw",
+      "expected": "Please move my pillow.",
+      "style": "short",
+      "area": "care"
+    },
+    {
+      "partner": "",
+      "typed": "too cld",
+      "expected": "It's too cold.",
+      "style": "short",
+      "area": "care"
+    },
+    {
+      "partner": "Shall I turn the light off?",
+      "typed": "ys pls",
+      "expected": "Yes, please.",
+      "style": "short",
+      "area": "care"
+    },
+    {
+      "partner": "",
+      "typed": "nd bthrm",
+      "expected": "I need the bathroom.",
+      "style": "short",
+      "area": "care"
+    },
+    {
+      "partner": "Is the TV too loud?",
+      "typed": "lttl lwr",
+      "expected": "A little lower, please.",
+      "style": "short",
+      "area": "care"
+    },
+    {
+      "partner": "",
+      "typed": "itchy bck",
+      "expected": "My back is itchy.",
+      "style": "short",
+      "area": "care"
+    },
+    {
+      "partner": "Do you want to sit up?",
+      "typed": "nt yt",
+      "expected": "Not yet.",
+      "style": "short",
+      "area": "care"
+    },
+    {
+      "partner": "",
+      "typed": "chrg my phn",
+      "expected": "Please charge my phone.",
+      "style": "short",
+      "area": "care"
+    },
+    {
+      "partner": "How was the appointment?",
+      "typed": "ok bt tird",
+      "expected": "It was okay, but I'm tired.",
+      "style": "short",
+      "area": "medical"
+    },
+    {
+      "partner": "How is your pain today?",
+      "typed": "wrs thn ystrdy",
+      "expected": "Worse than yesterday.",
+      "style": "short",
+      "area": "medical"
+    },
+    {
+      "partner": "Did you take your medicine?",
+      "typed": "nt yt",
+      "expected": "Not yet.",
+      "style": "short",
+      "area": "medical"
+    },
+    {
+      "partner": "Any side effects?",
+      "typed": "bt dizzy",
+      "expected": "I'm a bit dizzy.",
+      "style": "short",
+      "area": "medical"
+    },
+    {
+      "partner": "Where does it hurt?",
+      "typed": "lft shldr",
+      "expected": "My left shoulder.",
+      "style": "short",
+      "area": "medical"
+    },
+    {
+      "partner": "",
+      "typed": "cn u xplain agn",
+      "expected": "Can you explain that again?",
+      "style": "short",
+      "area": "medical"
+    },
+    {
+      "partner": "We'd like to change your dose.",
+      "typed": "wht r sd efcts",
+      "expected": "What are the side effects?",
+      "style": "short",
+      "area": "medical"
+    },
+    {
+      "partner": "How did you sleep?",
+      "typed": "bdly",
+      "expected": "Badly.",
+      "style": "short",
+      "area": "medical"
+    },
+    {
+      "partner": "",
+      "typed": "whn nxt apt",
+      "expected": "When is the next appointment?",
+      "style": "short",
+      "area": "medical"
+    },
+    {
+      "partner": "Are you breathing okay?",
+      "typed": "lttl shrt",
+      "expected": "A little short of breath.",
+      "style": "short",
+      "area": "medical"
+    },
+    {
+      "partner": "Dad, I got the job!",
+      "typed": "so prd of u",
+      "expected": "I'm so proud of you!",
+      "style": "short",
+      "area": "family"
+    },
+    {
+      "partner": "What do you want for dinner?",
+      "typed": "dosa",
+      "expected": "Dosa, please.",
+      "style": "short",
+      "area": "family"
+    },
+    {
+      "partner": "",
+      "typed": "cl mna",
+      "expected": "Call Meena.",
+      "style": "short",
+      "area": "family"
+    },
+    {
+      "partner": "Anu is coming this weekend.",
+      "typed": "gr8 cnt wt",
+      "expected": "Great, I can't wait.",
+      "style": "short",
+      "area": "family"
+    },
+    {
+      "partner": "",
+      "typed": "lv u",
+      "expected": "I love you.",
+      "style": "short",
+      "area": "family"
+    },
+    {
+      "partner": "Should we visit your brother?",
+      "typed": "mybe nxt wk",
+      "expected": "Maybe next week.",
+      "style": "short",
+      "area": "family"
+    },
+    {
+      "partner": "I'm sorry I was late.",
+      "typed": "ts ok",
+      "expected": "It's okay.",
+      "style": "short",
+      "area": "family"
+    },
+    {
+      "partner": "",
+      "typed": "hw ws schl",
+      "expected": "How was school?",
+      "style": "short",
+      "area": "family"
+    },
+    {
+      "partner": "Do you want me to stay?",
+      "typed": "ys pls stay",
+      "expected": "Yes, please stay.",
+      "style": "short",
+      "area": "family"
+    },
+    {
+      "partner": "",
+      "typed": "thnks fr tdy",
+      "expected": "Thanks for today.",
+      "style": "short",
+      "area": "family"
+    },
+    {
+      "partner": "Did you watch the match?",
+      "typed": "ys wht a gm",
+      "expected": "Yes, what a game!",
+      "style": "short",
+      "area": "smalltalk"
+    },
+    {
+      "partner": "Lovely weather today.",
+      "typed": "2 hot 4 me",
+      "expected": "Too hot for me.",
+      "style": "short",
+      "area": "smalltalk"
+    },
+    {
+      "partner": "",
+      "typed": "wht nws",
+      "expected": "What's the news?",
+      "style": "short",
+      "area": "smalltalk"
+    },
+    {
+      "partner": "How are you?",
+      "typed": "nt bd u",
+      "expected": "Not bad, and you?",
+      "style": "short",
+      "area": "smalltalk"
+    },
+    {
+      "partner": "See you tomorrow!",
+      "typed": "cya",
+      "expected": "See you.",
+      "style": "short",
+      "area": "smalltalk"
+    },
+    {
+      "partner": "",
+      "typed": "hlp now",
+      "expected": "Help me now!",
+      "style": "short",
+      "area": "urgent"
+    },
+    {
+      "partner": "",
+      "typed": "cnt brth",
+      "expected": "I can't breathe.",
+      "style": "short",
+      "area": "urgent"
+    },
+    {
+      "partner": "",
+      "typed": "cl dr",
+      "expected": "Call the doctor.",
+      "style": "short",
+      "area": "urgent"
+    },
+    {
+      "partner": "What's wrong?",
+      "typed": "chst pain",
+      "expected": "I have chest pain.",
+      "style": "short",
+      "area": "urgent"
+    },
+    {
+      "partner": "",
+      "typed": "stp",
+      "expected": "Stop.",
+      "style": "short",
+      "area": "urgent"
+    },
+    {
+      "partner": "Want anything?",
+      "typed": "iwsw",
+      "expected": "I want some water.",
+      "style": "initials",
+      "area": "care"
+    },
+    {
+      "partner": "How was the appointment?",
+      "typed": "iwobit",
+      "expected": "It was okay, but I'm tired.",
+      "style": "initials",
+      "area": "medical"
+    },
+    {
+      "partner": "",
+      "typed": "cyotw",
+      "expected": "Can you open the window?",
+      "style": "initials",
+      "area": "care"
+    },
+    {
+      "partner": "Dad, I passed!",
+      "typed": "ispoy",
+      "expected": "I'm so proud of you.",
+      "style": "initials",
+      "area": "family"
+    },
+    {
+      "partner": "",
+      "typed": "intgttb",
+      "expected": "I need to go to the bathroom.",
+      "style": "initials",
+      "area": "care"
+    },
+    {
+      "partner": "Are you in pain?",
+      "typed": "abmmb",
+      "expected": "A bit, mostly my back.",
+      "style": "initials",
+      "area": "medical"
+    },
+    {
+      "partner": "",
+      "typed": "cm",
+      "expected": "Call Meena.",
+      "style": "initials",
+      "area": "family"
+    },
+    {
+      "partner": "How are you?",
+      "typed": "nbay",
+      "expected": "Not bad, and you?",
+      "style": "initials",
+      "area": "smalltalk"
+    },
+    {
+      "partner": "",
+      "typed": "ily",
+      "expected": "I love you.",
+      "style": "initials",
+      "area": "family"
+    },
+    {
+      "partner": "",
+      "typed": "ctd",
+      "expected": "Call the doctor.",
+      "style": "initials",
+      "area": "urgent"
+    },
+    {
+      "partner": "Are you warm enough?",
+      "typed": "nd blnkt",
+      "expected": "I need a blanket.",
+      "style": "short",
+      "area": "care",
+      "set": "holdout"
+    },
+    {
+      "partner": "",
+      "typed": "trn tv off",
+      "expected": "Turn the TV off.",
+      "style": "short",
+      "area": "care",
+      "set": "holdout"
+    },
+    {
+      "partner": "What would you like to drink?",
+      "typed": "cffee pls",
+      "expected": "Coffee, please.",
+      "style": "short",
+      "area": "care",
+      "set": "holdout"
+    },
+    {
+      "partner": "",
+      "typed": "my ft hrt",
+      "expected": "My feet hurt.",
+      "style": "short",
+      "area": "medical",
+      "set": "holdout"
+    },
+    {
+      "partner": "Did the nurse come?",
+      "typed": "nt tdy",
+      "expected": "Not today.",
+      "style": "short",
+      "area": "medical",
+      "set": "holdout"
+    },
+    {
+      "partner": "",
+      "typed": "whn is anu cmng",
+      "expected": "When is Anu coming?",
+      "style": "short",
+      "area": "family",
+      "set": "holdout"
+    },
+    {
+      "partner": "How do you feel?",
+      "typed": "fling btr",
+      "expected": "Feeling better.",
+      "style": "short",
+      "area": "medical",
+      "set": "holdout"
+    },
+    {
+      "partner": "",
+      "typed": "pls rd 2 me",
+      "expected": "Please read to me.",
+      "style": "short",
+      "area": "care",
+      "set": "holdout"
+    },
+    {
+      "partner": "Should I open the curtains?",
+      "typed": "ys lt lght in",
+      "expected": "Yes, let the light in.",
+      "style": "short",
+      "area": "care",
+      "set": "holdout"
+    },
+    {
+      "partner": "",
+      "typed": "wnt 2 eat",
+      "expected": "I want to eat.",
+      "style": "short",
+      "area": "care",
+      "set": "holdout"
+    },
+    {
+      "partner": "Do you need the doctor?",
+      "typed": "ys pls hrry",
+      "expected": "Yes, please hurry.",
+      "style": "short",
+      "area": "urgent",
+      "set": "holdout"
+    },
+    {
+      "partner": "",
+      "typed": "cant slp",
+      "expected": "I can't sleep.",
+      "style": "short",
+      "area": "medical",
+      "set": "holdout"
+    },
+    {
+      "partner": "Who should I call?",
+      "typed": "my sn",
+      "expected": "My son.",
+      "style": "short",
+      "area": "family",
+      "set": "holdout"
+    },
+    {
+      "partner": "",
+      "typed": "msg mna",
+      "expected": "Message Meena.",
+      "style": "short",
+      "area": "family",
+      "set": "holdout"
+    },
+    {
+      "partner": "Happy birthday!",
+      "typed": "thnk u so mch",
+      "expected": "Thank you so much.",
+      "style": "short",
+      "area": "smalltalk",
+      "set": "holdout"
+    },
+    {
+      "partner": "",
+      "typed": "ihah",
+      "expected": "I have a headache.",
+      "style": "initials",
+      "area": "medical",
+      "set": "holdout"
+    },
+    {
+      "partner": "How was lunch?",
+      "typed": "iwg",
+      "expected": "It was good.",
+      "style": "initials",
+      "area": "smalltalk",
+      "set": "holdout"
+    },
+    {
+      "partner": "",
+      "typed": "tmtb",
+      "expected": "Take me to bed.",
+      "style": "initials",
+      "area": "care",
+      "set": "holdout"
+    },
+    {
+      "partner": "Need anything?",
+      "typed": "nty",
+      "expected": "No, thank you.",
+      "style": "initials",
+      "area": "care",
+      "set": "holdout"
+    },
+    {
+      "partner": "",
+      "typed": "iac",
+      "expected": "I am cold.",
+      "style": "initials",
+      "area": "care",
+      "set": "holdout"
+    }
   ]
 }

@@ -2,7 +2,7 @@ import SwiftUI
 import UIKit
 import VoicebridgeCore
 
-private struct EvalItem: Codable { let partner, typed, expected, style, area: String }
+private struct EvalItem: Codable { let partner, typed, expected, style, area: String; let set: String? }
 private struct EvalSet: Codable { let profile: Profile; let items: [EvalItem] }
 private struct EvalRow: Codable, Identifiable {
     let id: Int
@@ -75,15 +75,16 @@ struct EvalView: View {
     }
 
     private func summary(_ style: String) -> EvalSummary {
-        summarizeEval(rows.filter { $0.item.style == style }.map {
+        // Held-out items are never used to tune the prompt; scored separately.
+        summarizeEval(rows.filter { style == "holdout" ? $0.item.set == "holdout" : $0.item.set == nil && $0.item.style == style }.map {
             EvalResult(hit: $0.hit, ms: $0.ms, source: $0.source, typedKeys: $0.item.typed.unicodeScalars.count, expected: $0.item.expected)
         })
     }
 
-    private struct Summary: Codable { let cloudAllowed: Bool; let short, initials: EvalSummary }
+    private struct Summary: Codable { let cloudAllowed: Bool; let short, initials, holdout: EvalSummary }
     private struct Full: Codable { let summary: Summary; let rows: [EvalRow] }
 
-    private var summaryValue: Summary { Summary(cloudAllowed: cloud, short: summary("short"), initials: summary("initials")) }
+    private var summaryValue: Summary { Summary(cloudAllowed: cloud, short: summary("short"), initials: summary("initials"), holdout: summary("holdout")) }
     private func json<T: Encodable>(_ v: T) -> String {
         let e = JSONEncoder()
         e.outputFormatting = [.prettyPrinted, .sortedKeys]

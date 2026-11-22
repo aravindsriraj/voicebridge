@@ -59,14 +59,16 @@ export function mountEval(root: HTMLElement, cfg: Config): void {
          <td title="${esc(row.error ?? "")}">${esc(options.join(" | ") || (row.error ?? "").slice(0, 120))}</td><td>${row.hit ? "✓" : ""}</td><td>${row.ms}</td><td>${row.source}</td></tr>`,
       );
     }
+    // Held-out items are never used to tune the prompt; scored separately.
+    const isHoldout = (r: Row) => (r.item as { set?: string }).set === "holdout";
     const summary = (style: string) =>
       summarizeEval(
         rows
-          .filter((r) => r.item.style === style)
+          .filter((r) => (style === "holdout" ? isHoldout(r) : !isHoldout(r) && r.item.style === style))
           .map((r) => ({ hit: r.hit, ms: r.ms, source: r.source, typedKeys: [...r.item.typed].length, expected: r.item.expected })),
       );
     status.textContent = `Done: ${model}`;
-    const s = { cloudAllowed: cloud, model, short: summary("short"), initials: summary("initials") };
+    const s = { cloudAllowed: cloud, model, short: summary("short"), initials: summary("initials"), holdout: summary("holdout") };
     $("ev-summary").innerHTML = `<pre>${esc(JSON.stringify(s, null, 2))}</pre>`;
     const copy = $<HTMLButtonElement>("ev-copy");
     copy.disabled = false;

@@ -454,11 +454,11 @@
     "The other person just said: \"How was the appointment?\"",
     "Them: Hi Dad\nMe: Hi love",
     "Name: Ravi",
-    "Write 3 different sentences",
     "Phrases they often use: Thank you"
    ],
    "notContains": [
-    "Places:"
+    "Places:",
+    "Rules:"
    ],
    "maxLength": null
   },
@@ -682,6 +682,17 @@
    ],
    "notContains": [],
    "maxLength": 8000
+  }
+ ],
+ "buildInstructions": [
+  {
+   "contains": [
+    "Write exactly 3 sentences",
+    "Examples:"
+   ],
+   "notContains": [
+    "{{n}}"
+   ]
   }
  ]
 }

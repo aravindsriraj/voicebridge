@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import vectors from "../../shared/vectors.json";
 import defaults from "../../shared/defaults.json";
 import {
+  buildInstructions,
   buildPrompt,
   candidateOptions,
   fillTemplate,
@@ -84,6 +85,16 @@ describe("buildPrompt", () => {
       v.contains.forEach((s) => expect(p).toContain(s));
       v.notContains.forEach((s) => expect(p).not.toContain(s));
       if (v.maxLength !== null) expect(cp(p)).toBeLessThan(v.maxLength);
+    }),
+  );
+});
+
+describe("buildInstructions", () => {
+  vectors.buildInstructions.forEach((v, i) =>
+    it(`case ${i}`, () => {
+      const p = buildInstructions(cfg);
+      v.contains.forEach((s) => expect(p).toContain(s));
+      v.notContains.forEach((s) => expect(p).not.toContain(s));
     }),
   );
 });

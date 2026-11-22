@@ -71,6 +71,31 @@ Run 2 (permissive guardrails) — raw JSON in `results-ios-ondevice-2026-11-22.j
 - Often returns 1–2 options instead of 3. Possible improvement: pass the fixed rules as session
   `instructions` and only the dynamic part as the prompt (Apple's recommended split).
 
+## 2026-11-22 — prompt v3–v6: instructions split, examples, held-out set
+
+Changes: fixed rules + 5 worked examples moved into **session instructions** (iOS `instructions:`,
+web on-device `initialPrompts` system role, cloud `systemInstruction`); the prompt carries only
+profile, phrases, conversation, partner line and typed text. Examples are not from the eval set.
+Added **20 held-out items** (`"set": "holdout"`) that are never used for tuning. Low temperature
+(on-device 0.3, cloud 0.4).
+
+iOS on-device, meaning-reviewed (shortened-word style):
+
+| Prompt | Main (40) | Held-out (15) | Combined | Notes |
+|---|---|---|---|---|
+| v2 (single prompt) | 75% | — | — | often 1–2 options |
+| v3 instructions + examples | 82% | 80% | 82% | alternates added content, assistant-style replies |
+| v4 + "small words only", same meaning | 77% | 67% | — | too literal ("I please open the window.") — reverted |
+| v5 v3 + "writing their words, not replying" | 85% | 67% | 80% | nurse example pulled `cl mna` → nurse |
+| **v6** v5 + neutral example + temperature 0.3 | **87.5%** | **73%** | **84%** | chosen; raw JSON `results-ios-ondevice-v6-2026-11-22.json` |
+
+Initials on Apple's on-device model stay at ~1–2/10 — a model limit; not promised for v1.
+
+Cloud (`gemini-3.5-flash-lite`, web) with **v6**: main short **40/40**, initials **7/10**,
+held-out **19/20** (15/15 short, 4/5 initials); ~1.3 s typical. (v2: 39/40, 6/10.)
+
 ## Pending
+
+- Web on-device (Chrome, Gemini Nano) re-run with v6.
 
 - iOS on-device (Task 4).

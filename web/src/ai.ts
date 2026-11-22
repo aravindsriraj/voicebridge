@@ -1,5 +1,5 @@
 import { getGenerativeModel, InferenceMode, InferenceSource } from "firebase/ai";
-import type { Config } from "./core";
+import { buildInstructions, type Config } from "./core";
 import { ai } from "./firebase";
 
 export type Source = "on-device" | "cloud";
@@ -8,11 +8,20 @@ export type Generate = (prompt: string) => Promise<{ text: string; source: Sourc
 const english = [{ type: "text" as const, languages: ["en"] }];
 
 function model(cloudAllowed: boolean, cfg: Config) {
+  // Fixed rules + examples go in as system instructions; each request carries only the dynamic part.
+  const instructions = buildInstructions(cfg);
   return getGenerativeModel(ai, {
     // Cloud only when the user switched it on; otherwise on-device or nothing.
     mode: cloudAllowed ? InferenceMode.PREFER_ON_DEVICE : InferenceMode.ONLY_ON_DEVICE,
-    inCloudParams: { model: cfg.cloud_model },
-    onDeviceParams: { createOptions: { expectedInputs: english, expectedOutputs: english } },
+    // Low temperature: steadier, more literal expansions (matches iOS).
+    inCloudParams: { model: cfg.cloud_model, systemInstruction: instructions, generationConfig: { temperature: 0.4 } },
+    onDeviceParams: {
+      createOptions: {
+        expectedInputs: english,
+        expectedOutputs: english,
+        initialPrompts: [{ role: "system", content: [{ type: "text", value: instructions }] }],
+      },
+    },
   });
 }
 

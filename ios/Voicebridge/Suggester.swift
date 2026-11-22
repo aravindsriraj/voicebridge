@@ -33,10 +33,19 @@ final class Suggester: Sendable {
             // reject ordinary care/medical phrases ("May contain unsafe content").
             let system = FirebaseAI.SystemLanguageModel(guardrails: .permissiveContentTransformations)
             // New session per call: single-turn, context is packed into the prompt by buildPrompt.
+            // Fixed rules + examples as session instructions (Apple's recommended split); the prompt
+            // carries only the dynamic part.
+            let instructions = buildInstructions(config)
             let session = cloudAllowed
-                ? ai.generativeModelSession(model: HybridModel(primary: system, secondary: ai.geminiModel(name: config.cloudModel)))
-                : ai.generativeModelSession(model: system)
-            let response = try await session.respond(to: buildPrompt(input, config))
+                ? ai.generativeModelSession(
+                    model: HybridModel(primary: system, secondary: ai.geminiModel(name: config.cloudModel)),
+                    instructions: instructions)
+                : ai.generativeModelSession(model: system, instructions: instructions)
+            // Low temperature: steadier, more literal expansions (the first line should be the plainest).
+            let options: some GenerationOptionsRepresentable = .hybrid(
+                gemini: GenerationConfig(temperature: 0.4),
+                foundationModels: FirebaseAI.GenerationOptions(temperature: 0.3))
+            let response = try await session.respond(to: buildPrompt(input, config), options: options)
             let source: Source = response.rawResponse.modelVersion == Self.onDeviceModelVersion ? .onDevice : .cloud
             return SuggestResult(
                 options: candidateOptions(raw: response.content, typed: input.typed, n: config.candidateCount),

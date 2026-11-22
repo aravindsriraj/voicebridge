@@ -6,6 +6,7 @@ export type Turn = { speaker: Speaker; text: string };
 export type Profile = { name: string; people: string; places: string; style: string };
 export type Tone = "neutral" | "warm" | "urgent" | "joking";
 export type Config = {
+  instructions: string;
   prompt_template: string;
   candidate_count: number;
   context_turns: number;
@@ -57,6 +58,11 @@ export function buildPrompt(input: PromptInput, cfg: Config): string {
     typed: input.typed.trim(),
     n: String(cfg.candidate_count),
   });
+}
+
+/** Fixed rules + examples, sent as the session's system instructions. */
+export function buildInstructions(cfg: Config): string {
+  return fillTemplate(cfg.instructions, { n: String(cfg.candidate_count) });
 }
 
 export function normalize(s: string): string {
