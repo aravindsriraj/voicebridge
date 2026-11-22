@@ -76,10 +76,11 @@ final class AppModel: ObservableObject {
         let calendarOn = want.calendar && UserDefaults.standard.bool(forKey: "toolCalendar") && CalendarReader.authorized
         let input = PromptInput(typed: message?.body ?? typed, partner: partner, turns: turns,
                                 profile: store.data.profile, phrases: quickPhrases, scene: currentScene?.text ?? "",
-                                now: want.time || want.calendar ? Clock.now() : "")
+                                now: want.time || calendarOn ? Clock.now() : "")  // no events to read: no time for "apt"
         let cloud = cloudSuggestions
         let log = ToolLog()
         let tools = toolsFor(typed: typed, log: log)
+        let fullTyped = typed.trimmingCharacters(in: .whitespacesAndNewlines)
         // A time or place may be stated only if its tool actually ran (the model sometimes guesses).
         let checked = { (options: [Option]) -> [Option] in
             let kept = dropUnsupportedFacts(options.filter { !$0.literal }.map(\.text),
@@ -95,6 +96,7 @@ final class AppModel: ObservableObject {
             if calendarOn {  // looked up by the app, not left to the model's choice to call a tool
                 let events = await CalendarReader.upcoming(days: 7)
                 input.now += events.isEmpty ? ". No upcoming events." : ". Upcoming: " + events.joined(separator: "; ")
+                guard !Task.isCancelled else { return }  // spoken or cleared meanwhile: no request, no spinner
             }
             self?.thinking = true
             let r = await Suggester(config: config, cloudAllowed: cloud).suggest(input, reply: !replyTo.isEmpty, tools: tools) { [weak self] partial in
@@ -105,7 +107,10 @@ final class AppModel: ObservableObject {
             // Only the newest request may update the screen.
             guard let self, !Task.isCancelled, id == self.requestID else { return }
             self.thinking = false
-            self.options = checked(r.options)
+            // "tell mna im tird": tiles expand the message, but "Say as typed" stays the full text.
+            self.options = checked(r.options).map { o in
+                o.literal && message != nil ? Option(text: fullTyped, literal: true) : o
+            }
             if let message, let first = self.options.first(where: { !$0.literal }) {
                 self.draft = Draft(carer: message.carer, text: first.text)
             }

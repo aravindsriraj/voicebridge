@@ -43,8 +43,9 @@ struct WhereAmITool: Tool {
     var log: ToolLog?
 
     func call(arguments: Arguments) async throws -> String {
-        log?.ran(name)
-        return await place() ?? "Location not available."
+        guard let here = await place() else { return "Location not available." }
+        log?.ran(name)  // only a real place counts: otherwise the guard drops any "I'm at …"
+        return here
     }
 }
 

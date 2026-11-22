@@ -14,8 +14,12 @@ export type SuggestResult = { options: Option[]; source: Source | "error"; ms: n
 
 /** Sentences from a response: JSON when structured (falling back to lines if it isn't valid JSON), else lines. */
 export function sentencesFrom(raw: string, structured: boolean): { sentences: string[]; urgent: boolean } {
-  const parsed = structured ? parseSuggestions(raw) : null;
-  return parsed ?? { sentences: raw.split("\n"), urgent: false };
+  if (!structured) return { sentences: raw.split("\n"), urgent: false };
+  const parsed = parseSuggestions(raw);
+  if (parsed) return parsed;
+  // Cut-off or malformed JSON: keep its finished sentences; raw JSON must never become a speakable tile.
+  const done = partialSentences(raw);
+  return { sentences: done.length || raw.trimStart().startsWith("{") ? done : raw.split("\n"), urgent: false };
 }
 
 /** Never throws: on any failure the literal typed text is still offered. */

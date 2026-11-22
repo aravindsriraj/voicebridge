@@ -291,7 +291,8 @@ function renderMain(root: HTMLElement, cfg: Config, settings: Settings, device: 
           prompt,
         ),
       );
-      if (!r || !fresh()) return; // superseded, or the text changed/was spoken meanwhile
+      // Superseded, the text changed, or the user already spoke (replies must not come back after answering).
+      if (!r || !fresh() || !s.thinking || (replyTo && s.repliedTo === replyTo)) return;
       if (replyTo && r.source !== "error") s.replies = { to: replyTo, options: r.options };
       Object.assign(s, { thinking: false, options: r.options, source: r.source });
       if (r.urgent && s.tone === "neutral") setTone("urgent"); // the user can still change it
