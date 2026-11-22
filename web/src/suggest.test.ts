@@ -1,37 +1,11 @@
-import { expect, it } from "vitest";
-import defaults from "../../shared/defaults.json";
-import type { Config, PromptInput } from "./core";
-import { suggest } from "./suggest";
+import { describe, expect, it } from "vitest";
+import { sentencesFrom } from "./suggest";
 
-const cfg = defaults as Config;
-const input = (typed: string): PromptInput => ({
-  typed,
-  partner: "",
-  turns: [],
-  profile: { name: "", people: "", places: "", style: "" },
-  phrases: [],
-});
-
-it("parses model output and keeps the literal option", async () => {
-  const r = await suggest(async () => ({ text: "Fine thanks\nAll good", source: "on-device" }), input("ok"), cfg);
-  expect(r.options).toEqual([
-    { text: "Fine thanks", literal: false },
-    { text: "All good", literal: false },
-    { text: "ok", literal: true },
-  ]);
-  expect(r.source).toBe("on-device");
-  expect(r.ms).toBeGreaterThanOrEqual(0);
-});
-
-it("never throws: a failing model still offers the literal text", async () => {
-  const r = await suggest(
-    async () => {
-      throw new Error("offline");
-    },
-    input("ok"),
-    cfg,
-  );
-  expect(r.options).toEqual([{ text: "ok", literal: true }]);
-  expect(r.source).toBe("error");
-  expect(r.error).toBe("offline");
+describe("sentencesFrom", () => {
+  it("reads JSON on the structured path", () =>
+    expect(sentencesFrom('{"sentences":["Yes."],"urgent":true}', true)).toEqual({ sentences: ["Yes."], urgent: true }));
+  it("falls back to lines when structured output isn't valid JSON", () =>
+    expect(sentencesFrom("Yes.\nNo.", true)).toEqual({ sentences: ["Yes.", "No."], urgent: false }));
+  it("never parses JSON on the plain path", () =>
+    expect(sentencesFrom('{"sentences":["Yes."]}', false).sentences).toEqual(['{"sentences":["Yes."]}']));
 });

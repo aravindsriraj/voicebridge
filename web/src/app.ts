@@ -234,9 +234,16 @@ function renderMain(root: HTMLElement, cfg: Config, settings: Settings, device: 
       s.thinking = true;
       renderStage();
       const input = { typed: s.typed, partner: s.partner, turns: s.turns, profile: data.profile, phrases: quick() };
-      const r = await latest.run(suggest(generate, input, cfg));
+      const r = await latest.run(
+        suggest(generate, input, cfg, (partial) => {
+          if (input.typed !== s.typed || !s.thinking) return; // stale stream
+          s.options = partial; // shown dimmed until the full answer arrives
+          renderStage();
+        }),
+      );
       if (!r || input.typed !== s.typed) return; // superseded, or the text changed/was spoken meanwhile
       Object.assign(s, { thinking: false, options: r.options, source: r.source });
+      if (r.urgent && s.tone === "neutral") setTone("urgent"); // the user can still change it
       s.status =
         r.source !== "error"
           ? ""

@@ -3,36 +3,56 @@ import { buildInstructions, type Config } from "./core";
 import { ai } from "./firebase";
 
 export type Source = "on-device" | "cloud";
-export type Generate = (prompt: string) => Promise<{ text: string; source: Source }>;
+/** onPartial gets the raw text streamed so far. */
+export type Generate = (prompt: string, onPartial?: (soFar: string) => void) => Promise<{ text: string; source: Source }>;
+
+/** `{sentences, urgent}` — the same JSON Schema for Gemini Nano (responseConstraint) and the cloud (responseJsonSchema). */
+const SUGGESTIONS_SCHEMA = {
+  type: "object",
+  properties: {
+    sentences: { type: "array", items: { type: "string" }, minItems: 1, maxItems: 3 },
+    urgent: { type: "boolean" },
+  },
+  required: ["sentences", "urgent"],
+};
 
 const english = [{ type: "text" as const, languages: ["en"] }];
 
 function model(cloudAllowed: boolean, cfg: Config) {
   // Fixed rules + examples go in as system instructions; each request carries only the dynamic part.
-  const instructions = buildInstructions(cfg, false); // structured path: Task 2
+  const structured = cfg.structured_output;
+  const instructions = buildInstructions(cfg, structured);
+  const json = structured
+    ? { responseMimeType: "application/json", responseJsonSchema: SUGGESTIONS_SCHEMA }
+    : {};
   return getGenerativeModel(ai, {
     // Cloud only when the user switched it on; otherwise on-device or nothing.
     mode: cloudAllowed ? InferenceMode.PREFER_ON_DEVICE : InferenceMode.ONLY_ON_DEVICE,
     // Low temperature: steadier, more literal expansions (matches iOS).
-    inCloudParams: { model: cfg.cloud_model, systemInstruction: instructions, generationConfig: { temperature: 0.4 } },
+    inCloudParams: { model: cfg.cloud_model, systemInstruction: instructions, generationConfig: { temperature: 0.4, ...json } },
     onDeviceParams: {
       createOptions: {
         expectedInputs: english,
         expectedOutputs: english,
         initialPrompts: [{ role: "system", content: [{ type: "text", value: instructions }] }],
       },
+      ...(structured ? { promptOptions: { responseConstraint: SUGGESTIONS_SCHEMA } } : {}),
     },
   });
 }
 
 export function makeGenerate(cloudAllowed: boolean, cfg: Config): Generate {
   const m = model(cloudAllowed, cfg);
-  return async (prompt) => {
-    const { response } = await m.generateContent(prompt);
-    return {
-      text: response.text(),
-      source: response.inferenceSource === InferenceSource.ON_DEVICE ? "on-device" : "cloud",
-    };
+  return async (prompt, onPartial) => {
+    // Streamed: the first sentence can show before the rest is written.
+    const { stream, response } = await m.generateContentStream(prompt);
+    let soFar = "";
+    for await (const chunk of stream) {
+      soFar += chunk.text();
+      onPartial?.(soFar);
+    }
+    const r = await response;
+    return { text: r.text(), source: r.inferenceSource === InferenceSource.ON_DEVICE ? "on-device" : "cloud" };
   };
 }
 

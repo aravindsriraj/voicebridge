@@ -70,7 +70,7 @@ export function mountEval(root: HTMLElement, cfg: Config): void {
           .map((r) => ({ hit: r.hit, ms: r.ms, source: r.source, typedKeys: [...r.item.typed].length, expected: r.item.expected })),
       );
     status.textContent = `Done: ${model}`;
-    const s = { cloudAllowed: cloud, model, short: summary("short"), initials: summary("initials"), holdout: summary("holdout") };
+    const s = { cloudAllowed: cloud, model, structured: cfg.structured_output, short: summary("short"), initials: summary("initials"), holdout: summary("holdout") };
     $("ev-summary").innerHTML = `<pre>${esc(JSON.stringify(s, null, 2))}</pre>`;
     const copy = $<HTMLButtonElement>("ev-copy");
     copy.disabled = false;
