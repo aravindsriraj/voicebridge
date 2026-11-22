@@ -165,3 +165,14 @@ and yes / no / something else for yes-no questions; the first version gave "Yes,
 (v1's 87.5% was one run). Held-out stays ≥ v1 (80% vs 73%). The plain path was not better, so iPhone
 ships the structured path. Earlier web cloud runs in this log fetched v1's prompt from Remote Config;
 dev builds now use the bundled prompt until v2's template is deployed.
+
+### Chrome Gemini Nano (user's Chrome, cloud off, v2 prompt) — 2026-11-22
+
+| Path | Main (40) hit@3 | Held-out short | Replies | Latency |
+|---|---|---|---|---|
+| Plain | 38/40 (95%) | 15/15 | 15/15 | 1.7 s |
+| JSON | ~36/40 (90%) | ~15/15 | ~15/15 | 1.6 s |
+
+With `minItems: 1` Nano often returned a single sentence, so the JSON path offered fewer choices.
+The schema now asks for exactly `candidate_count` sentences (iPhone `@Guide(.count(3))` too).
+Misses on both paths: `cl dr` (close the door / "Clothes drawer"), `nd bthrm` ("And bathroom.").

@@ -7,14 +7,15 @@ export type Source = "on-device" | "cloud";
 export type Generate = (prompt: string, onPartial?: (soFar: string) => void) => Promise<{ text: string; source: Source }>;
 
 /** `{sentences, urgent}` — the same JSON Schema for Gemini Nano (responseConstraint) and the cloud (responseJsonSchema). */
-const SUGGESTIONS_SCHEMA = {
+// Exactly n sentences: with "1 to 3", Gemini Nano often stopped at one (fewer choices for the user).
+const suggestionsSchema = (n: number) => ({
   type: "object",
   properties: {
-    sentences: { type: "array", items: { type: "string" }, minItems: 1, maxItems: 3 },
+    sentences: { type: "array", items: { type: "string" }, minItems: n, maxItems: n },
     urgent: { type: "boolean" },
   },
   required: ["sentences", "urgent"],
-};
+});
 
 const english = [{ type: "text" as const, languages: ["en"] }];
 
@@ -23,7 +24,7 @@ function model(cloudAllowed: boolean, cfg: Config) {
   const structured = cfg.structured_output;
   const instructions = buildInstructions(cfg, structured);
   const json = structured
-    ? { responseMimeType: "application/json", responseJsonSchema: SUGGESTIONS_SCHEMA }
+    ? { responseMimeType: "application/json", responseJsonSchema: suggestionsSchema(cfg.candidate_count) }
     : {};
   return getGenerativeModel(ai, {
     // Cloud only when the user switched it on; otherwise on-device or nothing.
@@ -36,7 +37,7 @@ function model(cloudAllowed: boolean, cfg: Config) {
         expectedOutputs: english,
         initialPrompts: [{ role: "system", content: [{ type: "text", value: instructions }] }],
       },
-      ...(structured ? { promptOptions: { responseConstraint: SUGGESTIONS_SCHEMA } } : {}),
+      ...(structured ? { promptOptions: { responseConstraint: suggestionsSchema(cfg.candidate_count) } } : {}),
     },
   });
 }

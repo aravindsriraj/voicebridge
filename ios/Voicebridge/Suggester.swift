@@ -16,7 +16,7 @@ struct SuggestResult: Sendable {
 /// Structured suggestions: the same shape as the web's JSON Schema `{sentences, urgent}`.
 @Generable(description: "Full sentences the person means")
 struct Suggestions {
-    @Guide(description: "1 to 3 sentences, plainest first", .count(1...3))
+    @Guide(description: "3 different sentences, plainest first", .count(3))
     var sentences: [String]
     @Guide(description: "true only for pain, breathing, falls or emergencies")
     var urgent: Bool
