@@ -1,0 +1,45 @@
+name: Voicebridge
+options:
+  bundleIdPrefix: com.aravindan
+  deploymentTarget:
+    iOS: "26.0"
+configFiles:
+  Debug: Local.xcconfig
+  Release: Local.xcconfig
+packages:
+  Firebase:
+    url: https://github.com/firebase/firebase-ios-sdk
+    from: 12.13.0
+  VoicebridgeCore:
+    path: Core
+targets:
+  Voicebridge:
+    type: application
+    platform: iOS
+    sources:
+      - path: Voicebridge
+      - path: ../shared/defaults.json
+        buildPhase: resources
+      - path: ../shared/eval.json
+        buildPhase: resources
+    dependencies:
+      - package: VoicebridgeCore
+      - package: Firebase
+        product: FirebaseAILogic
+      - package: Firebase
+        product: FirebaseAppCheck
+      - package: Firebase
+        product: FirebaseRemoteConfig
+      - package: Firebase
+        product: FirebaseAuth
+      - package: Firebase
+        product: FirebaseFirestore
+    settings:
+      base:
+        SWIFT_VERSION: "6.0"
+        TARGETED_DEVICE_FAMILY: "1,2"
+        GENERATE_INFOPLIST_FILE: YES
+        INFOPLIST_KEY_UILaunchScreen_Generation: YES
+        INFOPLIST_KEY_CFBundleDisplayName: Voicebridge
+        INFOPLIST_KEY_NSMicrophoneUsageDescription: "Voicebridge listens to the person you're talking with so it can suggest replies. Audio is processed on this iPhone."
+        INFOPLIST_KEY_NSSpeechRecognitionUsageDescription: "Speech is turned into text on this iPhone only."

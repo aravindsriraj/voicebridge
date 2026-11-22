@@ -1,0 +1,59 @@
+import FirebaseAILogic
+import Foundation
+import VoicebridgeCore
+
+enum Source: String, Codable, Sendable { case onDevice = "on-device", cloud, error }
+
+struct SuggestResult: Sendable {
+    var options: [Option]
+    var source: Source
+    var ms: Int
+    var error: String?
+}
+
+/// Sentence suggestions. On-device (Apple Foundation Models) always first; the cloud model is only
+/// added as a fallback when the user switched cloud suggestions on.
+final class Suggester: Sendable {
+    let config: AppConfig
+    let cloudAllowed: Bool
+    private static let onDeviceModelVersion = "apple-foundation-models-system-language-model"
+
+    init(config: AppConfig, cloudAllowed: Bool) {
+        self.config = config
+        self.cloudAllowed = cloudAllowed
+    }
+
+    /// Never throws: on any failure the literal typed text is still offered.
+    func suggest(_ input: PromptInput) async -> SuggestResult {
+        let start = Date()
+        let ms = { Int(Date().timeIntervalSince(start) * 1000) }
+        do {
+            let ai = FirebaseAI.firebaseAI(backend: .agentPlatform(location: "global"))
+            let system = FirebaseAI.SystemLanguageModel.default
+            // New session per call: single-turn, context is packed into the prompt by buildPrompt.
+            let session = cloudAllowed
+                ? ai.generativeModelSession(model: HybridModel(primary: system, secondary: ai.geminiModel(name: config.cloudModel)))
+                : ai.generativeModelSession(model: system)
+            let response = try await session.respond(to: buildPrompt(input, config))
+            let source: Source = response.rawResponse.modelVersion == Self.onDeviceModelVersion ? .onDevice : .cloud
+            return SuggestResult(
+                options: candidateOptions(raw: response.content, typed: input.typed, n: config.candidateCount),
+                source: source, ms: ms(), error: nil)
+        } catch {
+            return SuggestResult(
+                options: candidateOptions(raw: "", typed: input.typed, n: config.candidateCount),
+                source: .error, ms: ms(), error: String(describing: error))
+        }
+    }
+
+    /// Plain-language on-device status for onboarding and the status badge.
+    static var onDeviceStatus: (available: Bool, reason: String) {
+        switch FirebaseAI.SystemLanguageModel.default.availability {
+        case .available: (true, "On-device AI is ready")
+        case .unavailable(.deviceNotEligible): (false, "this iPhone doesn't support Apple Intelligence")
+        case .unavailable(.appleIntelligenceNotEnabled): (false, "Apple Intelligence is turned off in Settings")
+        case .unavailable(.modelNotReady): (false, "the on-device model is still downloading")
+        case .unavailable: (false, "the on-device model isn't available")
+        }
+    }
+}

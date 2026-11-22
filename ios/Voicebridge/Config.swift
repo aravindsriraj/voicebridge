@@ -1,0 +1,33 @@
+import FirebaseRemoteConfig
+import Foundation
+import VoicebridgeCore
+
+/// Remote Config over the bundled shared/defaults.json; offline or failing fetch keeps defaults.
+@MainActor
+final class ConfigStore: ObservableObject {
+    @Published var config: AppConfig
+
+    private static let defaultsJSON: [String: Any] = {
+        let url = Bundle.main.url(forResource: "defaults", withExtension: "json")!
+        return try! JSONSerialization.jsonObject(with: Data(contentsOf: url)) as! [String: Any]
+    }()
+
+    static func decode(_ dict: [String: Any]) -> AppConfig {
+        let d = JSONDecoder()
+        d.keyDecodingStrategy = .convertFromSnakeCase
+        return try! d.decode(AppConfig.self, from: JSONSerialization.data(withJSONObject: dict))
+    }
+
+    init() { config = Self.decode(Self.defaultsJSON) }
+
+    func refresh() async {
+        let rc = RemoteConfig.remoteConfig()
+        rc.setDefaults(Self.defaultsJSON.mapValues { $0 as! NSObject })
+        _ = try? await rc.fetchAndActivate()
+        var merged: [String: Any] = [:]
+        for (key, value) in Self.defaultsJSON {
+            merged[key] = value is NSNumber ? rc[key].numberValue.intValue : (rc[key].stringValue)
+        }
+        config = Self.decode(merged)
+    }
+}

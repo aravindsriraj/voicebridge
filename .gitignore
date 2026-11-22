@@ -10,3 +10,4 @@ ios/*.xcodeproj
 .vitest/
 .build/
 .swiftpm/
+.spm/
