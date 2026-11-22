@@ -6,11 +6,12 @@ import VoicebridgeCore
 /// Speaks the sentence the user chose.
 /// - On-device (default): the user's Apple Personal Voice when authorised, otherwise the system voice;
 ///   tones are rate/pitch changes.
-/// - Cloud (only if "Expressive cloud voice" is on, online, and no Personal Voice): Gemini TTS with a
-///   tone direction. Only the chosen sentence is sent. Any failure or a 6 s wait falls back on-device,
-///   so speech is never silent.
+/// - Cloud (only if "Expressive cloud voice" is on, online, and no Personal Voice): a natural Gemini TTS
+///   voice speaking exactly the chosen sentence. Tone is applied on the phone (pitch/speed), never as
+///   text: TTS models read tone instructions aloud or change words (see eval/README.md).
+///   Any failure or a 6 s wait falls back on-device, so speech is never silent.
 @MainActor
-final class Speaker: NSObject, ObservableObject, AVSpeechSynthesizerDelegate, AVAudioPlayerDelegate {
+final class Speaker: NSObject, ObservableObject, AVSpeechSynthesizerDelegate {
     /// The sentence being spoken and the word currently being spoken (for the read-along line).
     @Published private(set) var nowSpeaking: String?
     @Published private(set) var spokenRange: NSRange?
@@ -21,7 +22,10 @@ final class Speaker: NSObject, ObservableObject, AVSpeechSynthesizerDelegate, AV
     private var personalVoice: AVSpeechSynthesisVoice?
     /// One continuation per utterance, so a cancelled utterance never resumes the next one.
     private var pending: [ObjectIdentifier: CheckedContinuation<Void, Never>] = [:]
-    private var player: AVAudioPlayer?
+    private let engine = AVAudioEngine()
+    private let playerNode = AVAudioPlayerNode()
+    private let timePitch = AVAudioUnitTimePitch()
+    private var playback: ObjectIdentifier?
     private var online = true
     private let pathMonitor = NWPathMonitor()
     private let cloudTimeout = Duration.seconds(6)
@@ -31,6 +35,8 @@ final class Speaker: NSObject, ObservableObject, AVSpeechSynthesizerDelegate, AV
     override init() {
         super.init()
         synth.delegate = self
+        engine.attach(playerNode)
+        engine.attach(timePitch)
         // Play and record: speech output while the mic can listen to the partner.
         try? AVAudioSession.sharedInstance().setCategory(.playAndRecord, mode: .default,
                                                          options: [.defaultToSpeaker, .allowBluetoothA2DP])
@@ -87,7 +93,8 @@ final class Speaker: NSObject, ObservableObject, AVSpeechSynthesizerDelegate, AV
             modelName: config.ttsModel,
             generationConfig: GenerationConfig(responseModalities: [.audio],
                                                speechConfig: SpeechConfig(voiceName: config.ttsVoice)))
-        let work = Task { try await model.generateContent(ttsPrompt(text, tone)) }
+        // The exact sentence only: any instruction text gets spoken or changes the words.
+        let work = Task { try await model.generateContent(text) }
         let timer = Task { [cloudTimeout] in
             try? await Task.sleep(for: cloudTimeout)
             work.cancel()
@@ -98,12 +105,23 @@ final class Speaker: NSObject, ObservableObject, AVSpeechSynthesizerDelegate, AV
               nowSpeaking == text  // a newer sentence started meanwhile
         else { return false }
         let audio = part.mimeType.contains("wav") ? part.data : Self.wav(fromPCM: part.data, mimeType: part.mimeType)
-        guard let player = try? AVAudioPlayer(data: audio) else { return false }
-        player.delegate = self
-        self.player = player
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent("voicebridge-tts.wav")
+        guard (try? audio.write(to: url)) != nil, let file = try? AVAudioFile(forReading: url) else { return false }
+        // Tone on the phone: pitch (cents) and speed — never the words.
+        let p = toneProsody(tone)
+        timePitch.pitch = Float(1200 * log2(p.pitch))
+        timePitch.rate = Float(p.rate)
+        engine.connect(playerNode, to: timePitch, format: file.processingFormat)
+        engine.connect(timePitch, to: engine.mainMixerNode, format: file.processingFormat)
+        guard (try? engine.start()) != nil else { return false }
+        let id = ObjectIdentifier(file)
+        playback = id
         await withCheckedContinuation { c in
-            pending[ObjectIdentifier(player)] = c
-            if !player.play() { finished(ObjectIdentifier(player)) }
+            pending[id] = c
+            playerNode.scheduleFile(file, at: nil, completionCallbackType: .dataPlayedBack) { @Sendable [weak self] _ in
+                Task { @MainActor in self?.finished(id) }
+            }
+            playerNode.play()
         }
         return true
     }
@@ -127,10 +145,10 @@ final class Speaker: NSObject, ObservableObject, AVSpeechSynthesizerDelegate, AV
 
     private func stopAll() {
         synth.stopSpeaking(at: .immediate)
-        if let player {
-            player.stop()
-            finished(ObjectIdentifier(player))
-            self.player = nil
+        if let playback {
+            playerNode.stop()
+            finished(playback)
+            self.playback = nil
         }
     }
 
@@ -151,16 +169,6 @@ final class Speaker: NSObject, ObservableObject, AVSpeechSynthesizerDelegate, AV
 
     nonisolated func speechSynthesizer(_ s: AVSpeechSynthesizer, didCancel u: AVSpeechUtterance) {
         let id = ObjectIdentifier(u)
-        Task { @MainActor in self.finished(id) }
-    }
-
-    nonisolated func audioPlayerDidFinishPlaying(_ p: AVAudioPlayer, successfully flag: Bool) {
-        let id = ObjectIdentifier(p)
-        Task { @MainActor in self.finished(id) }
-    }
-
-    nonisolated func audioPlayerDecodeErrorDidOccur(_ p: AVAudioPlayer, error: Error?) {
-        let id = ObjectIdentifier(p)
         Task { @MainActor in self.finished(id) }
     }
 }

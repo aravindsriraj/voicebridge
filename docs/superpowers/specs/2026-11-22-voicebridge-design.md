@@ -149,7 +149,7 @@ spoken sentence.
 |---|---|---|
 | Sentence suggestions | On-device. Cloud fallback **only if the user turned on "Use cloud when on-device isn't available"** (off by default) | latency, privacy, cost, offline |
 | Neutral speech | On-device: Apple Personal Voice if the user authorised it, else system voice (`AVSpeechSynthesizer`); Chrome `speechSynthesis` on web | offline, own voice |
-| Expressive tone speech | If the user has a Personal Voice: **on-device** tone via `AVSpeechUtterance` rate/pitch/volume (keeps their own voice). Otherwise, and only if **"Expressive cloud voice"** is on (separate toggle, off by default): Gemini TTS (`gemini-3.8-flash-lite-tts` default, `gemini-3.8-flash-tts` if noticeably more expressive; called client-side through Firebase AI Logic, no backend) with tone directives, sending **only the chosen sentence**. Offline → on-device voice | device can't do expressive synthesis |
+| Expressive tone speech | If the user has a Personal Voice: **on-device** tone via `AVSpeechUtterance` rate/pitch/volume (keeps their own voice). Otherwise, and only if **"Expressive cloud voice"** is on (separate toggle, off by default): Gemini TTS (`gemini-3.8-flash-tts`, called client-side through Firebase AI Logic, no backend) speaking **only the exact chosen sentence**; the tone is applied on the phone as pitch/speed, because TTS models read tone instructions aloud or change words (eval/README.md). Offline → on-device voice | device can't do expressive synthesis |
 | Partner speech → text (iOS) | On-device speech recognition (on-device required) | privacy |
 
 **First-run consent (my call):** on first launch the app checks on-device

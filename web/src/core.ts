@@ -122,13 +122,6 @@ const PROSODY: Record<Tone, { rate: number; pitch: number }> = {
 };
 export const toneProsody = (t: Tone) => PROSODY[t];
 
-const TTS_LEAD: Record<Tone, string> = {
-  neutral: "",
-  warm: "Say warmly and kindly: ",
-  urgent: "Say urgently and clearly: ",
-  joking: "Say playfully, with a smile: ",
-};
-export const ttsPrompt = (text: string, t: Tone) => TTS_LEAD[t] + text;
 
 export function topPhrases(saved: string[], counts: Record<string, number>, limit: number): string[] {
   const learned = Object.entries(counts)

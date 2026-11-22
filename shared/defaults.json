@@ -5,7 +5,7 @@
   "context_turns": 6,
   "max_context_chars": 6000,
   "cloud_model": "gemini-3.5-flash-lite",
-  "tts_model": "gemini-3.8-flash-lite-tts",
+  "tts_model": "gemini-3.8-flash-tts",
   "tts_voice": "Puck",
   "debounce_ms": 400
 }

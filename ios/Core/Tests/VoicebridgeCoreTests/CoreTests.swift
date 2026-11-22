@@ -20,7 +20,6 @@ private struct Vectors: Decodable {
     struct Keys: Decodable { let keysTyped: Int; let spoken: String; let saved: Int; let total: Int }
     struct VPath: Decodable { let tone: Tone; let hasPersonalVoice, cloudVoiceOn, online: Bool; let expected: String }
     struct Prosody: Decodable { let tone: Tone; let rate, pitch: Double }
-    struct TTS: Decodable { let text: String; let tone: Tone; let expected: String }
     struct Top: Decodable { let saved: [String]; let counts: [String: Int]; let limit: Int; let expected: [String] }
     struct Summ: Decodable { let results: [EvalResult]; let expected: EvalSummary }
     struct Build: Decodable {
@@ -28,7 +27,7 @@ private struct Vectors: Decodable {
         let input: Input; let contains, notContains: [String]; let maxLength: Int?
     }
     let fillTemplate: [Fill]; let trimTurns: [Trim]; let candidateOptions: [Cands]; let hitAtK: [Hit]
-    let keystrokeSavings: [Keys]; let voicePath: [VPath]; let toneProsody: [Prosody]; let ttsPrompt: [TTS]
+    let keystrokeSavings: [Keys]; let voicePath: [VPath]; let toneProsody: [Prosody]
     struct Instr: Decodable { let contains, notContains: [String] }
     let topPhrases: [Top]; let summarizeEval: [Summ]; let buildPrompt: [Build]; let buildInstructions: [Instr]
 }
@@ -68,8 +67,6 @@ private let cfg: AppConfig = {
 @Test func toneProsodyCases() {
     for c in v.toneProsody { let r = toneProsody(c.tone); #expect(r.rate == c.rate && r.pitch == c.pitch) }
 }
-
-@Test func ttsPromptCases() { for c in v.ttsPrompt { #expect(ttsPrompt(c.text, c.tone) == c.expected) } }
 
 @Test func topPhrasesCases() {
     for c in v.topPhrases { #expect(topPhrases(saved: c.saved, counts: c.counts, limit: c.limit) == c.expected) }

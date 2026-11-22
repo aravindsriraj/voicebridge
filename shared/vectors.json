@@ -354,28 +354,6 @@
    "pitch": 1.15
   }
  ],
- "ttsPrompt": [
-  {
-   "text": "I'm here",
-   "tone": "neutral",
-   "expected": "I'm here"
-  },
-  {
-   "text": "I'm here",
-   "tone": "warm",
-   "expected": "Say warmly and kindly: I'm here"
-  },
-  {
-   "text": "I'm here",
-   "tone": "urgent",
-   "expected": "Say urgently and clearly: I'm here"
-  },
-  {
-   "text": "I'm here",
-   "tone": "joking",
-   "expected": "Say playfully, with a smile: I'm here"
-  }
- ],
  "topPhrases": [
   {
    "saved": [

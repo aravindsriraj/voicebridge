@@ -94,6 +94,24 @@ Initials on Apple's on-device model stay at ~1–2/10 — a model limit; not pro
 Cloud (`gemini-3.5-flash-lite`, web) with **v6**: main short **40/40**, initials **7/10**,
 held-out **19/20** (15/15 short, 4/5 initials); ~1.3 s typical. (v2: 39/40, 6/10.)
 
+## 2026-11-22 — expressive voice: do TTS models speak exactly the chosen sentence?
+
+Each clip generated via Vertex AI, then transcribed by Gemini and compared to the sentence
+(6 sentences × 3 tones = 18 clips per row; a few misses are transcription noise on "Anu").
+
+| Prompt format | flash-lite-tts exact | flash-tts exact | Failure |
+|---|---|---|---|
+| `Say warmly and kindly: …` (v1) | 0/18* | 0/18* | instruction spoken every time |
+| `[Director's Note: …] …` | 9/18 | 14/18 | lite reads the note aloud (7×); flash changes words (4×) |
+| `[warm] …` tag | 11/18 | 12/18 | tag spoken ("Urgent and clear. I need…") |
+| **plain sentence** | 16/18 | **18/18** | lite once added "Man," |
+
+\* first run, 6 clips each, all failed.
+
+**Decision:** the cloud voice speaks the exact sentence only (`gemini-3.8-flash-tts`); tones are applied
+on the phone as pitch/speed (`toneProsody`) to whichever voice plays. Speaking words the user didn't
+choose is worse than a less emotional delivery.
+
 ## Pending
 
 - Web on-device (Chrome, Gemini Nano) re-run with v6.

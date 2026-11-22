@@ -12,7 +12,6 @@ import {
   toneProsody,
   topPhrases,
   trimTurns,
-  ttsPrompt,
   voicePath,
   type Config,
   type PromptInput,
@@ -61,10 +60,6 @@ describe("toneProsody", () => {
   vectors.toneProsody.forEach((v) =>
     it(v.tone, () => expect(toneProsody(v.tone as Tone)).toEqual({ rate: v.rate, pitch: v.pitch })),
   );
-});
-
-describe("ttsPrompt", () => {
-  vectors.ttsPrompt.forEach((v) => it(v.tone, () => expect(ttsPrompt(v.text, v.tone as Tone)).toBe(v.expected)));
 });
 
 describe("topPhrases", () => {

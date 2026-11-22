@@ -159,15 +159,6 @@ public func toneProsody(_ t: Tone) -> (rate: Double, pitch: Double) {
     }
 }
 
-public func ttsPrompt(_ text: String, _ t: Tone) -> String {
-    switch t {
-    case .neutral: text
-    case .warm: "Say warmly and kindly: \(text)"
-    case .urgent: "Say urgently and clearly: \(text)"
-    case .joking: "Say playfully, with a smile: \(text)"
-    }
-}
-
 public func topPhrases(saved: [String], counts: [String: Int], limit: Int) -> [String] {
     let learned = counts
         .filter { $0.value >= 2 && !saved.contains($0.key) }
