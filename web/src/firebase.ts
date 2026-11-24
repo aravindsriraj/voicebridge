@@ -24,6 +24,8 @@ export const ai = getAI(app, { backend: new AgentPlatformBackend() });
 
 /** Remote Config over the bundled defaults; offline or failing fetch silently keeps defaults. */
 export async function loadConfig(): Promise<Config> {
+  // Dev only: `?local` uses the bundled prompts, to test changes before the Remote Config template is published.
+  if (import.meta.env.DEV && new URLSearchParams(location.search).has("local")) return defaults as Config;
   const rc = getRemoteConfig(app);
   rc.defaultConfig = defaults;
   rc.settings.minimumFetchIntervalMillis = import.meta.env.DEV ? 0 : 3_600_000;

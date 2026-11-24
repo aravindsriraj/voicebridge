@@ -101,8 +101,8 @@ struct SettingsView: View {
                     cleared = true
                 }
                 .disabled(cleared)
-                if !store.data.spokenCounts.isEmpty {
-                    Button("Forget learned phrases") { store.data.spokenCounts = [:] }
+                if !store.data.spokenCounts.isEmpty || !(store.data.learned ?? []).isEmpty {
+                    Button("Forget learned phrases") { store.data.spokenCounts = [:]; store.data.learned = [] }
                 }
             } header: {
                 Text("Your data")

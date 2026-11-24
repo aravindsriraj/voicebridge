@@ -1,4 +1,4 @@
-import type { Profile } from "./core";
+import type { Learned, Profile } from "./core";
 
 /** Profile, saved phrases and spoken-sentence counts: this browser only. Conversation is never stored. */
 export type LocalData = {
@@ -11,6 +11,8 @@ export type LocalData = {
   dirty?: boolean;
   /** Personal picture tiles (pictures in tile-store.ts). This browser only: never synced. */
   myTiles?: { id: string; label: string; group: string }[];
+  /** "Sounds like me": what they typed and the sentence they chose. This browser only: never synced. */
+  learned?: Learned[];
 };
 export type Settings = { onboarded: boolean; cloudSuggestions: boolean; cloudVoice: boolean; synced?: boolean };
 

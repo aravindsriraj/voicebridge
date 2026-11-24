@@ -750,6 +750,256 @@
           "appointment"
         ]
       }
+    },
+    {
+      "partner": "",
+      "typed": "bd",
+      "expected": "Bruno, down!",
+      "style": "personal",
+      "area": "personal",
+      "learned": [
+        {
+          "typed": "bd",
+          "chosen": "Bruno, down!"
+        },
+        {
+          "typed": "tea pls",
+          "chosen": "Tea, please."
+        },
+        {
+          "typed": "tv off",
+          "chosen": "Turn the TV off."
+        },
+        {
+          "typed": "cld",
+          "chosen": "I'm cold."
+        }
+      ]
+    },
+    {
+      "partner": "Anything you need?",
+      "typed": "mt",
+      "expected": "Meena, can you bring my tablets?",
+      "style": "personal",
+      "area": "personal",
+      "learned": [
+        {
+          "typed": "mt",
+          "chosen": "Meena, can you bring my tablets?"
+        },
+        {
+          "typed": "tea pls",
+          "chosen": "Tea, please."
+        },
+        {
+          "typed": "tv off",
+          "chosen": "Turn the TV off."
+        },
+        {
+          "typed": "cld",
+          "chosen": "I'm cold."
+        }
+      ]
+    },
+    {
+      "partner": "Did you hear me?",
+      "typed": "kk",
+      "expected": "Okay, okay, I heard you.",
+      "style": "personal",
+      "area": "personal",
+      "learned": [
+        {
+          "typed": "kk",
+          "chosen": "Okay, okay, I heard you."
+        },
+        {
+          "typed": "tea pls",
+          "chosen": "Tea, please."
+        },
+        {
+          "typed": "tv off",
+          "chosen": "Turn the TV off."
+        },
+        {
+          "typed": "cld",
+          "chosen": "I'm cold."
+        }
+      ]
+    },
+    {
+      "partner": "It's so hot today.",
+      "typed": "ac ff",
+      "expected": "Turn the AC off, please.",
+      "style": "personal",
+      "area": "personal",
+      "learned": [
+        {
+          "typed": "ac ff",
+          "chosen": "Turn the AC off, please."
+        },
+        {
+          "typed": "tea pls",
+          "chosen": "Tea, please."
+        },
+        {
+          "typed": "tv off",
+          "chosen": "Turn the TV off."
+        },
+        {
+          "typed": "cld",
+          "chosen": "I'm cold."
+        }
+      ]
+    },
+    {
+      "partner": "Good morning!",
+      "typed": "gm",
+      "expected": "Good morning, love.",
+      "style": "personal",
+      "area": "personal",
+      "learned": [
+        {
+          "typed": "gm",
+          "chosen": "Good morning, love."
+        },
+        {
+          "typed": "tea pls",
+          "chosen": "Tea, please."
+        },
+        {
+          "typed": "tv off",
+          "chosen": "Turn the TV off."
+        },
+        {
+          "typed": "cld",
+          "chosen": "I'm cold."
+        }
+      ]
+    },
+    {
+      "partner": "What do you want to watch?",
+      "typed": "crkt",
+      "expected": "Put the cricket on.",
+      "style": "personal",
+      "area": "personal",
+      "learned": [
+        {
+          "typed": "crkt",
+          "chosen": "Put the cricket on."
+        },
+        {
+          "typed": "tea pls",
+          "chosen": "Tea, please."
+        },
+        {
+          "typed": "tv off",
+          "chosen": "Turn the TV off."
+        },
+        {
+          "typed": "cld",
+          "chosen": "I'm cold."
+        }
+      ]
+    },
+    {
+      "partner": "How are you feeling?",
+      "typed": "wkd",
+      "expected": "I'm wiped out.",
+      "style": "personal",
+      "area": "personal",
+      "learned": [
+        {
+          "typed": "wkd",
+          "chosen": "I'm wiped out."
+        },
+        {
+          "typed": "tea pls",
+          "chosen": "Tea, please."
+        },
+        {
+          "typed": "tv off",
+          "chosen": "Turn the TV off."
+        },
+        {
+          "typed": "cld",
+          "chosen": "I'm cold."
+        }
+      ]
+    },
+    {
+      "partner": "What would you like for breakfast?",
+      "typed": "dsa",
+      "expected": "Can I have dosa for breakfast?",
+      "style": "personal",
+      "area": "personal",
+      "learned": [
+        {
+          "typed": "dsa",
+          "chosen": "Can I have dosa for breakfast?"
+        },
+        {
+          "typed": "tea pls",
+          "chosen": "Tea, please."
+        },
+        {
+          "typed": "tv off",
+          "chosen": "Turn the TV off."
+        },
+        {
+          "typed": "cld",
+          "chosen": "I'm cold."
+        }
+      ]
+    },
+    {
+      "partner": "",
+      "typed": "anu cl",
+      "expected": "Ask Anu to call me.",
+      "style": "personal",
+      "area": "personal",
+      "learned": [
+        {
+          "typed": "anu cl",
+          "chosen": "Ask Anu to call me."
+        },
+        {
+          "typed": "tea pls",
+          "chosen": "Tea, please."
+        },
+        {
+          "typed": "tv off",
+          "chosen": "Turn the TV off."
+        },
+        {
+          "typed": "cld",
+          "chosen": "I'm cold."
+        }
+      ]
+    },
+    {
+      "partner": "Shall I go now?",
+      "typed": "stl",
+      "expected": "Stay a little longer.",
+      "style": "personal",
+      "area": "personal",
+      "learned": [
+        {
+          "typed": "stl",
+          "chosen": "Stay a little longer."
+        },
+        {
+          "typed": "tea pls",
+          "chosen": "Tea, please."
+        },
+        {
+          "typed": "tv off",
+          "chosen": "Turn the TV off."
+        },
+        {
+          "typed": "cld",
+          "chosen": "I'm cold."
+        }
+      ]
     }
   ]
 }

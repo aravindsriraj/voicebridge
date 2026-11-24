@@ -21,6 +21,8 @@ final class ConfigStore: ObservableObject {
     init() { config = Self.decode(Self.defaultsJSON) }
 
     func refresh() async {
+        // Dev: `--local-config` keeps the bundled prompts, to test changes before the template is published.
+        if ProcessInfo.processInfo.arguments.contains("--local-config") { return }
         let rc = RemoteConfig.remoteConfig()
         rc.setDefaults(Self.defaultsJSON.mapValues { $0 as! NSObject })
         _ = try? await rc.fetchAndActivate()

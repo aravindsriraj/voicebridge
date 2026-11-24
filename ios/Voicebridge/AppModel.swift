@@ -84,7 +84,8 @@ final class AppModel: ObservableObject {
         let calendarOn = want.calendar && UserDefaults.standard.bool(forKey: "toolCalendar") && CalendarReader.authorized
         let input = PromptInput(typed: message?.body ?? typed, partner: partner, turns: turns,
                                 profile: store.data.profile, phrases: quickPhrases, scene: currentScene?.text ?? "",
-                                now: want.time || calendarOn ? Clock.now() : "", words: myWords)  // no events to read: no time for "apt"
+                                now: want.time || calendarOn ? Clock.now() : "", learned: store.data.learned ?? [],
+                                words: myWords)  // no events to read: no time for "apt"
         let cloud = cloudSuggestions
         let log = ToolLog()
         let tools = toolsFor(typed: typed, log: log)
@@ -209,6 +210,12 @@ final class AppModel: ObservableObject {
         savedTotal = (savedTotal.saved + s.saved, savedTotal.total + s.total)
         turns.append(Turn(.me, text))
         store.data.spokenCounts[text, default: 0] += 1
+        // Sounds like me: remember how this typing was expanded (letters only; not "Say as typed", phrases,
+        // replies or texts to carers).
+        if mode == .letters, !option.literal, !typed.trimmingCharacters(in: .whitespaces).isEmpty,
+           ToolChoice.message(typed, carers: store.data.carers ?? []) == nil {
+            store.data.learned = recordLearned(store.data.learned ?? [], typed: typed, chosen: text, max: 50)
+        }
         repliedTo = partner  // answered: don't offer replies to that line again
         store.save()
         clearTyped()

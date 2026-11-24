@@ -1,4 +1,4 @@
-import { buildPrompt, buildReplyPrompt, buildTilesPrompt, keystrokeSavings, topPhrases, type Config, type Option, type Tone, type Turn } from "./core";
+import { buildPrompt, buildReplyPrompt, buildTilesPrompt, recordLearned, keystrokeSavings, topPhrases, type Config, type Option, type Tone, type Turn } from "./core";
 import { initOnDevice, makeGenerate, onDeviceAvailability, onDeviceImageAvailability, type Generate, type Source } from "./ai";
 import { readScene, SCENE_TTL_MS, type Scene } from "./look";
 import { createLatest } from "./latest";
@@ -309,6 +309,7 @@ function renderMain(root: HTMLElement, cfg: Config, settings: Settings, device: 
         phrases: quick(),
         scene: currentScene()?.text,
         words: myWords(),
+        learned: data.learned ?? [],
       };
       const fresh = () => input.typed === s.typed && input.partner === s.partner;
       const prompt = replyTo ? buildReplyPrompt(input, cfg) : buildPrompt(input, cfg);
@@ -598,9 +599,11 @@ function renderMain(root: HTMLElement, cfg: Config, settings: Settings, device: 
     clearTimeout(timer);
   }
 
-  async function speakText(text: string) {
+  async function speakText(text: string, literal = false) {
     text = text.trim();
     if (!text) return;
+    // Sounds like me: remember how this typing was expanded (letters only; not "Say as typed", phrases or replies).
+    if (s.input === "letters" && !literal && s.typed.trim()) data.learned = recordLearned(data.learned ?? [], s.typed, text, 50);
     const k = keystrokeSavings(s.keysTyped, text);
     s.saved += k.saved;
     s.total += k.total;
@@ -661,7 +664,7 @@ function renderMain(root: HTMLElement, cfg: Config, settings: Settings, device: 
   });
   $("options").addEventListener("click", (e) => {
     const b = (e.target as HTMLElement).closest<HTMLButtonElement>(".tile");
-    if (b) void speakText(b.dataset.text ?? "");
+    if (b) void speakText(b.dataset.text ?? "", b.dataset.literal === "1");
   });
   root.querySelector(".tones")!.addEventListener("click", (e) => {
     const b = (e.target as HTMLElement).closest<HTMLButtonElement>(".tone");
@@ -869,7 +872,7 @@ function renderMain(root: HTMLElement, cfg: Config, settings: Settings, device: 
     settingsListeners = new AbortController();
     const signal = settingsListeners.signal;
     const p = data.profile;
-    const learned = Object.keys(data.spokenCounts).length > 0;
+    const learned = Object.keys(data.spokenCounts).length > 0 || (data.learned?.length ?? 0) > 0;
     d.innerHTML = `
       <div class="settings">
         <header class="settings-head"><h2 id="settings-title">Settings</h2><button type="button" class="pill" id="set-done">Done</button></header>
@@ -979,6 +982,7 @@ function renderMain(root: HTMLElement, cfg: Config, settings: Settings, device: 
       if (t.dataset.del) data.phrases.splice(Number(t.dataset.del), 1);
       else if (t.id === "set-forget") {
         data.spokenCounts = {};
+        data.learned = [];
         saveLocal(data);
       }
       else if (t.id === "set-clear-convo") Object.assign(s, { turns: [], partner: "", scene: null, replies: null });

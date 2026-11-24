@@ -4,7 +4,7 @@ import UIKit
 import VoicebridgeCore
 
 private struct Check: Codable { let kind: String; let texts: [String] }
-private struct EvalItem: Codable { let partner, typed, expected, style, area: String; let set: String?; let check: Check? }
+private struct EvalItem: Codable { let partner, typed, expected, style, area: String; let set: String?; let check: Check?; let learned: [Learned]? }
 private struct EvalSet: Codable { let profile: Profile; let items: [EvalItem] }
 private struct EvalRow: Codable, Identifiable {
     let id: Int
@@ -15,6 +15,8 @@ private struct EvalRow: Codable, Identifiable {
     let source: String
     let error: String?
     var draft: String?
+    /// Personal items run twice: "without" and "with" their learned pairs.
+    var variant: String?
 }
 
 /// Fixed stand-ins so tool runs are repeatable: an appointment, a place, a time, two carers.
@@ -72,7 +74,7 @@ struct EvalView: View {
             Section("Results") {
                 ForEach(rows) { r in
                     VStack(alignment: .leading, spacing: 4) {
-                        Text("\(r.id). \(r.item.typed) → \(r.item.expected)").font(.headline)
+                        Text("\(r.id). \(r.item.typed) → \(r.item.expected)\(r.variant.map { " (\($0))" } ?? "")").font(.headline)
                         Text(r.options.isEmpty ? (r.error ?? "") : r.options.joined(separator: " | ")).font(.callout)
                         Text("\(r.hit ? "✓ " : "")\(r.ms) ms · \(r.source)").font(.caption).foregroundStyle(.secondary)
                     }
@@ -98,7 +100,13 @@ struct EvalView: View {
         let suggester = Suggester(config: config, cloudAllowed: cloud)
         // `--tools`: only the on-device tool items (with stand-in data); otherwise everything else.
         let toolsRun = ProcessInfo.processInfo.arguments.contains("--tools")
-        for (i, item) in evalSet.items.enumerated() where (item.style == "tool") == toolsRun {
+        // `--personal`: only the "sounds like me" items, each without and with its learned pairs.
+        let personalRun = ProcessInfo.processInfo.arguments.contains("--personal")
+        let runs = evalSet.items.enumerated().flatMap { i, item -> [(Int, EvalItem, String?)] in
+            guard (item.style == "tool") == toolsRun, (item.style == "personal") == personalRun else { return [] }
+            return personalRun ? [(i, item, "without"), (i, item, "with")] : [(i, item, nil)]
+        }
+        for (i, item, variant) in runs {
             let log = ToolLog()
             let tools = item.check == nil ? [] : Stub.tools(typed: item.typed, log: log)
             let message = item.check == nil ? nil : ToolChoice.message(item.typed, carers: Stub.carers)
@@ -106,7 +114,8 @@ struct EvalView: View {
             let now = item.check == nil || !(want.time || want.calendar) ? ""
                 : Clock.now(Stub.now) + (want.calendar ? ". Upcoming: " + Stub.event : "")
             let r = await suggester.suggest(PromptInput(typed: message?.body ?? item.typed, partner: item.partner,
-                                                        profile: evalSet.profile, now: now),
+                                                        profile: evalSet.profile, now: now,
+                                                        learned: variant == "with" ? item.learned ?? [] : []),
                                             reply: item.style == "reply", tools: tools)
             // Same fact guard as the app.
             let options = item.check == nil ? r.options.filter { !$0.literal }.map(\.text)
@@ -117,22 +126,22 @@ struct EvalView: View {
             let hit = item.check.map { Stub.score($0, options: options, draft: draft).pass }
                 ?? hitAtK(options, expected: item.expected, k: 3)
             rows.append(EvalRow(id: i + 1, item: item, options: options, hit: hit, ms: r.ms, source: r.source.rawValue,
-                                error: r.error, draft: draft.map { "\($0.carer.name): \($0.text)" }))
+                                error: r.error, draft: draft.map { "\($0.carer.name): \($0.text)" }, variant: variant))
         }
         running = false
     }
 
-    private func summary(_ style: String) -> EvalSummary {
+    private func summary(_ style: String, variant: String? = nil) -> EvalSummary {
         // Held-out items are never used to tune the prompt; scored separately.
-        summarizeEval(rows.filter { style == "holdout" ? $0.item.set == "holdout" : $0.item.set == nil && $0.item.style == style }.map {
+        summarizeEval(rows.filter { $0.variant == variant }.filter { style == "holdout" ? $0.item.set == "holdout" : $0.item.set == nil && $0.item.style == style }.map {
             EvalResult(hit: $0.hit, ms: $0.ms, source: $0.source, typedKeys: $0.item.typed.unicodeScalars.count, expected: $0.item.expected)
         })
     }
 
-    private struct Summary: Codable { let cloudAllowed, structured: Bool; let short, initials, holdout, reply, tool: EvalSummary; let wrongDrafts: Int }
+    private struct Summary: Codable { let cloudAllowed, structured: Bool; let short, initials, holdout, reply, tool, personalWithout, personalWith: EvalSummary; let wrongDrafts: Int }
     private struct Full: Codable { let summary: Summary; let rows: [EvalRow] }
 
-    private var summaryValue: Summary { Summary(cloudAllowed: cloud, structured: !ProcessInfo.processInfo.arguments.contains("--plain") && config.structuredOutput, short: summary("short"), initials: summary("initials"), holdout: summary("holdout"), reply: summary("reply"), tool: summary("tool"), wrongDrafts: wrongDrafts) }
+    private var summaryValue: Summary { Summary(cloudAllowed: cloud, structured: !ProcessInfo.processInfo.arguments.contains("--plain") && config.structuredOutput, short: summary("short"), initials: summary("initials"), holdout: summary("holdout"), reply: summary("reply"), tool: summary("tool"), personalWithout: summary("personal", variant: "without"), personalWith: summary("personal", variant: "with"), wrongDrafts: wrongDrafts) }
     private var wrongDrafts: Int {
         rows.filter { r in r.item.check.map { c in Stub.score(c, options: r.options, draft: r.draft.map { d in Draft(carer: Carer(name: String(d.prefix { $0 != ":" }), phone: ""), text: "") }).wrongDraft } ?? false }.count
     }

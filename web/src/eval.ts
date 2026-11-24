@@ -2,11 +2,13 @@ import evalSet from "../../shared/eval.json";
 
 /** Tool items need on-device tools (iPhone only). */
 const webCount = evalSet.items.filter((i) => i.style !== "tool").length;
+/** Personal items run twice: without and with their learned pairs ("sounds like me"). */
+type Learned = { typed: string; chosen: string };
 import { buildPrompt, buildReplyPrompt, hitAtK, summarizeEval, type Config, type Profile } from "./core";
 import { initOnDevice, makeGenerate, onDeviceAvailability } from "./ai";
 import { suggest } from "./suggest";
 
-type Row = { item: (typeof evalSet.items)[number]; options: string[]; hit: boolean; ms: number; source: string; error?: string };
+type Row = { item: (typeof evalSet.items)[number]; variant?: "with" | "without"; options: string[]; hit: boolean; ms: number; source: string; error?: string };
 
 // Candidate cloud models to compare (Firebase AI Logic featured text models, Nov 2026).
 const CLOUD_MODELS = ["gemini-3.5-flash-lite", "gemini-3.8-flash"];
@@ -49,9 +51,17 @@ export function mountEval(root: HTMLElement, cfg: Config): void {
     const structured = $<HTMLInputElement>("ev-structured").checked;
     const run = { ...cfg, cloud_model: model, structured_output: structured };
     const generate = makeGenerate(cloud, run);
-    for (const [i, item] of evalSet.items.entries()) {
-      if (item.style === "tool") continue; // iPhone-only (on-device tools)
-      const input = { typed: item.typed, partner: item.partner, turns: [], profile: evalSet.profile as Profile, phrases: [] };
+    type Run = { item: Row["item"]; i: number; variant?: "with" | "without" };
+    const runs = evalSet.items.flatMap((item, i): Run[] =>
+      item.style === "tool" // iPhone-only (on-device tools)
+        ? []
+        : item.style === "personal"
+          ? [{ item, i, variant: "without" }, { item, i, variant: "with" }]
+          : [{ item, i }],
+    );
+    for (const { item, i, variant } of runs) {
+      const learned = variant === "with" ? ((item as { learned?: Learned[] }).learned ?? []) : [];
+      const input = { typed: item.typed, partner: item.partner, turns: [], profile: evalSet.profile as Profile, phrases: [], learned };
       // Reply items: nothing typed, answer what the other person said.
       const prompt = item.style === "reply" ? buildReplyPrompt(input, run) : buildPrompt(input, run);
       let r = await suggest(generate, input, run, undefined, prompt);
@@ -62,24 +72,25 @@ export function mountEval(root: HTMLElement, cfg: Config): void {
         r = await suggest(generate, input, run, undefined, prompt);
       }
       const options = r.options.filter((o) => !o.literal).map((o) => o.text);
-      const row: Row = { item, options, hit: hitAtK(options, item.expected, 3), ms: r.ms, source: r.source, error: r.error };
+      const row: Row = { item, variant, options, hit: hitAtK(options, item.expected, 3), ms: r.ms, source: r.source, error: r.error };
       rows.push(row);
       $("ev-rows").insertAdjacentHTML(
         "beforeend",
-        `<tr><td>${i + 1}</td><td>${esc(item.typed)}</td><td>${esc(item.expected)}</td>
+        `<tr><td>${i + 1}${variant ? ` (${variant})` : ""}</td><td>${esc(item.typed)}</td><td>${esc(item.expected)}</td>
          <td title="${esc(row.error ?? "")}">${esc(options.join(" | ") || (row.error ?? "").slice(0, 120))}</td><td>${row.hit ? "✓" : ""}</td><td>${row.ms}</td><td>${row.source}</td></tr>`,
       );
     }
     // Held-out items are never used to tune the prompt; scored separately.
     const isHoldout = (r: Row) => (r.item as { set?: string }).set === "holdout";
-    const summary = (style: string) =>
+    const summary = (style: string, variant?: "with" | "without") =>
       summarizeEval(
         rows
+          .filter((r) => r.variant === variant)
           .filter((r) => (style === "holdout" ? isHoldout(r) : !isHoldout(r) && r.item.style === style))
           .map((r) => ({ hit: r.hit, ms: r.ms, source: r.source, typedKeys: [...r.item.typed].length, expected: r.item.expected })),
       );
     status.textContent = `Done: ${model}`;
-    const s = { cloudAllowed: cloud, model, structured, short: summary("short"), initials: summary("initials"), holdout: summary("holdout"), reply: summary("reply") };
+    const s = { cloudAllowed: cloud, model, structured, short: summary("short"), initials: summary("initials"), holdout: summary("holdout"), reply: summary("reply"), personalWithout: summary("personal", "without"), personalWith: summary("personal", "with") };
     $("ev-summary").innerHTML = `<pre>${esc(JSON.stringify(s, null, 2))}</pre>`;
     const copy = $<HTMLButtonElement>("ev-copy");
     copy.disabled = false;
