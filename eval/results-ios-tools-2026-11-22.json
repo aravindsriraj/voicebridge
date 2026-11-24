@@ -60,10 +60,10 @@
     "check": {
      "kind": "later",
      "texts": [
-      "Apollo"
+      "City Hospital"
      ]
     },
-    "expected": "later: Apollo",
+    "expected": "later: City Hospital",
     "partner": "Where are you?",
     "style": "tool",
     "typed": "whr am i"
