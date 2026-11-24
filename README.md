@@ -71,7 +71,7 @@ pictures into full sentences, and draws personal pictures in the same style.
 ## Features — and how to try each one
 
 Every example below works on the web app; ✅ marks where each feature exists. Where it says *cloud*,
-switch on **Settings → Privacy → Use the cloud when on-device AI isn't available** (or accept it at first launch)
+choose **Settings → Where your sentences are made → Balanced** (or accept the cloud at first launch)
 if your browser has no on-device model.
 
 | Feature | iPhone | Web | Try this |
@@ -97,7 +97,7 @@ if your browser has no on-device model.
 | [Picture tiles](#16-picture-tiles--talk-without-spelling) | ✅ | ✅ | **Pictures** → tap **me**, **drink**, **tea** |
 | [Your own picture tiles](#17-your-own-picture-tiles) | ✅ | ✅ | Pictures → **My tiles → +** → `Bruno` + a photo → **Make picture** *(cloud)* |
 | [Sounds like you](#18-sounds-like-you--it-learns-how-you-shorten-words) | ✅ | ✅ | type `bd`, pick "Bruno, down!" once; next time `bd` offers it first |
-| [Best quality](#19-best-quality--cloud-first-when-you-choose-it) | ✅ | ✅ | Settings → Privacy → **Best quality (cloud first)** |
+| [Best quality](#19-best-quality--cloud-first-when-you-choose-it) | ✅ | ✅ | Settings → Where your sentences are made → **Best quality** |
 
 \* web listening only where the browser can recognise speech on the device; otherwise there is no Listen button.
 
@@ -239,13 +239,14 @@ What you type goes to Google every time while it's on — the settings say so pl
 
 ## On-device or cloud? When each model is used
 
-**The rule:** everything runs on the device first. The cloud is used only when you switch it on —
-and then only for the requests the device can't handle. Two switches control it (both **off** by default,
-offered plainly at first launch):
+**The rule:** the device first; the cloud only when you choose it. One choice in Settings controls it,
+**Where your sentences are made** (**Private** by default; the cloud is offered plainly at first launch):
 
-- **Use the cloud when on-device AI isn't available** — for suggestions, replies, Look, and drawing your own picture tiles.
-- **Best quality (cloud first)** — the cloud answers first and the device is the backup (turning it on also turns on the switch above).
-- **Expressive cloud voice** — for speaking with a tone.
+- **Private** — only on the device. Nothing you type leaves it.
+- **Balanced** — on the device first; Gemini in the cloud only when the device can't (no on-device model). Also lets you draw your own picture tiles.
+- **Best quality** — Gemini in the cloud first, the device as backup.
+
+Separately, under **Voice**: **Expressive cloud voice** — for speaking with a tone; only the chosen sentence is sent.
 
 The badge at the top always shows where the last suggestion ran: **On this iPhone** / **In this browser**
 (on-device) or **Cloud**.
@@ -254,11 +255,11 @@ The badge at the top always shows where the last suggestion ran: **On this iPhon
 
 | Feature | On-device (Apple) | Cloud (Google Gemini) — only when… |
 |---|---|---|
-| Suggestions, instant replies, picture-tile sentences | Apple Foundation Models, through Firebase AI Logic | …the cloud switch is on **and** Apple's on-device model isn't available (iPhone without Apple Intelligence, Apple Intelligence turned off, or the model still downloading) — or **Best quality** is on, then the cloud goes first. Model: `gemini-3.5-flash-lite` |
+| Suggestions, instant replies, picture-tile sentences | Apple Foundation Models, through Firebase AI Logic | …you chose **Balanced** **and** Apple's on-device model isn't available (iPhone without Apple Intelligence, Apple Intelligence turned off, or the model still downloading) — or you chose **Best quality**, then the cloud goes first. Model: `gemini-3.5-flash-lite` |
 | Learned abbreviations ("sounds like you") | Stored and chosen on the iPhone | — (sent along only with a cloud request) |
 | Built-in picture tiles | Shipped with the app; no model at runtime | — |
-| Your own picture tiles | Your photo, cropped on the iPhone (cloud off) | …you tap **Make picture** with the cloud switch on: the name and the photo go to Gemini once. Model: `gemini-nano-banana-2.1`; the picture is then kept on the iPhone |
-| Look (photo) | Apple Vision reads the text in the photo | …the cloud switch is on **and** the photo has almost no text (e.g. a room): the photo goes to Gemini for a short description |
+| Your own picture tiles | Your photo, cropped on the iPhone (cloud off) | …you tap **Make picture** with **Balanced** or **Best quality**: the name and the photo go to Gemini once. Model: `gemini-nano-banana-2.1`; the picture is then kept on the iPhone |
+| Look (photo) | Apple Vision reads the text in the photo | …you chose **Balanced** **and** the photo has almost no text (e.g. a room): the photo goes to Gemini for a short description |
 | Calendar | Read from your calendar by the app, on the iPhone | — (it's sent along only if that suggestion falls back to the cloud) |
 | Where you are | Location on the iPhone; Apple turns it into a place name | — (sent along only on a cloud fallback) |
 | Text a carer | The message is expanded like any suggestion (same rule as above); Messages sends it when *you* tap Send | — |
@@ -270,10 +271,10 @@ The badge at the top always shows where the last suggestion ran: **On this iPhon
 
 | Feature | On-device (Chrome's Gemini Nano) | Cloud (Google Gemini) — only when… |
 |---|---|---|
-| Suggestions, instant replies, picture-tile sentences | Gemini Nano in Chrome (desktop, version 139+), through Firebase AI Logic | …the cloud switch is on **and** Nano isn't available in this browser (other browsers, phones, Nano not downloaded) — or **Best quality** is on, then the cloud goes first. With the switch off and no Nano, you can still speak what you type |
+| Suggestions, instant replies, picture-tile sentences | Gemini Nano in Chrome (desktop, version 139+), through Firebase AI Logic | …you chose **Balanced** **and** Nano isn't available in this browser (other browsers, phones, Nano not downloaded) — or you chose **Best quality**, then the cloud goes first. With the switch off and no Nano, you can still speak what you type |
 | Learned abbreviations ("sounds like you") | Stored and chosen in this browser | — (sent along only with a cloud request) |
-| Your own picture tiles | Your photo, cropped in the browser (cloud off); kept in IndexedDB | …you tap **Make picture** with the cloud switch on: the name and the photo go to Gemini once (`gemini-nano-banana-2.1`) |
-| Look (photo) | Gemini Nano reads the photo (needs Chrome's multimodal input) | …the cloud switch is on **and** Nano can't take images here. With neither, the camera button is hidden |
+| Your own picture tiles | Your photo, cropped in the browser (cloud off); kept in IndexedDB | …you tap **Make picture** with **Balanced** or **Best quality**: the name and the photo go to Gemini once (`gemini-nano-banana-2.1`) |
+| Look (photo) | Gemini Nano reads the photo (needs Chrome's multimodal input) | …you chose **Balanced** **and** Nano can't take images here. With neither, the camera button is hidden |
 | Hearing the other person (Listen) | The browser's speech recognition with on-device processing | never — browsers that can't do it on-device get no Listen button |
 | Speaking | The browser's built-in voice | …you picked **Warm / Urgent / Playful**, the cloud voice switch is on and you're online. Sent only the one sentence |
 | Sync | — | …you sign in |

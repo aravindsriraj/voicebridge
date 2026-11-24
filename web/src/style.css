@@ -319,3 +319,13 @@ a { color: var(--ink); }
   .app.pictures.tapped #options { height: auto; overflow: visible; }
   .app.pictures .board-group:first-child { margin-top: 0; }
 }
+
+/* Settings: one choice for where sentences are made */
+.choices { display: grid; gap: 4px; padding: 6px; }
+.choice { display: flex; gap: 12px; align-items: flex-start; padding: 10px; border-radius: 12px; cursor: pointer; }
+.choice:has(input:checked) { background: var(--mist); }
+.choice input { margin-top: 4px; width: 20px; height: 20px; accent-color: var(--sky); flex: none; }
+.choice span, .switch span { display: grid; gap: 2px; }
+.choice small, .switch small { color: var(--ink-soft); font-size: 13px; font-weight: 400; }
+.sent { margin-top: 8px; }
+.sent summary { cursor: pointer; color: var(--ink-soft); font-size: 14px; min-height: 32px; }

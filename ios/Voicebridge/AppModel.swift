@@ -204,7 +204,7 @@ final class AppModel: ObservableObject {
     private static func errorStatus(cloud: Bool) -> String {
         let device = Suggester.onDeviceStatus
         if !device.available && !cloud {
-            return "On-device AI isn't available (\(device.reason)). You can still speak what you typed, or turn on cloud suggestions in Settings."
+            return "On-device AI isn't available (\(device.reason)). You can still speak what you typed, or choose Balanced in Settings."
         }
         return "Couldn't get suggestions right now. You can still speak what you typed."
     }

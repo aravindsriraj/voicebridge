@@ -22,6 +22,13 @@ const TONES: { tone: Tone; label: string; icon: string }[] = [
   { tone: "joking", label: "Playful", icon: "smile" },
 ];
 
+/** Where sentences are made: Private = on-device only; Balanced = cloud when on-device isn't available; Best = cloud first. */
+const AI_MODES = [
+  { value: "private", title: "Private", text: "Only in this browser. Nothing you type leaves it." },
+  { value: "balanced", title: "Balanced", text: "In this browser first; Gemini in the cloud only when it can't." },
+  { value: "best", title: "Best quality", text: "Gemini in the cloud first, this browser as backup. What you type goes to Google." },
+];
+
 const ICONS: Record<string, string> = {
   gear: '<path d="M12 15.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7Z"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1Z"/>',
   lock: '<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>',
@@ -347,7 +354,7 @@ function renderMain(root: HTMLElement, cfg: Config, settings: Settings, device: 
         r.source !== "error"
           ? ""
           : device === "unavailable" && !settings.cloudSuggestions
-            ? "This browser can't run the AI privately. You can still speak what you typed, or turn on cloud suggestions in Settings."
+            ? "This browser can't run the AI privately. You can still speak what you typed, or choose Balanced in Settings."
             : "Couldn't get suggestions right now. You can still speak what you typed.";
       renderStage();
       renderChip();
@@ -388,7 +395,7 @@ function renderMain(root: HTMLElement, cfg: Config, settings: Settings, device: 
       const extra = literal.filter((l) => !sentences.some((o) => normalize(o.text) === normalize(l.text)));
       Object.assign(s, { thinking: false, options: [...sentences, ...extra], source: r.source });
       if (r.urgent && s.tone === "neutral") setTone("urgent");
-      s.status = r.source !== "error" ? "" : "Couldn't get sentences right now. Try again, or turn on cloud suggestions in Settings.";
+      s.status = r.source !== "error" ? "" : "Couldn't get sentences right now. Try again, or choose Balanced in Settings.";
       renderStage();
       renderChip();
     }, cfg.debounce_ms);
@@ -482,7 +489,7 @@ function renderMain(root: HTMLElement, cfg: Config, settings: Settings, device: 
         ${settings.cloudSuggestions ? `<button type="button" id="at-draw" class="secondary">Make picture</button>
           <button type="button" id="at-own" class="link-btn" hidden>Use my photo instead</button>
           <p class="muted small" id="at-consent">Make picture sends the name to Google's Gemini to draw it. The picture is then kept in this browser.</p>` : ""}
-        ${settings.cloudSuggestions ? "" : `<p class="muted small">To have Gemini draw the picture in the same style as the others, turn on the cloud in Settings. Without it, your photo or the name is used.</p>`}
+        ${settings.cloudSuggestions ? "" : `<p class="muted small">To have Gemini draw the picture in the same style as the others, choose Balanced or Best quality in Settings. Without it, your photo or the name is used.</p>`}
         ${st.persistent ? "" : `<p class="small rust">These tiles will be lost when you close this window.</p>`}
         <p class="small rust" id="at-error" role="alert"></p>
         <div class="actions"><button type="button" id="at-save" class="primary">Save tile</button><button type="button" id="at-cancel" class="link-btn">Cancel</button></div>
@@ -605,7 +612,7 @@ function renderMain(root: HTMLElement, cfg: Config, settings: Settings, device: 
       s.scene = await readScene(file, settings.cloudSuggestions, cfg);
       if (!s.scene) s.status = "Couldn't read anything in that photo.";
     } catch {
-      s.status = "Couldn't read that photo. Try again, or turn on cloud suggestions in Settings.";
+      s.status = "Couldn't read that photo. Try again, or choose Balanced in Settings.";
     }
     s.reading = false;
     s.replies = null; // the photo changes what fits
@@ -893,6 +900,9 @@ function renderMain(root: HTMLElement, cfg: Config, settings: Settings, device: 
 
   // ---------- settings ----------
   let settingsListeners: AbortController | undefined;
+  /** The two stored settings, shown as one choice. */
+  const aiMode = () => (settings.bestQuality ? "best" : settings.cloudSuggestions ? "balanced" : "private");
+
   function openSettings(focusId?: string) {
     const d = $<HTMLDialogElement>("settings");
     const scroll = d.querySelector(".settings-body")?.scrollTop ?? 0; // keep the place on re-render
@@ -907,7 +917,7 @@ function renderMain(root: HTMLElement, cfg: Config, settings: Settings, device: 
         <div class="settings-body">
           <section>
             <h3>About you</h3>
-            <p class="muted small">Helps suggestions use the right names and sound like you. Saved in this browser; used by the AI on this device, or sent with your request when cloud suggestions are on.</p>
+            <p class="muted small">Helps suggestions use the right names and sound like you. Saved in this browser; used by the AI on this device, or sent with your request with Balanced or Best quality.</p>
             <div class="card stack">
               <label class="field-label">Your name<input class="box" id="set-name" maxlength="500" value="${esc(p.name)}"></label>
               <label class="field-label">People in your life<input class="box" id="set-people" maxlength="500" placeholder="Meena (wife), Anu (daughter)" value="${esc(p.people)}"></label>
@@ -934,16 +944,26 @@ function renderMain(root: HTMLElement, cfg: Config, settings: Settings, device: 
           </section>
 
           <section>
-            <h3>Privacy</h3>
-            <div class="card">
-              <label class="switch"><input type="checkbox" id="set-cloud" ${settings.cloudSuggestions ? "checked" : ""}> <span>Use the cloud when on-device AI isn't available</span></label>
-              <label class="switch"><input type="checkbox" id="set-best" ${settings.bestQuality ? "checked" : ""}> <span>Best quality (cloud first)</span></label>
-              <label class="switch"><input type="checkbox" id="set-voice" ${settings.cloudVoice ? "checked" : ""}> <span>Expressive cloud voice</span></label>
+            <h3>Where your sentences are made</h3>
+            <div class="card choices" role="radiogroup" aria-label="Where your sentences are made">
+              ${AI_MODES.map(
+                (m) => `<label class="choice"><input type="radio" name="set-ai" value="${m.value}" ${aiMode() === m.value ? "checked" : ""}>
+                  <span><strong>${m.title}</strong><small>${m.text}</small></span></label>`,
+              ).join("")}
             </div>
-            <p class="muted small">Best quality: the most accurate sentences, from Gemini in the cloud, with this browser as backup. What you type always goes to Google. When it's off, suggestions stay in this browser whenever they can.</p>
-            <p class="muted small">In this browser: suggestions (when available), listening and the default voice. Sent to Google only if switched on: what you type, the recent conversation, your profile, quick phrases, your tile names, how you shorten words (learned examples) and Look photos, for suggestions; the name and photo of a picture tile when you tap Make picture; the one sentence you choose, for the expressive voice.</p>
+            <details class="sent">
+              <summary>What's sent to Google</summary>
+              <p class="muted small">Only with Balanced (when this browser can't make the sentence) or Best quality: what you type, the recent conversation, your profile, quick phrases, your picture tile names, how you shorten words, and Look photos. When you tap Make picture: that tile's name and photo. Listening always stays in this browser.</p>
+            </details>
           </section>
 
+
+          <section>
+            <h3>Voice</h3>
+            <div class="card">
+              <label class="switch"><input type="checkbox" id="set-voice" ${settings.cloudVoice ? "checked" : ""}> <span>Expressive cloud voice<small class="muted">For Warm, Urgent and Playful. Sends only the sentence you chose to Google.</small></span></label>
+            </div>
+          </section>
 
           <section>
             <h3>Your data</h3>
@@ -961,7 +981,8 @@ function renderMain(root: HTMLElement, cfg: Config, settings: Settings, device: 
     d.querySelector(".settings-body")!.scrollTop = scroll;
     if (focusId) q(focusId)?.focus();
     const persist = () => {
-      settings.cloudSuggestions = q<HTMLInputElement>("set-cloud")!.checked;
+      const mode = d.querySelector<HTMLInputElement>('input[name="set-ai"]:checked')?.value ?? "private";
+      settings.cloudSuggestions = mode !== "private";
       settings.cloudVoice = q<HTMLInputElement>("set-voice")!.checked;
       Object.assign(data.profile, {
         name: q<HTMLInputElement>("set-name")!.value,
@@ -970,7 +991,7 @@ function renderMain(root: HTMLElement, cfg: Config, settings: Settings, device: 
         style: q<HTMLInputElement>("set-style")!.value,
       });
       saveSettings(settings);
-      settings.bestQuality = q<HTMLInputElement>("set-best")!.checked;
+      settings.bestQuality = mode === "best";
       saveSettings(settings);
       generate = makeGenerate(settings.cloudSuggestions, cfg, settings.bestQuality);
       updateLook();
@@ -996,13 +1017,6 @@ function renderMain(root: HTMLElement, cfg: Config, settings: Settings, device: 
       persist();
       openSettings("set-new");
     };
-    // Best quality needs the cloud; turning the cloud off also turns Best quality off.
-    q("set-best")?.addEventListener("change", () => {
-      if (q<HTMLInputElement>("set-best")!.checked) q<HTMLInputElement>("set-cloud")!.checked = true;
-    }, { signal });
-    q("set-cloud")?.addEventListener("change", () => {
-      if (!q<HTMLInputElement>("set-cloud")!.checked) q<HTMLInputElement>("set-best")!.checked = false;
-    }, { signal });
     d.addEventListener("change", persist, { signal });
     // Enter acts on the field it was pressed in.
     d.addEventListener("keydown", (e) => {

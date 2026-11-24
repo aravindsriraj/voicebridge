@@ -10,6 +10,12 @@ struct SettingsView: View {
     @AppStorage("cloudSuggestions") private var cloudSuggestions = false
     @AppStorage("bestQuality") private var bestQuality = false
     @AppStorage("cloudVoice") private var cloudVoice = false
+
+    /// The two stored settings, shown as one choice.
+    private var aiMode: Binding<AIMode> {
+        Binding(get: { bestQuality ? .best : cloudSuggestions ? .balanced : .privateOnly },
+                set: { cloudSuggestions = $0 != .privateOnly; bestQuality = $0 == .best })
+    }
     @AppStorage("toolCalendar") private var toolCalendar = false
     @AppStorage("toolLocation") private var toolLocation = false
     @State private var pickingContact = false
@@ -34,7 +40,7 @@ struct SettingsView: View {
             } header: {
                 Text("About you")
             } footer: {
-                Text("Helps suggestions use the right names and sound like you. Saved on this iPhone; sent with your request only when cloud suggestions are on.")
+                Text("Helps suggestions use the right names and sound like you. Saved on this iPhone; sent with your request only with Balanced or Best quality.")
             }
             .listRowBackground(Theme.card)
 
@@ -69,7 +75,7 @@ struct SettingsView: View {
             } header: {
                 Text("Let suggestions use")
             } footer: {
-                Text("Read on this iPhone when a suggestion needs them, like your next appointment or where you are. Your location is turned into a place name by Apple. When cloud suggestions are on, what these read may be sent with a request.")
+                Text("Read on this iPhone when a suggestion needs them, like your next appointment or where you are. Your location is turned into a place name by Apple. With Balanced or Best quality, what these read may be sent with a request.")
             }
             .listRowBackground(Theme.card)
 
@@ -87,15 +93,36 @@ struct SettingsView: View {
             .listRowBackground(Theme.card)
 
             Section {
-                Toggle("Use the cloud when on-device AI isn't available", isOn: $cloudSuggestions)
-                    .onChange(of: cloudSuggestions) { _, on in if !on { bestQuality = false } }
-                Toggle("Best quality (cloud first)", isOn: $bestQuality)
-                    .onChange(of: bestQuality) { _, on in if on { cloudSuggestions = true } }
-                Toggle("Expressive cloud voice", isOn: $cloudVoice)
+                Picker("Where your sentences are made", selection: aiMode) {
+                    ForEach(AIMode.allCases) { m in
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(m.title)
+                            Text(m.text).font(.footnote).foregroundStyle(Theme.inkSoft)
+                        }
+                        .tag(m)
+                    }
+                }
+                .pickerStyle(.inline)
+                .labelsHidden()
+                DisclosureGroup("What's sent to Google") {
+                    Text("Only with Balanced (when this iPhone can't make the sentence) or Best quality: what you type, the recent conversation, your profile, quick phrases, your picture tile names, how you shorten words, and Look photos with little text. When you tap Make picture: that tile's name and photo. Listening always stays on this iPhone.")
+                        .font(.footnote).foregroundStyle(Theme.inkSoft)
+                }
             } header: {
-                Text("Privacy")
+                Text("Where your sentences are made")
+            }
+            .listRowBackground(Theme.card)
+
+            Section {
+                Toggle("Expressive cloud voice", isOn: $cloudVoice)
+                if model.speaker.hasPersonalVoice {
+                    Label("Speaking in your Personal Voice", systemImage: "person.wave.2")
+                        .foregroundStyle(Theme.sage)
+                }
+            } header: {
+                Text("Voice")
             } footer: {
-                Text("Best quality: the most accurate sentences, from Gemini in the cloud, with this iPhone as backup. What you type always goes to Google. When it's off, suggestions stay on this iPhone whenever they can.\n\nOn this iPhone: suggestions (when available), listening and your voice. Sent to Google only if switched on: what you type, the recent conversation, your profile, quick phrases, your tile names, how you shorten words (learned examples) and Look photos with little text, for suggestions; the name and photo of a picture tile when you tap Make picture; the one sentence you choose, for the expressive voice.")
+                Text("Expressive cloud voice is for Warm, Urgent and Playful, and sends only the sentence you chose to Google. With a Personal Voice, Voicebridge always speaks in your own voice, on this iPhone.")
             }
             .listRowBackground(Theme.card)
 
@@ -160,5 +187,21 @@ struct SettingsView: View {
                 .labelsHidden()
         }
         .padding(.vertical, 2)
+    }
+}
+
+/// Where sentences are made: Private = on-device only; Balanced = cloud when on-device isn't available; Best = cloud first.
+enum AIMode: String, CaseIterable, Identifiable {
+    case privateOnly, balanced, best
+    var id: Self { self }
+    var title: String {
+        switch self { case .privateOnly: "Private"; case .balanced: "Balanced"; case .best: "Best quality" }
+    }
+    var text: String {
+        switch self {
+        case .privateOnly: "Only on this iPhone. Nothing you type leaves it."
+        case .balanced: "On this iPhone first; Gemini in the cloud only when it can't."
+        case .best: "Gemini in the cloud first, this iPhone as backup. What you type goes to Google."
+        }
     }
 }

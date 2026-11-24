@@ -51,7 +51,7 @@ struct AddTileView: View {
                     }
                 }
                 if !cloud {
-                    Text("To have Gemini draw the picture in the same style as the others, turn on the cloud in Settings. Without it, your photo or the name is used.")
+                    Text("To have Gemini draw the picture in the same style as the others, choose Balanced or Best quality in Settings. Without it, your photo or the name is used.")
                         .font(.footnote).foregroundStyle(Theme.inkSoft)
                 }
                 if !error.isEmpty {
