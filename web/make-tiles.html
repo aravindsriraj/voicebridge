@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>Make tiles (dev)</title>
+<style>body{font:14px system-ui;margin:16px}#out{display:grid;grid-template-columns:repeat(auto-fill,140px);gap:12px}
+figure{margin:0;text-align:center}img{width:128px;height:128px;border:1px solid #ccc}</style></head>
+<body>
+<h1>Built-in picture tiles</h1>
+<p>Dev only. Draws every tile in shared/tiles.json (or <code>?only=id</code>) and saves it to public/tiles/.</p>
+<p id="status"></p><div id="out"></div>
+<script type="module">
+import tiles from "../shared/tiles.json";
+import defaults from "../shared/defaults.json";
+import { makeTileImage } from "./src/tile-art.ts";
+const only = new URLSearchParams(location.search).get("only")?.split(",");
+const todo = tiles.tiles.filter((t) => !only || only.includes(t.id));
+const status = document.getElementById("status");
+let done = 0;
+async function draw(t) {
+  try {
+    let img;
+    for (let attempt = 0; !img; attempt++) {
+      try { img = await makeTileImage(t.label, tiles.style, defaults.image_model); }
+      catch (e) {
+        if (!/429/.test(e.message) || attempt >= 1000) throw e;
+        status.textContent = `Rate limited on ${t.label}; waiting 60 s… (try ${attempt + 1})`;
+        await new Promise((r) => setTimeout(r, 60000));
+      }
+    }
+    await fetch(`/__save-tile?id=${t.id}`, { method: "POST", body: img.data });
+    document.getElementById("out").insertAdjacentHTML("beforeend",
+      `<figure><img src="data:${img.mimeType};base64,${img.data}" alt=""><figcaption>${t.label}</figcaption></figure>`);
+  } catch (e) {
+    document.getElementById("out").insertAdjacentHTML("beforeend", `<figure><figcaption>${t.label}: ${e.message}</figcaption></figure>`);
+  }
+  status.textContent = `Drawn ${++done}/${todo.length}…`;
+}
+for (const t of todo) await draw(t); // one at a time: the image model's rate limit is low
+status.textContent = `Done: ${done}.`;
+window.__tilesDone = true;
+</script>
+</body></html>
