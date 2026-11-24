@@ -70,8 +70,9 @@ struct ContentView: View {
                     .padding(.vertical, 12)
                 }
                 .scrollDismissesKeyboard(.interactively)  // scroll to see more phrases
-                .frame(maxHeight: model.mode == .pictures ? 400 : .infinity)
-                .fixedSize(horizontal: false, vertical: model.mode == .pictures)
+                // Fixed height in Pictures: the grid below never moves while sentences arrive,
+                // so the next tap lands on the picture the person aimed at.
+                .frame(height: model.mode == .pictures ? 280 : nil)
                 if model.mode == .pictures {
                     Divider()
                     ScrollView {

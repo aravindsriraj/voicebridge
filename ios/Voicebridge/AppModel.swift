@@ -190,7 +190,9 @@ final class AppModel: ObservableObject {
             }
             guard let self, !Task.isCancelled, id == self.requestID else { return }
             self.thinking = false
-            self.options = r.options.filter { !$0.literal } + (literal.map { [$0] } ?? [])
+            let sentences = r.options.filter { !$0.literal }
+            let extra = literal.flatMap { l in sentences.contains { normalize($0.text) == normalize(l.text) } ? nil : l }
+            self.options = sentences + (extra.map { [$0] } ?? [])
             if r.urgent && self.tone == .neutral { self.tone = .urgent }
             self.source = r.source
             self.status = r.source == .error ? Self.errorStatus(cloud: cloud) : ""

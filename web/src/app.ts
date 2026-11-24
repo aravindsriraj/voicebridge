@@ -1,4 +1,4 @@
-import { buildPrompt, buildReplyPrompt, buildTilesPrompt, recordLearned, keystrokeSavings, topPhrases, type Config, type Option, type Tone, type Turn } from "./core";
+import { buildPrompt, buildReplyPrompt, buildTilesPrompt, normalize, recordLearned, keystrokeSavings, topPhrases, type Config, type Option, type Tone, type Turn } from "./core";
 import { initOnDevice, makeGenerate, onDeviceAvailability, onDeviceImageAvailability, type Generate, type Source } from "./ai";
 import { readScene, SCENE_TTL_MS, type Scene } from "./look";
 import { createLatest } from "./latest";
@@ -378,7 +378,9 @@ function renderMain(root: HTMLElement, cfg: Config, settings: Settings, device: 
         }, buildTilesPrompt(input, labels, cfg)),
       );
       if (!r || !fresh() || !s.thinking) return;
-      Object.assign(s, { thinking: false, options: [...r.options.filter((o) => !o.literal), ...literal], source: r.source });
+      const sentences = r.options.filter((o) => !o.literal);
+      const extra = literal.filter((l) => !sentences.some((o) => normalize(o.text) === normalize(l.text)));
+      Object.assign(s, { thinking: false, options: [...sentences, ...extra], source: r.source });
       if (r.urgent && s.tone === "neutral") setTone("urgent");
       s.status = r.source !== "error" ? "" : "Couldn't get sentences right now. Try again, or turn on cloud suggestions in Settings.";
       renderStage();
