@@ -261,21 +261,17 @@ a { color: var(--ink); }
 .scene-text { margin: 2px 0 0; font-size: 0.9rem; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 
 /* Pictures mode */
-.mode-btn { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 12px; border-radius: 999px;
-  border: 1px solid var(--line); background: var(--card); color: var(--ink); font: 600 14px var(--ui); cursor: pointer; }
-.mode-btn svg { width: 18px; height: 18px; }
-.mode-btn[aria-pressed="true"] { border-color: var(--sky); color: var(--sky); }
 .strip { display: flex; align-items: center; gap: 8px; overflow-x: auto; padding-bottom: 4px; }
 .strip-tile { flex: none; width: 56px; height: 56px; padding: 4px; border-radius: 12px; border: 1px solid var(--line);
   background: var(--card); cursor: pointer; }
 .strip-tile img { width: 100%; height: 100%; object-fit: contain; border-radius: 8px; }
 .board-group { margin: 18px 0 8px; font: 600 14px var(--ui); color: var(--ink-soft); }
-.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 10px; }
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(76px, 1fr)); gap: 10px; }
 .pic { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 6px 4px 8px; border-radius: 14px;
   border: 1px solid var(--line); background: var(--card); color: var(--ink); font: 500 13px var(--ui); cursor: pointer; }
 .pic img { width: 64px; height: 64px; object-fit: contain; border-radius: 10px; background: #fff; }
 .pic:active { transform: scale(0.97); }
-.pic:focus-visible, .strip-tile:focus-visible, .mode-btn:focus-visible { outline: 3px solid var(--sky); outline-offset: 2px; }
+.pic:focus-visible, .strip-tile:focus-visible { outline: 3px solid var(--sky); outline-offset: 2px; }
 .pic-wrap { position: relative; display: grid; }
 .pic-del { position: absolute; top: -6px; right: -6px; width: 28px; height: 28px; border-radius: 999px; border: 1px solid var(--line);
   background: var(--card); color: var(--ink-soft); display: grid; place-items: center; cursor: pointer; }
@@ -287,9 +283,22 @@ a { color: var(--ink); }
 .add-tile input:not([type=file]), .add-tile select { min-height: 44px; padding: 0 12px; border-radius: 12px; border: 1px solid var(--line);
   background: var(--card); color: var(--ink); font: inherit; font-weight: 400; }
 .at-row { display: flex; align-items: center; gap: 16px; }
-.at-preview { width: 96px; height: 96px; flex: none; border-radius: 14px; background: var(--mist); display: grid; place-items: center;
+.at-preview { width: 96px; height: 96px; flex: none; border-radius: 14px; background: var(--mist); border: 2px dashed var(--line); color: var(--ink-soft); display: grid; place-items: center;
   font-weight: 600; text-align: center; overflow: hidden; }
 .at-preview img { width: 100%; height: 100%; object-fit: cover; }
 .at-photo { display: inline-flex !important; grid-auto-flow: column; align-items: center; gap: 8px; color: var(--sky); cursor: pointer; }
 .at-photo svg { width: 20px; height: 20px; }
 .rust { color: var(--rust); }
+.seg { display: inline-flex; padding: 3px; gap: 2px; border-radius: 999px; background: var(--mist); border: 1px solid var(--line); }
+.seg button { display: inline-flex; align-items: center; gap: 6px; min-height: 38px; padding: 0 12px; border: 0; border-radius: 999px;
+  background: none; color: var(--ink-soft); font: 600 14px var(--ui); cursor: pointer; }
+.seg button svg { width: 18px; height: 18px; }
+.seg button[aria-checked="true"] { background: var(--card); color: var(--ink); box-shadow: 0 1px 3px rgb(0 0 0 / 0.12); }
+.seg button:focus-visible { outline: 3px solid var(--sky); outline-offset: 1px; }
+/* Pictures: the strip and sentences stay in view; only the picture grid scrolls. */
+.app.pictures { height: 100dvh; min-height: 0; }
+.app.pictures .stage { display: flex; flex-direction: column; min-height: 0; overflow: hidden; }
+.app.pictures #board { flex: 1; min-height: 0; overflow-y: auto; margin: 0 -20px; padding: 0 20px 16px; }
+@media (max-width: 480px) { .seg button span { display: none; } .seg button { padding: 0 12px; } }
+.stage > div:empty { display: none; } /* empty placeholders (partner, scene…) leave no gaps */
+@media (max-width: 480px) { .pic img { width: 56px; height: 56px; } }

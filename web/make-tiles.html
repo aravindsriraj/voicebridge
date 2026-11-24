@@ -19,7 +19,7 @@ async function draw(t) {
   try {
     let img;
     for (let attempt = 0; !img; attempt++) {
-      try { img = await makeTileImage(t.label, tiles.style, defaults.image_model); }
+      try { img = await makeTileImage(t.subject ?? t.label, tiles.style, defaults.image_model); }
       catch (e) {
         if (!/429/.test(e.message) || attempt >= 1000) throw e;
         status.textContent = `Rate limited on ${t.label}; waiting 60 s… (try ${attempt + 1})`;

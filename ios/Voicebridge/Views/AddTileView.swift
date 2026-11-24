@@ -13,6 +13,7 @@ struct AddTileView: View {
     @State private var drawing = false
     @State private var error = ""
     @State private var picking: ContentView.PhotoSource?
+    @FocusState private var nameFocused: Bool
 
     private var trimmed: String { label.trimmingCharacters(in: .whitespacesAndNewlines) }
 
@@ -21,6 +22,7 @@ struct AddTileView: View {
             Form {
                 Section {
                     TextField("Name, like “Bruno” or “my mug”", text: $label)
+                        .focused($nameFocused)
                     Picker("Group", selection: $group) {
                         ForEach(TileCatalog.groups, id: \.self) { Text($0) }
                     }
@@ -48,10 +50,15 @@ struct AddTileView: View {
                              + "The picture is then kept on this iPhone and works offline.")
                     }
                 }
+                if !cloud {
+                    Text("To have Gemini draw the picture in the same style as the others, turn on the cloud in Settings. Without it, your photo or the name is used.")
+                        .font(.footnote).foregroundStyle(Theme.inkSoft)
+                }
                 if !error.isEmpty {
                     Text(error).font(.footnote).foregroundStyle(Theme.rust)
                 }
             }
+            .onAppear { nameFocused = true }
             .navigationTitle("New picture tile")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

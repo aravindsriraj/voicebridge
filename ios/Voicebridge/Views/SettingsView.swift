@@ -89,13 +89,13 @@ struct SettingsView: View {
             Section {
                 Toggle("Use the cloud when on-device AI isn't available", isOn: $cloudSuggestions)
                     .onChange(of: cloudSuggestions) { _, on in if !on { bestQuality = false } }
-                Toggle("Best quality: Gemini in the cloud first, this iPhone as backup", isOn: $bestQuality)
+                Toggle("Best quality (cloud first)", isOn: $bestQuality)
                     .onChange(of: bestQuality) { _, on in if on { cloudSuggestions = true } }
                 Toggle("Expressive cloud voice", isOn: $cloudVoice)
             } header: {
                 Text("Privacy")
             } footer: {
-                Text("Best quality gives the most accurate sentences; what you type goes to Google every time. Off: suggestions stay on this iPhone whenever they can.\n\nOn this iPhone: suggestions (when available), listening and your voice. Sent to Google only if switched on: what you type, the recent conversation, your profile, quick phrases and Look photos with little text, for suggestions; the one sentence you choose, for the expressive voice.")
+                Text("Best quality: the most accurate sentences, from Gemini in the cloud, with this iPhone as backup. What you type always goes to Google. When it's off, suggestions stay on this iPhone whenever they can.\n\nOn this iPhone: suggestions (when available), listening and your voice. Sent to Google only if switched on: what you type, the recent conversation, your profile, quick phrases and Look photos with little text, for suggestions; the one sentence you choose, for the expressive voice.")
             }
             .listRowBackground(Theme.card)
 
@@ -106,12 +106,12 @@ struct SettingsView: View {
                 }
                 .disabled(cleared)
                 if !store.data.spokenCounts.isEmpty || !(store.data.learned ?? []).isEmpty {
-                    Button("Forget learned phrases") { store.data.spokenCounts = [:]; store.data.learned = [] }
+                    Button("Forget what it learned") { store.data.spokenCounts = [:]; store.data.learned = [] }
                 }
             } header: {
                 Text("Your data")
             } footer: {
-                Text("Conversations stay in memory only and are never saved or synced. Sentences you say often are learned on this iPhone and added to your quick phrases.")
+                Text("Conversations stay in memory only and are never saved or synced. Sentences you say often, and how you shorten words, are learned on this iPhone to make suggestions sound like you. Never synced.")
             }
             .listRowBackground(Theme.card)
 

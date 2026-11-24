@@ -163,7 +163,10 @@ function renderMain(root: HTMLElement, cfg: Config, settings: Settings, device: 
       <header class="top">
         <span id="chip"></span>
         <span class="top-actions">
-          <button class="mode-btn" id="mode" aria-pressed="false">${icon("pictures")}<span>Pictures</span></button>
+          <span class="seg" id="mode" role="radiogroup" aria-label="Talk with">
+            <button role="radio" data-mode="letters" aria-checked="true" aria-label="Letters">${icon("bubble")}<span>Letters</span></button>
+            <button role="radio" data-mode="pictures" aria-checked="false" aria-label="Pictures">${icon("pictures")}<span>Pictures</span></button>
+          </span>
           <button class="icon-btn" id="look" aria-label="Look: use a photo for suggestions" hidden>${icon("camera")}</button>
           <input type="file" id="look-file" accept="image/*" capture="environment" hidden>
           ${listen ? `<button class="listen" id="listen" aria-pressed="false">${icon("ear")}<span>Listen</span></button>` : ""}
@@ -249,6 +252,10 @@ function renderMain(root: HTMLElement, cfg: Config, settings: Settings, device: 
       ? `<div class="strip">${s.tapped.map((t, i) => `<button class="strip-tile" data-index="${i}" aria-label="Remove ${esc(t.label)}"><img src="${t.src}" alt=""></button>`).join("")}<button class="icon-btn" id="strip-clear" aria-label="Clear pictures">${icon("x")}</button></div>`
       : "";
     const empty = !pictures && !s.typed.trim() && s.options.length === 0 && !s.thinking;
+    const pictureHint =
+      pictures && !s.tapped.length && !s.options.length && !s.thinking
+        ? `<p class="hint">Tap pictures in order, like <strong>me</strong>, <strong>drink</strong>, <strong>tea</strong>. Your sentence appears here.</p>`
+        : "";
     const replyLabel =
       s.mode === "reply" && !s.typed.trim() && (s.options.length || s.thinking)
         ? `<p class="reply-label">Reply to: “${esc(s.partner)}”</p>`
@@ -259,7 +266,7 @@ function renderMain(root: HTMLElement, cfg: Config, settings: Settings, device: 
           .slice(0, 8)
           .map((p) => tile({ text: p, literal: false }))
           .join("")
-      : replyLabel +
+      : pictureHint + replyLabel +
         s.options.map(tile).join("") +
         (s.thinking && s.options.length === 0
           ? `<p class="thinking"><span class="spinner"></span>${s.mode === "reply" ? "Finding replies" : "Finding sentences"}</p>`
@@ -396,9 +403,8 @@ function renderMain(root: HTMLElement, cfg: Config, settings: Settings, device: 
   function setInput(mode: InputMode) {
     s.input = mode;
     const pictures = mode === "pictures";
-    const btn = $("mode");
-    btn.setAttribute("aria-pressed", String(pictures));
-    btn.innerHTML = `${icon(pictures ? "bubble" : "pictures")}<span>${pictures ? "Letters" : "Pictures"}</span>`;
+    root.querySelectorAll<HTMLButtonElement>("#mode [data-mode]").forEach((b) => b.setAttribute("aria-checked", String(b.dataset.mode === mode)));
+    root.querySelector(".app")!.classList.toggle("pictures", pictures);
     $("board").hidden = !pictures;
     root.querySelector<HTMLElement>(".field")!.hidden = pictures;
     if (pictures) renderBoard();
@@ -408,7 +414,10 @@ function renderMain(root: HTMLElement, cfg: Config, settings: Settings, device: 
     renderChip();
     if (!pictures) typedEl.focus();
   }
-  $("mode").addEventListener("click", () => setInput(s.input === "pictures" ? "letters" : "pictures"));
+  $("mode").addEventListener("click", (e) => {
+    const m = (e.target as HTMLElement).closest<HTMLElement>("[data-mode]")?.dataset.mode as InputMode | undefined;
+    if (m && m !== s.input) setInput(m);
+  });
   $("board").addEventListener("click", async (e) => {
     const target = e.target as HTMLElement;
     if (target.closest("#add-tile-btn")) return openAddTile();
@@ -463,9 +472,10 @@ function renderMain(root: HTMLElement, cfg: Config, settings: Settings, device: 
         ${settings.cloudSuggestions ? `<button type="button" id="at-draw" class="secondary">Make picture</button>
           <button type="button" id="at-own" class="link-btn" hidden>Use my photo instead</button>
           <p class="muted small" id="at-consent">Make picture sends the name to Google's Gemini to draw it. The picture is then kept in this browser.</p>` : ""}
+        ${settings.cloudSuggestions ? "" : `<p class="muted small">To have Gemini draw the picture in the same style as the others, turn on the cloud in Settings. Without it, your photo or the name is used.</p>`}
         ${st.persistent ? "" : `<p class="small rust">These tiles will be lost when you close this window.</p>`}
         <p class="small rust" id="at-error" role="alert"></p>
-        <div class="actions"><button value="cancel" class="link-btn">Cancel</button><button type="button" id="at-save" class="primary">Save</button></div>
+        <div class="actions"><button type="button" id="at-save" class="primary">Save tile</button><button value="cancel" class="link-btn">Cancel</button></div>
       </form>`;
     const q = <T extends HTMLElement>(id: string) => dlg.querySelector<T>(`#${id}`)!;
     const label = () => q<HTMLInputElement>("at-label").value.trim();
@@ -909,10 +919,10 @@ function renderMain(root: HTMLElement, cfg: Config, settings: Settings, device: 
             <h3>Privacy</h3>
             <div class="card">
               <label class="switch"><input type="checkbox" id="set-cloud" ${settings.cloudSuggestions ? "checked" : ""}> <span>Use the cloud when on-device AI isn't available</span></label>
-              <label class="switch"><input type="checkbox" id="set-best" ${settings.bestQuality ? "checked" : ""}> <span>Best quality: Gemini in the cloud answers first, this browser is the backup</span></label>
+              <label class="switch"><input type="checkbox" id="set-best" ${settings.bestQuality ? "checked" : ""}> <span>Best quality (cloud first)</span></label>
               <label class="switch"><input type="checkbox" id="set-voice" ${settings.cloudVoice ? "checked" : ""}> <span>Expressive cloud voice</span></label>
             </div>
-            <p class="muted small">Best quality gives the most accurate sentences; what you type goes to Google every time. Off: suggestions stay in this browser whenever they can.</p>
+            <p class="muted small">Best quality: the most accurate sentences, from Gemini in the cloud, with this browser as backup. What you type always goes to Google. When it's off, suggestions stay in this browser whenever they can.</p>
             <p class="muted small">In this browser: suggestions (when available), listening and the default voice. Sent to Google only if switched on: what you type, the recent conversation, your profile, quick phrases and Look photos, for suggestions; the one sentence you choose, for the expressive voice.</p>
           </section>
 
@@ -921,9 +931,9 @@ function renderMain(root: HTMLElement, cfg: Config, settings: Settings, device: 
             <h3>Your data</h3>
             <div class="card actions">
               <button type="button" class="secondary" id="set-clear-convo">Clear this conversation</button>
-              ${learned ? `<button type="button" class="secondary" id="set-forget">Forget learned phrases</button>` : ""}
+              ${learned ? `<button type="button" class="secondary" id="set-forget">Forget what it learned</button>` : ""}
             </div>
-            <p class="muted small">Conversations stay in memory only and are never saved or synced.</p>
+            <p class="muted small">Conversations stay in memory only and are never saved or synced. Sentences you say often, and how you shorten words, are learned in this browser to make suggestions sound like you.</p>
           </section>
 
           <p class="dev-link"><a href="#eval">For developers: run the evaluation</a></p>

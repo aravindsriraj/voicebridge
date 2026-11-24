@@ -13,12 +13,14 @@
     {
       "id": "me",
       "label": "me",
-      "group": "People"
+      "group": "People",
+      "subject": "a person pointing at their own chest"
     },
     {
       "id": "you",
       "label": "you",
-      "group": "People"
+      "group": "People",
+      "subject": "a friendly adult pointing a finger toward the viewer"
     },
     {
       "id": "family",
@@ -153,12 +155,14 @@
     {
       "id": "wait",
       "label": "wait",
-      "group": "Answers"
+      "group": "Answers",
+      "subject": "an hourglass"
     },
     {
       "id": "again",
       "label": "again",
-      "group": "Answers"
+      "group": "Answers",
+      "subject": "two curved arrows going round in a circle"
     }
   ]
 }

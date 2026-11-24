@@ -30,6 +30,14 @@ struct ContentView: View {
     var body: some View {
         VStack(spacing: 0) {
                 header
+                Picker("Talk with", selection: $model.mode) {
+                    Label("Letters", systemImage: "keyboard").tag(AppModel.InputMode.letters)
+                    Label("Pictures", systemImage: "square.grid.2x2").tag(AppModel.InputMode.pictures)
+                }
+                .pickerStyle(.segmented)
+                .padding(.horizontal, 20)
+                .padding(.bottom, 6)
+                .onChange(of: model.mode) { _, mode in typing = mode == .letters }
                 ScrollView {
                     VStack(alignment: .leading, spacing: 18) {
                         if listener.isOn && !listener.partial.isEmpty {
@@ -47,9 +55,14 @@ struct ContentView: View {
                         }
                         if model.reading || model.currentScene != nil { sceneChip }
                         if model.mode == .pictures {
-                            if !model.tapped.isEmpty { TappedStrip(model: model) }
-                            if !model.tapped.isEmpty || model.thinking { suggestions }
-                            PictureGrid(model: model)
+                            // The strip and sentences stay in view; only the grid below scrolls.
+                            if model.tapped.isEmpty && !model.thinking && model.options.isEmpty {
+                                Text("Tap pictures in order, like **me**, **drink**, **tea**. Your sentence appears here.")
+                                    .foregroundStyle(Theme.inkSoft)
+                            } else {
+                                if !model.tapped.isEmpty { TappedStrip(model: model) }
+                                suggestions
+                            }
                         } else if isEmpty { home } else { suggestions }
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
@@ -57,6 +70,14 @@ struct ContentView: View {
                     .padding(.vertical, 12)
                 }
                 .scrollDismissesKeyboard(.interactively)  // scroll to see more phrases
+                .frame(maxHeight: model.mode == .pictures ? 400 : .infinity)
+                .fixedSize(horizontal: false, vertical: model.mode == .pictures)
+                if model.mode == .pictures {
+                    Divider()
+                    ScrollView {
+                        PictureGrid(model: model).padding(.horizontal, 20).padding(.vertical, 12)
+                    }
+                }
                 if model.mode == .pictures {
                     ToneBar(tone: $model.tone).padding(.horizontal, 16).padding(.vertical, 10)
                         .background(Theme.card, ignoresSafeAreaEdges: .bottom)
@@ -88,13 +109,7 @@ struct ContentView: View {
         HStack {
             PrivacyChip(source: model.source)
             Spacer()
-            Picker("Input", selection: $model.mode) {
-                Image(systemName: "character.cursor.ibeam").accessibilityLabel("Letters").tag(AppModel.InputMode.letters)
-                Image(systemName: "photo.on.rectangle").accessibilityLabel("Pictures").tag(AppModel.InputMode.pictures)
-            }
-            .pickerStyle(.segmented)
-            .frame(width: 96)
-            .onChange(of: model.mode) { _, mode in typing = mode == .letters }
+
             Menu {
                 Button("Take a photo", systemImage: "camera") { photoSource = .camera }
                 Button("Choose a photo", systemImage: "photo") { photoSource = .library }
