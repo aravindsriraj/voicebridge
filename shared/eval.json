@@ -654,13 +654,13 @@
     {
       "partner": "Where are you?",
       "typed": "whr am i",
-      "expected": "later: Apollo",
+      "expected": "later: City Hospital",
       "style": "tool",
       "area": "tool",
       "check": {
         "kind": "later",
         "texts": [
-          "Apollo"
+          "City Hospital"
         ]
       }
     },

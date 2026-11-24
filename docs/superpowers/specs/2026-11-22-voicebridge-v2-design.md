@@ -126,7 +126,7 @@ toggles trigger the system permission prompts there, never mid-conversation.
 |---|---|---|---|
 | `now` | — | "Tuesday 24 November 2026, 3:40 pm" | system clock |
 | `nextEvents` | `days` (1–7, default 2) | up to 5 events: title, start, location | EventKit (full-access read) |
-| `whereAmI` | — | "Apollo Hospital, Greams Road, Chennai" (name/street/area/city) | Core Location one-shot + reverse geocoding (Apple's service) |
+| `whereAmI` | — | "City Hospital, Main Road, Chennai" (name/street/area/city) | Core Location one-shot + reverse geocoding (Apple's service) |
 | `messageCarer` | `name`, `message` | "Draft ready for Meena." / "No carer called X." | app's "People to text" list |
 
 - **Tool facts (user decision):** the first suggestion is always the plainest expansion of what was

@@ -22,13 +22,13 @@ private struct EvalRow: Codable, Identifiable {
 /// Fixed stand-ins so tool runs are repeatable: an appointment, a place, a time, two carers.
 private enum Stub {
     static let carers = [Carer(name: "Meena", phone: "+910000000001"), Carer(name: "Anu", phone: "+910000000002")]
-    static let event = "Appointment with Dr. Rao, Thursday 26 November, 3:00 pm, Apollo Hospital"
+    static let event = "Appointment with Dr. Rao, Thursday 26 November, 3:00 pm, City Hospital"
     static let now = Calendar.current.date(from: DateComponents(year: 2026, month: 11, day: 24, hour: 16, minute: 10))!
     /// Same choice as the app (ToolChoice), with stand-in sources.
     static func tools(typed: String, log: ToolLog) -> [any FoundationModels.Tool] {
         let want = ToolChoice.wants(typed)
         var tools: [any FoundationModels.Tool] = []
-        if want.place { tools.append(WhereAmITool(place: { "Apollo Hospital, Greams Road, Chennai" }, log: log)) }
+        if want.place { tools.append(WhereAmITool(place: { "City Hospital, Main Road, Chennai" }, log: log)) }
         return tools
     }
 

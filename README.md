@@ -164,12 +164,12 @@ instantly. Listening pauses while Voicebridge speaks, so it never hears itself.
 ### 9. Your calendar (iPhone)
 Settings → **Let suggestions use → Calendar**. Then:
 - `apt` → *"I have an appointment."* · *"The appointment is on Thursday, November 26, at 3:00 p.m."*
-- `whn s my apt` → *"When is my appointment?"* · *"My appointment is on Thursday … at Apollo Hospital."*
+- `whn s my apt` → *"When is my appointment?"* · *"My appointment is on Thursday … at City Hospital."*
 
 The first suggestion never adds anything you didn't type; real details appear in the 2nd and 3rd.
 
 ### 10. Where you are (iPhone)
-Settings → **Where I am**. Then `whr am i` → *"Where am I?"* · *"I am at Apollo Hospital, Greams Road,
+Settings → **Where I am**. Then `whr am i` → *"Where am I?"* · *"I am at City Hospital, Main Road,
 Chennai."* This uses an **on-device tool the model calls** (function calling). If the model doesn't call
 it, Voicebridge drops any sentence that states a place — a missing detail beats a wrong one.
 
@@ -399,6 +399,12 @@ Both run the same shared test cases ([`shared/vectors.json`](shared/vectors.json
 ## Not yet
 
 Android (no Nano-capable test device), first-letter typing on small on-device models, calendar and texts to carers on the web, core-vocabulary picture layouts, testing with AAC users and speech-language therapists.
+
+## How it was built
+
+- **New for #BuildHybridAI:** Voicebridge was started and built during the submission period (first commit 22 Nov 2026; v1, v2 and v3 are all in this repo's history). No earlier app or pre-existing code was reused.
+- **Tools:** built with Claude Code, using the Firebase agent skills (Firebase AI Logic, App Check, Remote Config, Firestore). All AI in the app runs through Firebase AI Logic.
+- **Open-source pieces:** the Firebase SDKs (Apache-2.0), Vite and Vitest (MIT), XcodeGen (MIT) and the Newsreader font (OFL). The 30 built-in picture tiles were drawn for this project with Gemini image generation through Firebase AI Logic ([`web/make-tiles.html`](web/make-tiles.html)).
 
 ## License
 

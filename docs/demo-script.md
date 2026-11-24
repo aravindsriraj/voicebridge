@@ -5,7 +5,7 @@ Re-run the iOS app from Xcode the same day: free signing expires after ~7 days.
 
 **Before recording (iPhone):**
 - Settings → About you: name *Ravi*, people *Meena (wife), Anu (daughter)*.
-- Settings → Calendar on (a test event "Appointment with Dr. Rao", Thursday 3 pm, Apollo Hospital).
+- Settings → Calendar on (a test event "Appointment with Dr. Rao", Thursday 3 pm, City Hospital).
 - People to text → add Meena (a phone you can show receiving the text).
 - Personal Voice recorded and allowed (or skip that shot).
 - Cloud suggestions **off** for the on-device shots; **on** only for the Make picture shot.

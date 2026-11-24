@@ -180,7 +180,7 @@ Misses on both paths: `cl dr` (close the door / "Clothes drawer"), `nd bthrm` ("
 ## 2026-11-22 — iPhone personal context: tools, a fact guard, and what actually worked
 
 10 tool items (`"style": "tool"`) with fixed stand-in data (an appointment with Dr. Rao on Thursday
-26 November at 3:00 pm, Apollo Hospital, carers Meena and Anu), run on the iPhone with
+26 November at 3:00 pm, City Hospital, carers Meena and Anu), run on the iPhone with
 `--auto-eval --tools`. Bar: ≥ 8/10, zero wrong drafts.
 
 | Version | Score | Wrong drafts | Latency | What went wrong |
