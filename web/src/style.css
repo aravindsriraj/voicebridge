@@ -302,6 +302,20 @@ a { color: var(--ink); }
 @media (max-width: 480px) { .seg button span { display: none; } .seg button { padding: 0 12px; } }
 .stage > div:empty { display: none; } /* empty placeholders (partner, scene…) leave no gaps */
 @media (max-width: 480px) { .pic img { width: 56px; height: 56px; } }
-/* Fixed heights in Pictures: the grid never moves while sentences arrive, so taps land where aimed. */
-.app.pictures #strip { display: block; min-height: 64px; }
-.app.pictures #options { height: 240px; overflow-y: auto; flex: none; }
+/* Pictures, narrow screens: nothing is reserved until the first tap; after it, the strip and sentence
+   area keep a fixed height so the grid never moves while sentences arrive (taps land where aimed). */
+.app.pictures.tapped #strip { display: block; min-height: 64px; }
+.app.pictures.tapped #options { height: 240px; overflow-y: auto; flex: none; }
+
+/* Pictures, wide screens: sentences on the left, the picture grid on the right at full height. */
+@media (min-width: 900px) {
+  .app.pictures { max-width: 1180px; }
+  .app.pictures .stage {
+    display: grid; grid-template-columns: minmax(320px, 2fr) 3fr; grid-template-rows: repeat(7, auto) 1fr;
+    column-gap: 32px; row-gap: 14px; align-content: stretch;
+  }
+  .app.pictures .stage > * { grid-column: 1; }
+  .app.pictures #board { grid-column: 2; grid-row: 1 / -1; margin: 0; padding: 0 4px 16px 0; }
+  .app.pictures.tapped #options { height: auto; overflow: visible; }
+  .app.pictures .board-group:first-child { margin-top: 0; }
+}

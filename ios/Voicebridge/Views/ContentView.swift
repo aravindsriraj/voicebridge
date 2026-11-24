@@ -72,7 +72,9 @@ struct ContentView: View {
                 .scrollDismissesKeyboard(.interactively)  // scroll to see more phrases
                 // Fixed height in Pictures: the grid below never moves while sentences arrive,
                 // so the next tap lands on the picture the person aimed at.
-                .frame(height: model.mode == .pictures ? 280 : nil)
+                // Before the first tap only the hint shows (no reserved space); after it, a fixed height.
+                .frame(height: model.mode != .pictures ? nil
+                       : model.tapped.isEmpty && model.options.isEmpty && !model.thinking ? 84 : 280)
                 if model.mode == .pictures {
                     Divider()
                     ScrollView {

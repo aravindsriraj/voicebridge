@@ -251,6 +251,7 @@ function renderMain(root: HTMLElement, cfg: Config, settings: Settings, device: 
     } else $("spoken").innerHTML = "";
 
     const pictures = s.input === "pictures";
+    root.querySelector(".app")?.classList.toggle("tapped", pictures && s.tapped.length > 0);
     $("strip").innerHTML = pictures && s.tapped.length
       ? `<div class="strip">${s.tapped.map((t, i) => `<button class="strip-tile" data-index="${i}" aria-label="Remove ${esc(t.label)}"><img src="${t.src}" alt=""></button>`).join("")}<button class="icon-btn" id="strip-clear" aria-label="Clear pictures">${icon("x")}</button></div>`
       : "";
