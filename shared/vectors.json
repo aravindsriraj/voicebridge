@@ -902,6 +902,143 @@
         "vvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvv"
       ],
       "maxLength": 8000
+    },
+    {
+      "input": {
+        "typed": "bd",
+        "partner": "How was the appointment?",
+        "turns": [
+          {
+            "speaker": "them",
+            "text": "Hi Dad"
+          },
+          {
+            "speaker": "me",
+            "text": "Hi love"
+          }
+        ],
+        "profile": {
+          "name": "Ravi",
+          "people": "Meena (wife), Anu (daughter)",
+          "places": "",
+          "style": "short, dry humour"
+        },
+        "phrases": [
+          "Thank you"
+        ],
+        "learned": [
+          {
+            "typed": "bd",
+            "chosen": "Bruno, down!"
+          }
+        ]
+      },
+      "contains": [
+        "Their own past examples:",
+        "\"bd\" → \"Bruno, down!\""
+      ],
+      "notContains": [],
+      "maxLength": null
+    },
+    {
+      "input": {
+        "typed": "hngry",
+        "partner": "How was the appointment?",
+        "turns": [
+          {
+            "speaker": "them",
+            "text": "Hi Dad"
+          },
+          {
+            "speaker": "me",
+            "text": "Hi love"
+          }
+        ],
+        "profile": {
+          "name": "Ravi",
+          "people": "Meena (wife), Anu (daughter)",
+          "places": "",
+          "style": "short, dry humour"
+        },
+        "phrases": [
+          "Thank you"
+        ],
+        "learned": [
+          {
+            "typed": "bd",
+            "chosen": "Bruno, down!"
+          }
+        ]
+      },
+      "contains": [],
+      "notContains": [
+        "Their own past examples"
+      ],
+      "maxLength": null
+    },
+    {
+      "input": {
+        "typed": "ok bt tird",
+        "partner": "How was the appointment?",
+        "turns": [
+          {
+            "speaker": "them",
+            "text": "Hi Dad"
+          },
+          {
+            "speaker": "me",
+            "text": "Hi love"
+          }
+        ],
+        "profile": {
+          "name": "Ravi",
+          "people": "Meena (wife), Anu (daughter)",
+          "places": "",
+          "style": "short, dry humour"
+        },
+        "phrases": [
+          "Thank you"
+        ],
+        "words": [
+          "Bruno"
+        ]
+      },
+      "contains": [
+        "Their words: Bruno"
+      ],
+      "notContains": [],
+      "maxLength": null
+    },
+    {
+      "input": {
+        "typed": "ok bt tird",
+        "partner": "How was the appointment?",
+        "turns": [
+          {
+            "speaker": "them",
+            "text": "Hi Dad"
+          },
+          {
+            "speaker": "me",
+            "text": "Hi love"
+          }
+        ],
+        "profile": {
+          "name": "Ravi",
+          "people": "Meena (wife), Anu (daughter)",
+          "places": "",
+          "style": "short, dry humour"
+        },
+        "phrases": [
+          "Thank you"
+        ]
+      },
+      "contains": [],
+      "notContains": [
+        "Their words:",
+        "Their own past examples"
+      ],
+      "maxLength": null
     }
   ],
   "buildInstructions": [
@@ -1277,6 +1414,337 @@
           "text": "pls opn wndw",
           "literal": true
         }
+      ]
+    }
+  ],
+  "pickExamples": [
+    {
+      "learned": [
+        {
+          "typed": "bd",
+          "chosen": "Bruno, down!"
+        },
+        {
+          "typed": "tea pls",
+          "chosen": "Tea, please."
+        }
+      ],
+      "typed": "bd",
+      "k": 3,
+      "expected": [
+        {
+          "typed": "bd",
+          "chosen": "Bruno, down!"
+        }
+      ]
+    },
+    {
+      "learned": [
+        {
+          "typed": "bd",
+          "chosen": "Bruno, down!"
+        }
+      ],
+      "typed": "hngry",
+      "k": 3,
+      "expected": []
+    },
+    {
+      "learned": [
+        {
+          "typed": "wlkd",
+          "chosen": "I walked."
+        }
+      ],
+      "typed": "wlk",
+      "k": 3,
+      "expected": [
+        {
+          "typed": "wlkd",
+          "chosen": "I walked."
+        }
+      ]
+    },
+    {
+      "learned": [
+        {
+          "typed": "brnz",
+          "chosen": "Bruno's toys."
+        },
+        {
+          "typed": "brn",
+          "chosen": "Bruno."
+        }
+      ],
+      "typed": "brn",
+      "k": 3,
+      "expected": [
+        {
+          "typed": "brn",
+          "chosen": "Bruno."
+        },
+        {
+          "typed": "brnz",
+          "chosen": "Bruno's toys."
+        }
+      ]
+    },
+    {
+      "learned": [
+        {
+          "typed": "mt pls",
+          "chosen": "Meena, my tablets please."
+        },
+        {
+          "typed": "mt now",
+          "chosen": "Meena, now."
+        }
+      ],
+      "typed": "mt",
+      "k": 3,
+      "expected": [
+        {
+          "typed": "mt pls",
+          "chosen": "Meena, my tablets please."
+        },
+        {
+          "typed": "mt now",
+          "chosen": "Meena, now."
+        }
+      ]
+    },
+    {
+      "learned": [
+        {
+          "typed": "mt pls",
+          "chosen": "Meena, my tablets please."
+        },
+        {
+          "typed": "mt now",
+          "chosen": "Meena, now."
+        }
+      ],
+      "typed": "mt",
+      "k": 1,
+      "expected": [
+        {
+          "typed": "mt pls",
+          "chosen": "Meena, my tablets please."
+        }
+      ]
+    },
+    {
+      "learned": [
+        {
+          "typed": "bd",
+          "chosen": "Bruno, down!"
+        }
+      ],
+      "typed": "",
+      "k": 3,
+      "expected": []
+    }
+  ],
+  "recordLearned": [
+    {
+      "learned": [
+        {
+          "typed": "tea",
+          "chosen": "Tea."
+        }
+      ],
+      "typed": "bd",
+      "chosen": "Bruno, down!",
+      "max": 50,
+      "expected": [
+        {
+          "typed": "bd",
+          "chosen": "Bruno, down!"
+        },
+        {
+          "typed": "tea",
+          "chosen": "Tea."
+        }
+      ]
+    },
+    {
+      "learned": [
+        {
+          "typed": "tea",
+          "chosen": "Tea."
+        },
+        {
+          "typed": " BD ",
+          "chosen": "Bed."
+        }
+      ],
+      "typed": "bd",
+      "chosen": "Bruno, down!",
+      "max": 50,
+      "expected": [
+        {
+          "typed": "bd",
+          "chosen": "Bruno, down!"
+        },
+        {
+          "typed": "tea",
+          "chosen": "Tea."
+        }
+      ]
+    },
+    {
+      "learned": [],
+      "typed": "Yes",
+      "chosen": "yes.",
+      "max": 50,
+      "expected": []
+    },
+    {
+      "learned": [
+        {
+          "typed": "tea",
+          "chosen": "Tea."
+        }
+      ],
+      "typed": "  ",
+      "chosen": "Hello.",
+      "max": 50,
+      "expected": [
+        {
+          "typed": "tea",
+          "chosen": "Tea."
+        }
+      ]
+    },
+    {
+      "learned": [
+        {
+          "typed": "a1",
+          "chosen": "One."
+        },
+        {
+          "typed": "a2",
+          "chosen": "Two."
+        },
+        {
+          "typed": "a3",
+          "chosen": "Three."
+        }
+      ],
+      "typed": "a4",
+      "chosen": "Four.",
+      "max": 3,
+      "expected": [
+        {
+          "typed": "a4",
+          "chosen": "Four."
+        },
+        {
+          "typed": "a1",
+          "chosen": "One."
+        },
+        {
+          "typed": "a2",
+          "chosen": "Two."
+        }
+      ]
+    },
+    {
+      "learned": [],
+      "typed": "lng",
+      "chosen": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "max": 50,
+      "expected": [
+        {
+          "typed": "lng",
+          "chosen": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+        }
+      ]
+    }
+  ],
+  "buildTilesPrompt": [
+    {
+      "input": {
+        "typed": "ok bt tird",
+        "partner": "How was the appointment?",
+        "turns": [
+          {
+            "speaker": "them",
+            "text": "Hi Dad"
+          },
+          {
+            "speaker": "me",
+            "text": "Hi love"
+          }
+        ],
+        "profile": {
+          "name": "Ravi",
+          "people": "Meena (wife), Anu (daughter)",
+          "places": "",
+          "style": "short, dry humour"
+        },
+        "phrases": [
+          "Thank you"
+        ]
+      },
+      "labels": [
+        "me",
+        "drink",
+        "tea",
+        "hot"
+      ],
+      "contains": [
+        "They tapped these pictures, in order: me, drink, tea, hot",
+        "Name: Ravi"
+      ],
+      "notContains": [
+        "They typed"
+      ]
+    },
+    {
+      "input": {
+        "typed": "ok bt tird",
+        "partner": "How was the appointment?",
+        "turns": [
+          {
+            "speaker": "them",
+            "text": "Hi Dad"
+          },
+          {
+            "speaker": "me",
+            "text": "Hi love"
+          }
+        ],
+        "profile": {
+          "name": "Ravi",
+          "people": "Meena (wife), Anu (daughter)",
+          "places": "",
+          "style": "short, dry humour"
+        },
+        "phrases": [
+          "Thank you"
+        ]
+      },
+      "labels": [
+        "t1",
+        "t2",
+        "t3",
+        "t4",
+        "t5",
+        "t6",
+        "t7",
+        "t8",
+        "t9",
+        "t10",
+        "t11",
+        "t12",
+        "t13"
+      ],
+      "contains": [
+        "t12"
+      ],
+      "notContains": [
+        "t13"
       ]
     }
   ]

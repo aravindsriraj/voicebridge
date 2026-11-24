@@ -26,9 +26,10 @@ private struct Vectors: Decodable {
         struct Input: Decodable {
             let typed, partner: String; let turns: [Turn]; let profile: Profile; let phrases: [String]
             let scene, now: String?
+            let learned: [Learned]?; let words: [String]?
             var prompt: PromptInput {
                 PromptInput(typed: typed, partner: partner, turns: turns, profile: profile, phrases: phrases,
-                            scene: scene ?? "", now: now ?? "")
+                            scene: scene ?? "", now: now ?? "", learned: learned ?? [], words: words ?? [])
             }
         }
         let input: Input; let contains, notContains: [String]; let maxLength: Int?
@@ -44,6 +45,10 @@ private struct Vectors: Decodable {
     struct SOpts: Decodable { let sentences: [String]; let typed: String; let n: Int; let expected: [Option] }
     let buildReplyPrompt: [Reply]; let parseSuggestions: [Parse]; let partialSentences: [Partial]
     let carerCue: [Cue]; let suggestionOptions: [SOpts]
+    struct Pick: Decodable { let learned: [Learned]; let typed: String; let k: Int; let expected: [Learned] }
+    struct Rec: Decodable { let learned: [Learned]; let typed, chosen: String; let max: Int; let expected: [Learned] }
+    struct TilesP: Decodable { let input: Build.Input; let labels: [String]; let contains, notContains: [String] }
+    let pickExamples: [Pick]; let recordLearned: [Rec]; let buildTilesPrompt: [TilesP]
     struct SyncCase: Decodable { let remoteExists: Bool; let remoteAt, localAt: Double; let dirty: Bool; let expected: String }
     let topPhrases: [Top]; let summarizeEval: [Summ]; let buildPrompt: [Build]; let buildInstructions: [Instr]; let syncAction: [SyncCase]
 }
@@ -161,4 +166,20 @@ private let cfg: AppConfig = {
     #expect(dropUnsupportedFacts(["Is it tomorrow?", "It is on Monday.", "26 November."],
                                  calendarOffered: true, calendarRan: false, placeOffered: false, placeRan: false)
             == ["Is it tomorrow?"])
+}
+
+@Test func pickExamplesCases() {
+    for c in v.pickExamples { #expect(pickExamples(c.learned, typed: c.typed, k: c.k) == c.expected) }
+}
+
+@Test func recordLearnedCases() {
+    for c in v.recordLearned { #expect(recordLearned(c.learned, typed: c.typed, chosen: c.chosen, max: c.max) == c.expected) }
+}
+
+@Test func buildTilesPromptCases() {
+    for c in v.buildTilesPrompt {
+        let p = buildTilesPrompt(c.input.prompt, labels: c.labels, config: cfg)
+        for s in c.contains { #expect(p.contains(s), "missing: \(s)") }
+        for s in c.notContains { #expect(!p.contains(s), "unexpected: \(s)") }
+    }
 }

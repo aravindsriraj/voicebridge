@@ -29,6 +29,14 @@ public struct AppConfig: Codable, Equatable, Sendable {
     public var debounceMs: Int
     public var replyTemplate: String
     public var structuredOutput: Bool
+    public var tilesTemplate: String
+    public var imageModel: String
+}
+
+/// Something they typed and the sentence they then chose to speak ("sounds like me").
+public struct Learned: Codable, Equatable, Sendable {
+    public var typed, chosen: String
+    public init(typed: String, chosen: String) { self.typed = typed; self.chosen = chosen }
 }
 
 public struct PromptInput: Sendable {
@@ -40,10 +48,14 @@ public struct PromptInput: Sendable {
     public var scene: String
     /// Current date and time, e.g. "Tuesday 24 November 2026, 3:40 pm".
     public var now: String
+    /// Their own past typed→chosen pairs; the closest few become examples.
+    public var learned: [Learned]
+    /// Labels of their personal picture tiles.
+    public var words: [String]
     public init(typed: String, partner: String = "", turns: [Turn] = [], profile: Profile = .empty, phrases: [String] = [],
-                scene: String = "", now: String = "") {
+                scene: String = "", now: String = "", learned: [Learned] = [], words: [String] = []) {
         self.typed = typed; self.partner = partner; self.turns = turns; self.profile = profile; self.phrases = phrases
-        self.scene = scene; self.now = now
+        self.scene = scene; self.now = now; self.learned = learned; self.words = words
     }
 }
 
@@ -92,12 +104,53 @@ public func buildPrompt(_ input: PromptInput, _ cfg: AppConfig) -> String { fill
 /// Replies to what the other person just said, before anything is typed.
 public func buildReplyPrompt(_ input: PromptInput, _ cfg: AppConfig) -> String { fillPrompt(cfg.replyTemplate, input, cfg) }
 
-private func fillPrompt(_ template: String, _ input: PromptInput, _ cfg: AppConfig) -> String {
+/// Sentences from tapped picture tiles, in order.
+public func buildTilesPrompt(_ input: PromptInput, labels: [String], config cfg: AppConfig) -> String {
+    let tiles = labels.prefix(12).map { head(trim($0), 30) }.joined(separator: ", ")
+    var i = input; i.typed = ""; i.learned = []
+    return fillPrompt(cfg.tilesTemplate, i, cfg, extra: ["tiles": tiles])
+}
+
+private func tokens(_ s: String) -> [String] {
+    s.lowercased().split { c in !(c.isLetter || c.isNumber) }.map(String.init)
+}
+
+/// The k past pairs most like what they're typing now: whole words shared first, then shared prefixes, then newest.
+public func pickExamples(_ learned: [Learned], typed: String, k: Int) -> [Learned] {
+    let now = tokens(typed)
+    if now.isEmpty { return [] }
+    func related(_ t: String, _ u: String) -> Bool { len(t) >= 2 && len(u) >= 2 && (t.hasPrefix(u) || u.hasPrefix(t)) }
+    func score(_ pair: Learned) -> Int {
+        var n = 0
+        for t in tokens(pair.typed) {
+            if now.contains(t) { n += 10 } else if now.contains(where: { related(t, $0) }) { n += 1 }
+        }
+        return n
+    }
+    let scored: [(pair: Learned, i: Int, score: Int)] = learned.enumerated().map { ($0.element, $0.offset, score($0.element)) }
+    let kept = scored.filter { $0.score > 0 }.sorted { $0.score != $1.score ? $0.score > $1.score : $0.i < $1.i }
+    return kept.prefix(k).map { $0.pair }
+}
+
+/// Adds a typed→chosen pair at the front (replacing the same typing), capped; skips empty or unexpanded ones.
+public func recordLearned(_ learned: [Learned], typed: String, chosen: String, max: Int) -> [Learned] {
+    let t = trim(typed), c = trim(chosen)
+    if t.isEmpty || c.isEmpty || normalize(t) == normalize(c) { return learned }
+    let rest = learned.filter { normalize($0.typed) != normalize(t) }
+    return Array(([Learned(typed: head(t, 40), chosen: head(c, 120))] + rest).prefix(max))
+}
+
+private func fillPrompt(_ template: String, _ input: PromptInput, _ cfg: AppConfig, extra: [String: String] = [:]) -> String {
     // Every field is capped; conversation turns get whatever budget is left, so the prompt stays bounded.
     let p = input.profile
-    let profile = [("Name", p.name), ("People", p.people), ("Places", p.places), ("Style", p.style)]
+    let profileLines = [("Name", p.name), ("People", p.people), ("Places", p.places), ("Style", p.style)]
         .filter { !trim($0.1).isEmpty }
         .map { "\($0.0): \(head(trim($0.1), 150))" }
+        .joined(separator: "\n")
+    let words = input.words.prefix(10).map { head(trim($0), 30) }.filter { !$0.isEmpty }.joined(separator: "; ")
+    let profile = [profileLines, words.isEmpty ? "" : "Their words: \(words)"].filter { !$0.isEmpty }.joined(separator: "\n")
+    let examples = pickExamples(input.learned, typed: input.typed, k: 3)
+        .map { "\"\($0.typed)\" → \"\($0.chosen)\"" }
         .joined(separator: "\n")
     let phrases = input.phrases.prefix(10).map { head($0, 80) }.joined(separator: "; ")
     let partner = tail(trim(input.partner), 300)  // the latest words matter most
@@ -107,7 +160,7 @@ private func fillPrompt(_ template: String, _ input: PromptInput, _ cfg: AppConf
     // The partner's latest line is shown on its own; don't repeat it as the last turn.
     var turns = input.turns
     if let last = turns.last, last.speaker == .them, trim(last.text) == trim(input.partner) { turns.removeLast() }
-    let budget = max(0, cfg.maxContextChars - len(profile) - len(phrases) - len(partner) - len(typed) - len(scene) - len(now))
+    let budget = max(0, cfg.maxContextChars - len(profile) - len(phrases) - len(partner) - len(typed) - len(scene) - len(now) - len(examples))
     let turnText = trimTurns(turns, maxTurns: cfg.contextTurns, maxChars: budget)
         .map { "\($0.speaker == .me ? "Me" : "Them"): \($0.text)" }
         .joined(separator: "\n")
@@ -119,8 +172,9 @@ private func fillPrompt(_ template: String, _ input: PromptInput, _ cfg: AppConf
         "typed": typed,
         "scene": scene,
         "now": now,
+        "examples": examples.isEmpty ? "" : "Their own past examples:\n\(examples)",
         "n": String(cfg.candidateCount),
-    ])
+    ].merging(extra) { _, new in new })
 }
 
 private let outputPlain = "- Write exactly {{n}} sentences, one per line, in first person. No numbering, no quotes, no other text."

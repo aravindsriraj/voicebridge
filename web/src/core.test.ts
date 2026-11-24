@@ -5,6 +5,10 @@ import {
   buildInstructions,
   buildPrompt,
   buildReplyPrompt,
+  buildTilesPrompt,
+  pickExamples,
+  recordLearned,
+  type Learned,
   candidateOptions,
   carerCue,
   fillTemplate,
@@ -129,5 +133,27 @@ describe("carerCue", () => {
 describe("suggestionOptions", () => {
   vectors.suggestionOptions.forEach((v, i) =>
     it(`case ${i}`, () => expect(suggestionOptions(v.sentences, v.typed, v.n)).toEqual(v.expected)),
+  );
+});
+
+describe("pickExamples", () => {
+  vectors.pickExamples.forEach((v, i) =>
+    it(`case ${i}`, () => expect(pickExamples(v.learned as Learned[], v.typed, v.k)).toEqual(v.expected)),
+  );
+});
+
+describe("recordLearned", () => {
+  vectors.recordLearned.forEach((v, i) =>
+    it(`case ${i}`, () => expect(recordLearned(v.learned as Learned[], v.typed, v.chosen, v.max)).toEqual(v.expected)),
+  );
+});
+
+describe("buildTilesPrompt", () => {
+  vectors.buildTilesPrompt.forEach((v, i) =>
+    it(`case ${i}`, () => {
+      const p = buildTilesPrompt(v.input as PromptInput, v.labels, cfg);
+      v.contains.forEach((s) => expect(p).toContain(s));
+      v.notContains.forEach((s) => expect(p).not.toContain(s));
+    }),
   );
 });

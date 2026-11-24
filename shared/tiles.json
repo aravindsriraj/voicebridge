@@ -1,0 +1,164 @@
+{
+  "style": "Flat, friendly pictogram on a plain white background. Thick dark outlines, 3–4 soft colours, no text, no letters, centred, one clear subject, high contrast. Subject: ",
+  "groups": [
+    "People",
+    "Needs",
+    "Feelings",
+    "Things",
+    "Places",
+    "Answers",
+    "My tiles"
+  ],
+  "tiles": [
+    {
+      "id": "me",
+      "label": "me",
+      "group": "People"
+    },
+    {
+      "id": "you",
+      "label": "you",
+      "group": "People"
+    },
+    {
+      "id": "family",
+      "label": "family",
+      "group": "People"
+    },
+    {
+      "id": "carer",
+      "label": "carer",
+      "group": "People"
+    },
+    {
+      "id": "doctor",
+      "label": "doctor",
+      "group": "People"
+    },
+    {
+      "id": "drink",
+      "label": "drink",
+      "group": "Needs"
+    },
+    {
+      "id": "eat",
+      "label": "eat",
+      "group": "Needs"
+    },
+    {
+      "id": "toilet",
+      "label": "toilet",
+      "group": "Needs"
+    },
+    {
+      "id": "pain",
+      "label": "pain",
+      "group": "Needs"
+    },
+    {
+      "id": "tired",
+      "label": "tired",
+      "group": "Needs"
+    },
+    {
+      "id": "cold",
+      "label": "cold",
+      "group": "Needs"
+    },
+    {
+      "id": "hot",
+      "label": "hot",
+      "group": "Needs"
+    },
+    {
+      "id": "help",
+      "label": "help",
+      "group": "Needs"
+    },
+    {
+      "id": "medicine",
+      "label": "medicine",
+      "group": "Needs"
+    },
+    {
+      "id": "happy",
+      "label": "happy",
+      "group": "Feelings"
+    },
+    {
+      "id": "sad",
+      "label": "sad",
+      "group": "Feelings"
+    },
+    {
+      "id": "scared",
+      "label": "scared",
+      "group": "Feelings"
+    },
+    {
+      "id": "bored",
+      "label": "bored",
+      "group": "Feelings"
+    },
+    {
+      "id": "tea",
+      "label": "tea",
+      "group": "Things"
+    },
+    {
+      "id": "water",
+      "label": "water",
+      "group": "Things"
+    },
+    {
+      "id": "tv",
+      "label": "TV",
+      "group": "Things"
+    },
+    {
+      "id": "phone",
+      "label": "phone",
+      "group": "Things"
+    },
+    {
+      "id": "glasses",
+      "label": "glasses",
+      "group": "Things"
+    },
+    {
+      "id": "home",
+      "label": "home",
+      "group": "Places"
+    },
+    {
+      "id": "outside",
+      "label": "outside",
+      "group": "Places"
+    },
+    {
+      "id": "bed",
+      "label": "bed",
+      "group": "Places"
+    },
+    {
+      "id": "yes",
+      "label": "yes",
+      "group": "Answers"
+    },
+    {
+      "id": "no",
+      "label": "no",
+      "group": "Answers"
+    },
+    {
+      "id": "wait",
+      "label": "wait",
+      "group": "Answers"
+    },
+    {
+      "id": "again",
+      "label": "again",
+      "group": "Answers"
+    }
+  ]
+}

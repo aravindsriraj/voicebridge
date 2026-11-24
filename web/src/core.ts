@@ -17,7 +17,11 @@ export type Config = {
   debounce_ms: number;
   reply_template: string;
   structured_output: boolean;
+  tiles_template: string;
+  image_model: string;
 };
+/** Something they typed and the sentence they then chose to speak ("sounds like me"). */
+export type Learned = { typed: string; chosen: string };
 export type PromptInput = {
   typed: string;
   partner: string;
@@ -28,6 +32,10 @@ export type PromptInput = {
   scene?: string;
   /** Current date and time, e.g. "Tuesday 24 November 2026, 3:40 pm". */
   now?: string;
+  /** Their own past typed→chosen pairs; the closest few become examples. */
+  learned?: Learned[];
+  /** Labels of their personal picture tiles. */
+  words?: string[];
 };
 export type Option = { text: string; literal: boolean };
 
@@ -60,10 +68,46 @@ export function buildReplyPrompt(input: PromptInput, cfg: Config): string {
   return fillPrompt(cfg.reply_template, input, cfg);
 }
 
-function fillPrompt(template: string, input: PromptInput, cfg: Config): string {
+/** Sentences from tapped picture tiles, in order. */
+export function buildTilesPrompt(input: PromptInput, labels: string[], cfg: Config): string {
+  const tiles = labels.slice(0, 12).map((l) => head(l.trim(), 30)).join(", ");
+  return fillPrompt(cfg.tiles_template, { ...input, typed: "", learned: [] }, cfg, { tiles });
+}
+
+const tokens = (s: string) => s.toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(Boolean);
+
+/** The k past pairs most like what they're typing now: whole words shared first, then shared prefixes, then newest. */
+export function pickExamples(learned: Learned[], typed: string, k: number): Learned[] {
+  const now = tokens(typed);
+  if (now.length === 0) return [];
+  return learned
+    .map((pair, i) => {
+      let score = 0;
+      for (const t of tokens(pair.typed)) {
+        if (now.includes(t)) score += 10;
+        else if (now.some((u) => len(t) >= 2 && len(u) >= 2 && (t.startsWith(u) || u.startsWith(t)))) score += 1;
+      }
+      return { pair, i, score };
+    })
+    .filter((x) => x.score > 0)
+    .sort((a, b) => b.score - a.score || a.i - b.i)
+    .slice(0, k)
+    .map((x) => x.pair);
+}
+
+/** Adds a typed→chosen pair at the front (replacing the same typing), capped; skips empty or unexpanded ones. */
+export function recordLearned(learned: Learned[], typed: string, chosen: string, max: number): Learned[] {
+  const t = typed.trim();
+  const c = chosen.trim();
+  if (!t || !c || normalize(t) === normalize(c)) return learned;
+  const rest = learned.filter((p) => normalize(p.typed) !== normalize(t));
+  return [{ typed: head(t, 40), chosen: head(c, 120) }, ...rest].slice(0, max);
+}
+
+function fillPrompt(template: string, input: PromptInput, cfg: Config, extra: Record<string, string> = {}): string {
   // Every field is capped; conversation turns get whatever budget is left, so the prompt stays bounded.
   const p = input.profile;
-  const profile = [
+  const profileLines = [
     ["Name", p.name],
     ["People", p.people],
     ["Places", p.places],
@@ -71,6 +115,11 @@ function fillPrompt(template: string, input: PromptInput, cfg: Config): string {
   ]
     .filter(([, v]) => v.trim())
     .map(([k, v]) => `${k}: ${head(v.trim(), 150)}`)
+    .join("\n");
+  const words = (input.words ?? []).slice(0, 10).map((w) => head(w.trim(), 30)).filter(Boolean).join("; ");
+  const profile = [profileLines, words ? `Their words: ${words}` : ""].filter(Boolean).join("\n");
+  const examples = pickExamples(input.learned ?? [], input.typed, 3)
+    .map((p) => `"${p.typed}" → "${p.chosen}"`)
     .join("\n");
   const phrases = input.phrases.slice(0, 10).map((ph) => head(ph, 80)).join("; ");
   const partner = tail(input.partner.trim(), 300); // the latest words matter most
@@ -83,7 +132,7 @@ function fillPrompt(template: string, input: PromptInput, cfg: Config): string {
   if (last && last.speaker === "them" && last.text.trim() === input.partner.trim()) turns = turns.slice(0, -1);
   const budget = Math.max(
     0,
-    cfg.max_context_chars - len(profile) - len(phrases) - len(partner) - len(typed) - len(scene) - len(now),
+    cfg.max_context_chars - len(profile) - len(phrases) - len(partner) - len(typed) - len(scene) - len(now) - len(examples),
   );
   const turnText = trimTurns(turns, cfg.context_turns, budget)
     .map((t) => `${t.speaker === "me" ? "Me" : "Them"}: ${t.text}`)
@@ -96,7 +145,9 @@ function fillPrompt(template: string, input: PromptInput, cfg: Config): string {
     typed,
     scene,
     now,
+    examples: examples ? `Their own past examples:\n${examples}` : "",
     n: String(cfg.candidate_count),
+    ...extra,
   });
 }
 
