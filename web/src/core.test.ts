@@ -6,6 +6,7 @@ import {
   buildPrompt,
   buildReplyPrompt,
   buildTilesPrompt,
+  examplesAsJSON,
   pickExamples,
   recordLearned,
   type Learned,
@@ -156,4 +157,8 @@ describe("buildTilesPrompt", () => {
       v.notContains.forEach((s) => expect(p).not.toContain(s));
     }),
   );
+});
+
+describe("examplesAsJSON", () => {
+  vectors.examplesAsJSON.forEach((v, i) => it(`case ${i}`, () => expect(examplesAsJSON(v.text)).toBe(v.expected)));
 });

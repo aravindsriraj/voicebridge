@@ -1,4 +1,5 @@
 import evalSet from "../../shared/eval.json";
+import EXAMPLE_BANK from "../../shared/examples.json";
 
 /** Tool items need on-device tools (iPhone only). */
 const webCount = evalSet.items.filter((i) => i.style !== "tool").length;
@@ -61,7 +62,7 @@ export function mountEval(root: HTMLElement, cfg: Config): void {
     );
     for (const { item, i, variant } of runs) {
       const learned = variant === "with" ? ((item as { learned?: Learned[] }).learned ?? []) : [];
-      const input = { typed: item.typed, partner: item.partner, turns: [], profile: evalSet.profile as Profile, phrases: [], learned };
+      const input = { typed: item.typed, partner: item.partner, turns: [], profile: evalSet.profile as Profile, phrases: [], learned, bank: EXAMPLE_BANK };
       // Reply items: nothing typed, answer what the other person said.
       const prompt = item.style === "reply" ? buildReplyPrompt(input, run) : buildPrompt(input, run);
       let r = await suggest(generate, input, run, undefined, prompt);

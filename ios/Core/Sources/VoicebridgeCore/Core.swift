@@ -52,10 +52,12 @@ public struct PromptInput: Sendable {
     public var learned: [Learned]
     /// Labels of their personal picture tiles.
     public var words: [String]
+    /// Built-in example bank (shared/examples.json); the closest two are shown with the request.
+    public var bank: [Learned]
     public init(typed: String, partner: String = "", turns: [Turn] = [], profile: Profile = .empty, phrases: [String] = [],
-                scene: String = "", now: String = "", learned: [Learned] = [], words: [String] = []) {
+                scene: String = "", now: String = "", learned: [Learned] = [], words: [String] = [], bank: [Learned] = []) {
         self.typed = typed; self.partner = partner; self.turns = turns; self.profile = profile; self.phrases = phrases
-        self.scene = scene; self.now = now; self.learned = learned; self.words = words
+        self.scene = scene; self.now = now; self.learned = learned; self.words = words; self.bank = bank
     }
 }
 
@@ -107,7 +109,7 @@ public func buildReplyPrompt(_ input: PromptInput, _ cfg: AppConfig) -> String {
 /// Sentences from tapped picture tiles, in order.
 public func buildTilesPrompt(_ input: PromptInput, labels: [String], config cfg: AppConfig) -> String {
     let tiles = labels.prefix(12).map { head(trim($0), 30) }.joined(separator: ", ")
-    var i = input; i.typed = ""; i.learned = []
+    var i = input; i.typed = ""; i.learned = []; i.bank = []
     return fillPrompt(cfg.tilesTemplate, i, cfg, extra: ["tiles": tiles])
 }
 
@@ -149,9 +151,14 @@ private func fillPrompt(_ template: String, _ input: PromptInput, _ cfg: AppConf
         .joined(separator: "\n")
     let words = input.words.prefix(10).map { head(trim($0), 30) }.filter { !$0.isEmpty }.joined(separator: "; ")
     let profile = [profileLines, words.isEmpty ? "" : "Their words: \(words)"].filter { !$0.isEmpty }.joined(separator: "\n")
-    let examples = pickExamples(input.learned, typed: input.typed, k: 3)
-        .map { "\"\($0.typed)\" → \"\($0.chosen)\"" }
-        .joined(separator: "\n")
+    func pair(_ p: Learned) -> String { "\"\(p.typed)\" → \"\(p.chosen)\"" }
+    let theirs = pickExamples(input.learned, typed: input.typed, k: 3)
+    let similar = pickExamples(input.bank.filter { b in !theirs.contains { normalize($0.typed) == normalize(b.typed) } },
+                               typed: input.typed, k: 2)
+    let examples = [
+        theirs.isEmpty ? "" : "Their own past examples:\n" + theirs.map(pair).joined(separator: "\n"),
+        similar.isEmpty ? "" : "Examples of similar typing:\n" + similar.map(pair).joined(separator: "\n"),
+    ].filter { !$0.isEmpty }.joined(separator: "\n")
     let phrases = input.phrases.prefix(10).map { head($0, 80) }.joined(separator: "; ")
     let partner = tail(trim(input.partner), 300)  // the latest words matter most
     let typed = head(trim(input.typed), 200)
@@ -172,7 +179,7 @@ private func fillPrompt(_ template: String, _ input: PromptInput, _ cfg: AppConf
         "typed": typed,
         "scene": scene,
         "now": now,
-        "examples": examples.isEmpty ? "" : "Their own past examples:\n\(examples)",
+        "examples": examples,
         "n": String(cfg.candidateCount),
     ].merging(extra) { _, new in new })
 }
@@ -184,7 +191,29 @@ private let outputJSON =
 /// Fixed rules + examples, sent as the session's system instructions; the output rule matches the format asked for.
 public func buildInstructions(_ cfg: AppConfig, structured: Bool) -> String {
     let filled = fillTemplate(cfg.instructions, ["output": structured ? outputJSON : outputPlain, "n": String(cfg.candidateCount)])
-    return filled.replacing("{{n}}", with: String(cfg.candidateCount))
+        .replacing("{{n}}", with: String(cfg.candidateCount))
+    return structured ? examplesAsJSON(filled) : filled
+}
+
+private func quote(_ s: String) -> String {
+    "\"" + s.replacing("\\", with: "\\\\").replacing("\"", with: "\\\"") + "\""
+}
+
+/// Examples shown in the shape the answer must take: each example's sentence lines become one JSON line.
+public func examplesAsJSON(_ text: String) -> String {
+    let lines = text.components(separatedBy: "\n")
+    var out: [String] = []
+    var i = 0
+    while i < lines.count {
+        out.append(lines[i])
+        if lines[i].hasPrefix("The other person said: "), lines[i].contains(" They typed: ") {
+            var sentences: [String] = []
+            while i + 1 < lines.count, !trim(lines[i + 1]).isEmpty { i += 1; sentences.append(trim(lines[i])) }
+            out.append("{\"sentences\": [" + sentences.map(quote).joined(separator: ", ") + "], \"urgent\": false}")
+        }
+        i += 1
+    }
+    return out.joined(separator: "\n")
 }
 
 /// Lowercase, keep only letters/numbers/whitespace, collapse whitespace (JS: [^\p{L}\p{N}\s]).

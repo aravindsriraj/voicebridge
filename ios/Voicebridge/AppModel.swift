@@ -86,7 +86,7 @@ final class AppModel: ObservableObject {
         let input = PromptInput(typed: message?.body ?? typed, partner: partner, turns: turns,
                                 profile: store.data.profile, phrases: quickPhrases, scene: currentScene?.text ?? "",
                                 now: want.time || calendarOn ? Clock.now() : "", learned: store.data.learned ?? [],
-                                words: myWords)  // no events to read: no time for "apt"
+                                words: myWords, bank: ExampleBank.all)  // no events to read: no time for "apt"
         let cloud = cloudSuggestions
         let cloudFirst = cloud && bestQuality
         let log = ToolLog()

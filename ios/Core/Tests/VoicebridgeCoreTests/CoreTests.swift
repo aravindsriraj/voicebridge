@@ -26,10 +26,10 @@ private struct Vectors: Decodable {
         struct Input: Decodable {
             let typed, partner: String; let turns: [Turn]; let profile: Profile; let phrases: [String]
             let scene, now: String?
-            let learned: [Learned]?; let words: [String]?
+            let learned: [Learned]?; let words: [String]?; let bank: [Learned]?
             var prompt: PromptInput {
                 PromptInput(typed: typed, partner: partner, turns: turns, profile: profile, phrases: phrases,
-                            scene: scene ?? "", now: now ?? "", learned: learned ?? [], words: words ?? [])
+                            scene: scene ?? "", now: now ?? "", learned: learned ?? [], words: words ?? [], bank: bank ?? [])
             }
         }
         let input: Input; let contains, notContains: [String]; let maxLength: Int?
@@ -48,6 +48,8 @@ private struct Vectors: Decodable {
     struct Pick: Decodable { let learned: [Learned]; let typed: String; let k: Int; let expected: [Learned] }
     struct Rec: Decodable { let learned: [Learned]; let typed, chosen: String; let max: Int; let expected: [Learned] }
     struct TilesP: Decodable { let input: Build.Input; let labels: [String]; let contains, notContains: [String] }
+    struct EJ: Decodable { let text, expected: String }
+    let examplesAsJSON: [EJ]
     let pickExamples: [Pick]; let recordLearned: [Rec]; let buildTilesPrompt: [TilesP]
     struct SyncCase: Decodable { let remoteExists: Bool; let remoteAt, localAt: Double; let dirty: Bool; let expected: String }
     let topPhrases: [Top]; let summarizeEval: [Summ]; let buildPrompt: [Build]; let buildInstructions: [Instr]; let syncAction: [SyncCase]
@@ -183,3 +185,5 @@ private let cfg: AppConfig = {
         for s in c.notContains { #expect(!p.contains(s), "unexpected: \(s)") }
     }
 }
+
+@Test func examplesAsJSONCases() { for c in v.examplesAsJSON { #expect(examplesAsJSON(c.text) == c.expected) } }

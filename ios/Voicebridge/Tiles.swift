@@ -1,4 +1,5 @@
 import Foundation
+import VoicebridgeCore
 
 /// A picture tile. Built-ins use the asset `tile-<id>`; personal tiles (`builtIn == false`) keep their
 /// picture in Application Support (see TileFiles).
@@ -10,6 +11,14 @@ struct Tile: Codable, Identifiable, Hashable {
 }
 
 /// The built-in set and the shared drawing style, from shared/tiles.json (also used by the web app).
+/// Built-in examples of common typing (shared/examples.json); the closest two go with each request.
+enum ExampleBank {
+    static let all: [Learned] = {
+        let url = Bundle.main.url(forResource: "examples", withExtension: "json")!
+        return try! JSONDecoder().decode([Learned].self, from: Data(contentsOf: url))
+    }()
+}
+
 enum TileCatalog {
     private struct File: Decodable {
         struct Entry: Decodable { let id, label, group: String }

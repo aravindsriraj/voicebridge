@@ -117,7 +117,8 @@ struct EvalView: View {
                 : Clock.now(Stub.now) + (want.calendar ? ". Upcoming: " + Stub.event : "")
             let r = await suggester.suggest(PromptInput(typed: message?.body ?? item.typed, partner: item.partner,
                                                         profile: evalSet.profile, now: now,
-                                                        learned: variant == "with" ? item.learned ?? [] : []),
+                                                        learned: variant == "with" ? item.learned ?? [] : [],
+                                                        bank: ProcessInfo.processInfo.arguments.contains("--no-bank") ? [] : ExampleBank.all),
                                             reply: item.style == "reply", tools: tools)
             // Same fact guard as the app.
             let options = item.check == nil ? r.options.filter { !$0.literal }.map(\.text)

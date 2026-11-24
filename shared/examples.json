@@ -1,0 +1,178 @@
+[
+ {
+  "typed": "nd my pills",
+  "chosen": "I need my pills."
+ },
+ {
+  "typed": "nd hlp",
+  "chosen": "I need help."
+ },
+ {
+  "typed": "nd 2 rst",
+  "chosen": "I need to rest."
+ },
+ {
+  "typed": "nd sm air",
+  "chosen": "I need some air."
+ },
+ {
+  "typed": "cl anu",
+  "chosen": "Call Anu."
+ },
+ {
+  "typed": "cl th nrse",
+  "chosen": "Call the nurse."
+ },
+ {
+  "typed": "cl me ltr",
+  "chosen": "Call me later."
+ },
+ {
+  "typed": "msg anu",
+  "chosen": "Message Anu."
+ },
+ {
+  "typed": "txt mna im ok",
+  "chosen": "Text Meena that I'm okay."
+ },
+ {
+  "typed": "pls sit me up",
+  "chosen": "Please sit me up."
+ },
+ {
+  "typed": "pls clse dr",
+  "chosen": "Please close the door."
+ },
+ {
+  "typed": "pls trn lght off",
+  "chosen": "Please turn the light off."
+ },
+ {
+  "typed": "pls brng wtr",
+  "chosen": "Please bring water."
+ },
+ {
+  "typed": "mv my lgs",
+  "chosen": "Please move my legs."
+ },
+ {
+  "typed": "lwr th bd",
+  "chosen": "Please lower the bed."
+ },
+ {
+  "typed": "rse my hd",
+  "chosen": "Please raise my head."
+ },
+ {
+  "typed": "fx my blnkt",
+  "chosen": "Please fix my blanket."
+ },
+ {
+  "typed": "whrs anu",
+  "chosen": "Where's Anu?"
+ },
+ {
+  "typed": "wht tm is it",
+  "chosen": "What time is it?"
+ },
+ {
+  "typed": "hw r u",
+  "chosen": "How are you?"
+ },
+ {
+  "typed": "whn r we gng",
+  "chosen": "When are we going?"
+ },
+ {
+  "typed": "wht did dr say",
+  "chosen": "What did the doctor say?"
+ },
+ {
+  "typed": "im hngry",
+  "chosen": "I'm hungry."
+ },
+ {
+  "typed": "im thrsty",
+  "chosen": "I'm thirsty."
+ },
+ {
+  "typed": "my bck hrts",
+  "chosen": "My back hurts."
+ },
+ {
+  "typed": "my hd hrts",
+  "chosen": "My head hurts."
+ },
+ {
+  "typed": "feel sck",
+  "chosen": "I feel sick."
+ },
+ {
+  "typed": "cnt mv",
+  "chosen": "I can't move."
+ },
+ {
+  "typed": "thx 4 cmng",
+  "chosen": "Thanks for coming."
+ },
+ {
+  "typed": "lv u 2",
+  "chosen": "I love you too."
+ },
+ {
+  "typed": "gd nite",
+  "chosen": "Good night."
+ },
+ {
+  "typed": "gd job",
+  "chosen": "Good job."
+ },
+ {
+  "typed": "ok thx",
+  "chosen": "Okay, thanks."
+ },
+ {
+  "typed": "no thx",
+  "chosen": "No, thanks."
+ },
+ {
+  "typed": "mybe ltr",
+  "chosen": "Maybe later."
+ },
+ {
+  "typed": "i dnt knw",
+  "chosen": "I don't know."
+ },
+ {
+  "typed": "lttl mre",
+  "chosen": "A little more."
+ },
+ {
+  "typed": "2 lud",
+  "chosen": "It's too loud."
+ },
+ {
+  "typed": "slwr pls",
+  "chosen": "Slower, please."
+ },
+ {
+  "typed": "ihtgo",
+  "chosen": "I have to go."
+ },
+ {
+  "typed": "iwth",
+  "chosen": "I want to go home."
+ },
+ {
+  "typed": "cyhm",
+  "chosen": "Can you help me?"
+ },
+ {
+  "typed": "iaf",
+  "chosen": "I am fine."
+ },
+ {
+  "typed": "tyvm",
+  "chosen": "Thank you very much."
+ }
+]

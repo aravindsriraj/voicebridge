@@ -8,6 +8,7 @@ import { suggest } from "./suggest";
 import { speak, stopSpeaking } from "./voice";
 import { builtInTiles, MY_GROUP, TILE_GROUPS, TILE_STYLE, tilesKey, type InputMode, type Tile } from "./tiles";
 import { squareJpeg, tileStore } from "./tile-store";
+import EXAMPLE_BANK from "../../shared/examples.json";
 import { makeTileImage } from "./tile-art";
 
 /** The web app: same loop as iOS — type, pick a sentence, it's spoken. Nothing speaks without a click. */
@@ -317,6 +318,7 @@ function renderMain(root: HTMLElement, cfg: Config, settings: Settings, device: 
         scene: currentScene()?.text,
         words: myWords(),
         learned: data.learned ?? [],
+        bank: EXAMPLE_BANK,
       };
       const fresh = () => input.typed === s.typed && input.partner === s.partner;
       const prompt = replyTo ? buildReplyPrompt(input, cfg) : buildPrompt(input, cfg);

@@ -36,6 +36,8 @@ export type PromptInput = {
   learned?: Learned[];
   /** Labels of their personal picture tiles. */
   words?: string[];
+  /** Built-in example bank (shared/examples.json); the closest two are shown with the request. */
+  bank?: Learned[];
 };
 export type Option = { text: string; literal: boolean };
 
@@ -71,7 +73,7 @@ export function buildReplyPrompt(input: PromptInput, cfg: Config): string {
 /** Sentences from tapped picture tiles, in order. */
 export function buildTilesPrompt(input: PromptInput, labels: string[], cfg: Config): string {
   const tiles = labels.slice(0, 12).map((l) => head(l.trim(), 30)).join(", ");
-  return fillPrompt(cfg.tiles_template, { ...input, typed: "", learned: [] }, cfg, { tiles });
+  return fillPrompt(cfg.tiles_template, { ...input, typed: "", learned: [], bank: [] }, cfg, { tiles });
 }
 
 const tokens = (s: string) => s.toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(Boolean);
@@ -118,8 +120,18 @@ function fillPrompt(template: string, input: PromptInput, cfg: Config, extra: Re
     .join("\n");
   const words = (input.words ?? []).slice(0, 10).map((w) => head(w.trim(), 30)).filter(Boolean).join("; ");
   const profile = [profileLines, words ? `Their words: ${words}` : ""].filter(Boolean).join("\n");
-  const examples = pickExamples(input.learned ?? [], input.typed, 3)
-    .map((p) => `"${p.typed}" → "${p.chosen}"`)
+  const pair = (p: Learned) => `"${p.typed}" → "${p.chosen}"`;
+  const theirs = pickExamples(input.learned ?? [], input.typed, 3);
+  const similar = pickExamples(
+    (input.bank ?? []).filter((b) => !theirs.some((t) => normalize(t.typed) === normalize(b.typed))),
+    input.typed,
+    2,
+  );
+  const examples = [
+    theirs.length ? `Their own past examples:\n${theirs.map(pair).join("\n")}` : "",
+    similar.length ? `Examples of similar typing:\n${similar.map(pair).join("\n")}` : "",
+  ]
+    .filter(Boolean)
     .join("\n");
   const phrases = input.phrases.slice(0, 10).map((ph) => head(ph, 80)).join("; ");
   const partner = tail(input.partner.trim(), 300); // the latest words matter most
@@ -145,7 +157,7 @@ function fillPrompt(template: string, input: PromptInput, cfg: Config, extra: Re
     typed,
     scene,
     now,
-    examples: examples ? `Their own past examples:\n${examples}` : "",
+    examples,
     n: String(cfg.candidate_count),
     ...extra,
   });
@@ -158,10 +170,27 @@ const OUTPUT_JSON =
 /** Fixed rules + examples, sent as the session's system instructions; the output rule matches the format asked for. */
 export function buildInstructions(cfg: Config, structured: boolean): string {
   const rule = structured ? OUTPUT_JSON : OUTPUT_PLAIN;
-  return fillTemplate(cfg.instructions, { output: rule, n: String(cfg.candidate_count) }).replace(
+  const filled = fillTemplate(cfg.instructions, { output: rule, n: String(cfg.candidate_count) }).replace(
     /\{\{n\}\}/g,
     String(cfg.candidate_count),
   );
+  return structured ? examplesAsJSON(filled) : filled;
+}
+
+const quote = (s: string) => `"${s.replace(/\\/g, "\\\\").replace(/"/g, '\\"')}"`;
+
+/** Examples shown in the shape the answer must take: each example's sentence lines become one JSON line. */
+export function examplesAsJSON(text: string): string {
+  const lines = text.split("\n");
+  const out: string[] = [];
+  for (let i = 0; i < lines.length; i++) {
+    out.push(lines[i]);
+    if (!/^The other person said: .* They typed: /.test(lines[i])) continue;
+    const sentences: string[] = [];
+    while (i + 1 < lines.length && lines[i + 1].trim()) sentences.push(lines[++i].trim());
+    out.push(`{"sentences": [${sentences.map(quote).join(", ")}], "urgent": false}`);
+  }
+  return out.join("\n");
 }
 
 export function normalize(s: string): string {

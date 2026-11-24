@@ -1039,6 +1039,94 @@
         "Their own past examples"
       ],
       "maxLength": null
+    },
+    {
+      "input": {
+        "typed": "nd blnkt",
+        "partner": "How was the appointment?",
+        "turns": [
+          {
+            "speaker": "them",
+            "text": "Hi Dad"
+          },
+          {
+            "speaker": "me",
+            "text": "Hi love"
+          }
+        ],
+        "profile": {
+          "name": "Ravi",
+          "people": "Meena (wife), Anu (daughter)",
+          "places": "",
+          "style": "short, dry humour"
+        },
+        "phrases": [
+          "Thank you"
+        ],
+        "bank": [
+          {
+            "typed": "nd my pills",
+            "chosen": "I need my pills."
+          },
+          {
+            "typed": "gd nite",
+            "chosen": "Good night."
+          }
+        ]
+      },
+      "contains": [
+        "Examples of similar typing:",
+        "\"nd my pills\" → \"I need my pills.\""
+      ],
+      "notContains": [
+        "Good night",
+        "Their own past examples"
+      ],
+      "maxLength": null
+    },
+    {
+      "input": {
+        "typed": "bd",
+        "partner": "How was the appointment?",
+        "turns": [
+          {
+            "speaker": "them",
+            "text": "Hi Dad"
+          },
+          {
+            "speaker": "me",
+            "text": "Hi love"
+          }
+        ],
+        "profile": {
+          "name": "Ravi",
+          "people": "Meena (wife), Anu (daughter)",
+          "places": "",
+          "style": "short, dry humour"
+        },
+        "phrases": [
+          "Thank you"
+        ],
+        "learned": [
+          {
+            "typed": "bd",
+            "chosen": "Bruno, down!"
+          }
+        ],
+        "bank": [
+          {
+            "typed": "bd",
+            "chosen": "Bed."
+          }
+        ]
+      },
+      "contains": [
+        "Their own past examples:\n\"bd\" → \"Bruno, down!\""
+      ],
+      "notContains": [
+        "Bed."
+      ],
+      "maxLength": null
     }
   ],
   "buildInstructions": [
@@ -1060,7 +1148,8 @@
         "Write exactly 3 sentences",
         "Examples:",
         "\"sentences\"",
-        "\"urgent\""
+        "\"urgent\"",
+        "{\"sentences\": [\"No thanks, I'm reading.\""
       ],
       "notContains": [
         "{{n}}",
@@ -1746,6 +1835,12 @@
       "notContains": [
         "t13"
       ]
+    }
+  ],
+  "examplesAsJSON": [
+    {
+      "text": "Examples:\n\nThe other person said: \"\" They typed: \"hngry\"\nI'm hungry.\nI am \"very\" hungry.\n\nEnd",
+      "expected": "Examples:\n\nThe other person said: \"\" They typed: \"hngry\"\n{\"sentences\": [\"I'm hungry.\", \"I am \\\"very\\\" hungry.\"], \"urgent\": false}\n\nEnd"
     }
   ]
 }
