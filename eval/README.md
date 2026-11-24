@@ -200,3 +200,36 @@ the tool didn't run. Texts to carers never needed the model to decide: the cue a
 exactly, the model only expands the message.
 
 Raw: `results-ios-tools-2026-11-22.json`.
+
+## 2026-11-24 — v3: iOS 27 changed the on-device model; tuning, learned examples, Best quality
+
+Strict score (exact expected sentence in the top 3). iPhone 16 Pro. `--local-config` = bundled prompts.
+
+**The drop.** The unchanged v2 release build (rebuilt from `main`), iOS 27.0.1: short 28%, held-out 30%,
+replies 0/15 — it scored ~80% / 80% / 14/15 on 22 Nov. Real misreadings, not style: `nd bthrm` →
+"And both of them", `mv pilw` → "I am moving slowly". iOS 27.2.1 didn't fix it (35% / 35%). Cloud
+(`gemini-3.5-flash-lite`) also shifted toward longer, uncontracted sentences: short 68%, replies ~20%.
+
+**Tuning, measured on the phone after each change (short / held-out / replies, %):**
+
+| Change | iPhone on-device | Notes |
+|---|---|---|
+| v3 prompts, before tuning | 35 / 35 / 7 | |
+| write each word out first (`words` field before `sentences`) | 38 / 50 / 0 | 6 s latency, odd output — dropped |
+| plain text instead of structured | 28 / 35 / 7 | dropped |
+| + 6 worked examples (none from the eval set) | 45 / 45 / 7 | kept |
+| + short-forms list, names-as-consonants rule | 50 / 45 / 13 | kept |
+| + clearer reply prompt ("the other person just said to them") | 48 / 45 / 0 | replies right in meaning; kept |
+| **a1** examples written in the structured-output shape | 57 / 45 / 7 | ~1.5 s (was ~2 s); kept |
+| a2 shorter rules | 48 / 50 / 0 | no clear gain; reverted |
+| **b** + 2 closest examples from a 44-example bank | 55 / **60** / 7, repeat 48 / **60** / 13 | kept |
+
+By meaning, the final short set is ~37/40. Initials stay weak on-device (10–20%). Cloud with the final
+prompts: short 85%, initials 60%, held-out 80%.
+
+**Sounds like you** (10 personal items, each with the user's own past pairs): iPhone on-device 0/10 → 8/10;
+cloud 0–1/10 → 9/10. **Best quality** (`--best`, Gemini first): iPhone short 80%, initials 60%, held-out 80%, ~1 s.
+
+**Caveats.** Run-to-run noise on the 40-item short set is about ±4 items. The example bank never contains
+an eval item's typing or expected sentence (checked by script). Chrome Gemini Nano not re-measured with v3
+prompts (no Nano in our test browser) — run `/#eval` in Chrome with Nano to check.

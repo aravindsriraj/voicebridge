@@ -306,7 +306,7 @@ conversation, your profile and quick phrases, and the photo text (or photo) — 
 
 - **Provider** — Agent Platform Gemini API (Vertex AI), `global` location.
 - **App Check** — required; debug provider in development (tokens are never committed), Fraud Defense (reCAPTCHA Enterprise) on the hosted web app.
-- **Remote Config** — the prompts (`instructions`, `prompt_template`, `reply_template`, `tiles_template`), model names (`cloud_model`, `tts_model`, `image_model`), `structured_output` and tuning live in [`shared/defaults.json`](shared/defaults.json), generated into the Remote Config template by [`scripts/rc-template.mjs`](scripts/rc-template.mjs). When iOS 27 changed Apple's model, the fix was a prompt update — no app release needed.
+- **Remote Config** — the prompts (`instructions`, `prompt_template`, `reply_template`, `tiles_template`), model names (`cloud_model`, `tts_model`, `image_model`), `structured_output` and tuning live in [`shared/defaults.json`](shared/defaults.json), generated into the Remote Config template by [`scripts/rc-template.mjs`](scripts/rc-template.mjs). When iOS 27 changed Apple's model, most of the fix was prompt changes that Remote Config delivers without an app release.
 - **Authentication + Cloud Firestore** — optional sync (`users/{uid}`, last edit wins, unsynced edits never overwritten). Owner-only, schema-validated [security rules](firestore.rules).
 - **Hosting** — the web app: https://voicebridge-hybrid.web.app
 
