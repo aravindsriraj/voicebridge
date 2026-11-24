@@ -1,0 +1,12 @@
+{
+  "images": [
+    {
+      "filename": "tile-doctor.png",
+      "idiom": "universal"
+    }
+  ],
+  "info": {
+    "author": "xcode",
+    "version": 1
+  }
+}
