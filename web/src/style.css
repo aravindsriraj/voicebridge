@@ -276,3 +276,20 @@ a { color: var(--ink); }
 .pic img { width: 64px; height: 64px; object-fit: contain; border-radius: 10px; background: #fff; }
 .pic:active { transform: scale(0.97); }
 .pic:focus-visible, .strip-tile:focus-visible, .mode-btn:focus-visible { outline: 3px solid var(--sky); outline-offset: 2px; }
+.pic-wrap { position: relative; display: grid; }
+.pic-del { position: absolute; top: -6px; right: -6px; width: 28px; height: 28px; border-radius: 999px; border: 1px solid var(--line);
+  background: var(--card); color: var(--ink-soft); display: grid; place-items: center; cursor: pointer; }
+.pic-del svg { width: 14px; height: 14px; }
+.pic.add { border-style: dashed; border-color: var(--sky); color: var(--sky); justify-content: center; min-height: 104px; }
+.pic.add .plus { font-size: 32px; line-height: 1; }
+.add-tile { display: grid; gap: 12px; padding: 20px; }
+.add-tile label { display: grid; gap: 6px; font-weight: 600; }
+.add-tile input:not([type=file]), .add-tile select { min-height: 44px; padding: 0 12px; border-radius: 12px; border: 1px solid var(--line);
+  background: var(--card); color: var(--ink); font: inherit; font-weight: 400; }
+.at-row { display: flex; align-items: center; gap: 16px; }
+.at-preview { width: 96px; height: 96px; flex: none; border-radius: 14px; background: var(--mist); display: grid; place-items: center;
+  font-weight: 600; text-align: center; overflow: hidden; }
+.at-preview img { width: 100%; height: 100%; object-fit: cover; }
+.at-photo { display: inline-flex !important; grid-auto-flow: column; align-items: center; gap: 8px; color: var(--sky); cursor: pointer; }
+.at-photo svg { width: 20px; height: 20px; }
+.rust { color: var(--rust); }

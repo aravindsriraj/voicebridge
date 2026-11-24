@@ -6,7 +6,9 @@ import { Listener, listenLanguage } from "./listen";
 import { loadLocal, loadSettings, saveLocal, saveSettings, type LocalData, type Settings } from "./store";
 import { suggest } from "./suggest";
 import { speak, stopSpeaking } from "./voice";
-import { builtInTiles, MY_GROUP, TILE_GROUPS, tilesKey, type InputMode, type Tile } from "./tiles";
+import { builtInTiles, MY_GROUP, TILE_GROUPS, TILE_STYLE, tilesKey, type InputMode, type Tile } from "./tiles";
+import { squareJpeg, tileStore } from "./tile-store";
+import { makeTileImage } from "./tile-art";
 
 /** The web app: same loop as iOS — type, pick a sentence, it's spoken. Nothing speaks without a click. */
 
@@ -139,7 +141,22 @@ function renderMain(root: HTMLElement, cfg: Config, settings: Settings, device: 
     /** Tiles tapped so far, in order. */
     tapped: [] as Tile[],
   };
-  const tiles: Tile[] = builtInTiles();
+  let tiles: Tile[] = builtInTiles();
+  const pictures = tileStore();
+  const myWords = () => (data.myTiles ?? []).map((t) => t.label);
+  /** Personal tiles' pictures come back from IndexedDB as blob: URLs. */
+  async function loadMine() {
+    const st = await pictures;
+    const mine: Tile[] = [];
+    for (const t of data.myTiles ?? []) {
+      const blob = await st.get(t.id).catch(() => undefined);
+      if (blob) mine.push({ ...t, builtIn: false, src: URL.createObjectURL(blob) });
+    }
+    tiles.filter((t) => !t.builtIn).forEach((t) => URL.revokeObjectURL(t.src));
+    tiles = [...builtInTiles(), ...mine];
+    if (s.input === "pictures") renderBoard();
+  }
+  void loadMine();
 
   root.innerHTML = `
     <main class="app">
@@ -181,7 +198,8 @@ function renderMain(root: HTMLElement, cfg: Config, settings: Settings, device: 
       </footer>
     </main>
     <dialog id="settings" aria-labelledby="settings-title"></dialog>
-    <dialog id="account" class="compact" aria-labelledby="account-title"></dialog>`;
+    <dialog id="account" class="compact" aria-labelledby="account-title"></dialog>
+    <dialog id="add-tile" class="compact" aria-labelledby="add-tile-title"></dialog>`;
 
   const $ = <T extends HTMLElement>(id: string) => root.querySelector<T>(`#${id}`)!;
   const typedEl = $<HTMLTextAreaElement>("typed");
@@ -290,6 +308,7 @@ function renderMain(root: HTMLElement, cfg: Config, settings: Settings, device: 
         profile: data.profile,
         phrases: quick(),
         scene: currentScene()?.text,
+        words: myWords(),
       };
       const fresh = () => input.typed === s.typed && input.partner === s.partner;
       const prompt = replyTo ? buildReplyPrompt(input, cfg) : buildPrompt(input, cfg);
@@ -340,7 +359,7 @@ function renderMain(root: HTMLElement, cfg: Config, settings: Settings, device: 
     timer = window.setTimeout(async () => {
       s.thinking = true;
       renderStage();
-      const input = { typed: "", partner: s.partner, turns: s.turns, profile: data.profile, phrases: quick(), scene: currentScene()?.text };
+      const input = { typed: "", partner: s.partner, turns: s.turns, profile: data.profile, phrases: quick(), scene: currentScene()?.text, words: myWords() };
       const r = await latest.run(
         suggest(generate, input, cfg, (partial) => {
           if (!fresh() || !s.thinking) return;
@@ -360,10 +379,16 @@ function renderMain(root: HTMLElement, cfg: Config, settings: Settings, device: 
   function renderBoard() {
     $("board").innerHTML = TILE_GROUPS.map((g) => {
       const inGroup = tiles.filter((t) => t.group === g);
-      if (!inGroup.length) return "";
+      const mine = g === MY_GROUP;
+      if (!inGroup.length && !mine) return "";
       return `<h3 class="board-group">${esc(g)}</h3><div class="grid">${inGroup
-        .map((t) => `<button class="pic" data-tile="${esc(t.id)}"><img src="${t.src}" alt=""><span>${esc(t.label)}</span></button>`)
-        .join("")}</div>`;
+        .map(
+          (t) =>
+            `<span class="pic-wrap"><button class="pic" data-tile="${esc(t.id)}"><img src="${t.src}" alt=""><span>${esc(t.label)}</span></button>${
+              t.builtIn ? "" : `<button class="pic-del" data-delete="${esc(t.id)}" aria-label="Delete ${esc(t.label)}">${icon("x")}</button>`
+            }</span>`,
+        )
+        .join("")}${mine ? `<button class="pic add" id="add-tile-btn" aria-label="Add a picture tile"><span class="plus">+</span><span>Add</span></button>` : ""}</div>`;
     }).join("");
   }
 
@@ -383,8 +408,22 @@ function renderMain(root: HTMLElement, cfg: Config, settings: Settings, device: 
     if (!pictures) typedEl.focus();
   }
   $("mode").addEventListener("click", () => setInput(s.input === "pictures" ? "letters" : "pictures"));
-  $("board").addEventListener("click", (e) => {
-    const id = (e.target as HTMLElement).closest<HTMLElement>("[data-tile]")?.dataset.tile;
+  $("board").addEventListener("click", async (e) => {
+    const target = e.target as HTMLElement;
+    if (target.closest("#add-tile-btn")) return openAddTile();
+    const del = target.closest<HTMLElement>("[data-delete]")?.dataset.delete;
+    if (del) {
+      const t = tiles.find((x) => x.id === del);
+      if (!t || !confirm(`Delete the “${t.label}” tile?`)) return;
+      data.myTiles = (data.myTiles ?? []).filter((x) => x.id !== del);
+      saveLocal(data);
+      await (await pictures).remove(del).catch(() => {});
+      s.tapped = s.tapped.filter((x) => x.id !== del);
+      await loadMine();
+      scheduleSuggest();
+      return;
+    }
+    const id = target.closest<HTMLElement>("[data-tile]")?.dataset.tile;
     const t = tiles.find((x) => x.id === id);
     if (!t) return;
     if (!initStarted) {
@@ -406,6 +445,110 @@ function renderMain(root: HTMLElement, cfg: Config, settings: Settings, device: 
     scheduleSuggest();
     renderStage();
   });
+
+  /** A personal tile: name, group and a picture: Gemini's drawing (cloud on, after Make picture), the photo, or a plain tile. */
+  async function openAddTile() {
+    const dlg = $<HTMLDialogElement>("add-tile");
+    const st = await pictures;
+    let photo: Blob | null = null;
+    let drawn: Blob | null = null;
+    dlg.innerHTML = `
+      <form method="dialog" class="add-tile">
+        <h2 id="add-tile-title">New picture tile</h2>
+        <label>Name <input id="at-label" placeholder="Like “Bruno” or “my mug”" autocomplete="off" required></label>
+        <label>Group <select id="at-group">${TILE_GROUPS.map((g) => `<option${g === MY_GROUP ? " selected" : ""}>${esc(g)}</option>`).join("")}</select></label>
+        <div class="at-row"><div id="at-preview" class="at-preview" aria-hidden="true">?</div>
+          <label class="at-photo">${icon("camera")}<span>Add a photo (optional)</span><input type="file" id="at-file" accept="image/*" hidden></label></div>
+        ${settings.cloudSuggestions ? `<button type="button" id="at-draw" class="secondary">Make picture</button>
+          <button type="button" id="at-own" class="link-btn" hidden>Use my photo instead</button>
+          <p class="muted small" id="at-consent">Make picture sends the name to Google's Gemini to draw it. The picture is then kept in this browser.</p>` : ""}
+        ${st.persistent ? "" : `<p class="small rust">These tiles will be lost when you close this window.</p>`}
+        <p class="small rust" id="at-error" role="alert"></p>
+        <div class="actions"><button value="cancel" class="link-btn">Cancel</button><button type="button" id="at-save" class="primary">Save</button></div>
+      </form>`;
+    const q = <T extends HTMLElement>(id: string) => dlg.querySelector<T>(`#${id}`)!;
+    const label = () => q<HTMLInputElement>("at-label").value.trim();
+    const show = (blob: Blob | null) => {
+      const el = q("at-preview");
+      el.innerHTML = blob ? `<img src="${URL.createObjectURL(blob)}" alt="">` : esc(label() || "?");
+    };
+    const toBase64 = async (b: Blob) => {
+      const bytes = new Uint8Array(await b.arrayBuffer());
+      let bin = "";
+      for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+      return btoa(bin);
+    };
+    q("at-label").addEventListener("input", () => !photo && !drawn && show(null));
+    q<HTMLInputElement>("at-file").addEventListener("change", async (e) => {
+      const f = (e.target as HTMLInputElement).files?.[0];
+      if (!f) return;
+      try {
+        photo = await squareJpeg(f, 1024);
+        drawn = null;
+        show(photo);
+        const consent = dlg.querySelector("#at-consent");
+        if (consent) consent.textContent = "Make picture sends the name and this photo to Google's Gemini to draw it. The picture is then kept in this browser.";
+      } catch {
+        q("at-error").textContent = "Couldn't open that photo.";
+      }
+    });
+    dlg.querySelector("#at-draw")?.addEventListener("click", async (e) => {
+      const btn = e.currentTarget as HTMLButtonElement;
+      if (!label()) return void (q("at-error").textContent = "Give the tile a name first.");
+      btn.disabled = true;
+      btn.textContent = "Drawing…";
+      q("at-error").textContent = "";
+      try {
+        const img = await makeTileImage(label(), TILE_STYLE, cfg.image_model,
+          photo ? { mimeType: "image/jpeg", data: await toBase64(photo) } : undefined);
+        drawn = await (await fetch(`data:${img.mimeType};base64,${img.data}`)).blob();
+        show(drawn);
+        q("at-own").hidden = !photo;
+      } catch (err) {
+        q("at-error").textContent = /429/.test(String(err))
+          ? `Gemini is busy right now. Try again in a minute, or save with ${photo ? "your photo" : "a plain tile"}.`
+          : `Couldn't draw that picture. Try again, or save with ${photo ? "your photo" : "a plain tile"}.`;
+      } finally {
+        btn.disabled = false;
+        btn.textContent = drawn ? "Try again" : "Make picture";
+      }
+    });
+    dlg.querySelector("#at-own")?.addEventListener("click", () => {
+      drawn = null;
+      show(photo);
+      q("at-own").hidden = true;
+    });
+    q("at-save").addEventListener("click", async () => {
+      if (!label()) return void (q("at-error").textContent = "Give the tile a name first.");
+      try {
+        const picture = drawn ?? (photo ? await squareJpeg(photo, 512) : await plainTile(label()));
+        const id = crypto.randomUUID();
+        await st.put(id, picture);
+        data.myTiles = [...(data.myTiles ?? []), { id, label: label(), group: q<HTMLSelectElement>("at-group").value }];
+        saveLocal(data);
+        await loadMine();
+        dlg.close();
+      } catch {
+        q("at-error").textContent = "Couldn't save the tile.";
+      }
+    });
+    dlg.showModal();
+    q("at-label").focus();
+  }
+
+  /** No photo, no cloud: a plain tile with the name. */
+  async function plainTile(text: string): Promise<Blob> {
+    const c = new OffscreenCanvas(256, 256);
+    const g = c.getContext("2d")!;
+    g.fillStyle = "#fff3dc";
+    g.fillRect(0, 0, 256, 256);
+    g.fillStyle = "#1b2340";
+    g.font = "600 40px system-ui, sans-serif";
+    g.textAlign = "center";
+    g.textBaseline = "middle";
+    g.fillText(text.slice(0, 12), 128, 128, 232);
+    return c.convertToBlob({ type: "image/png" });
+  }
 
   function currentScene(): Scene | null {
     if (s.scene && Date.now() - s.scene.at > SCENE_TTL_MS) s.scene = null; // old photos stop shaping suggestions

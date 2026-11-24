@@ -9,6 +9,8 @@ export type LocalData = {
   updatedAt?: number;
   /** An edit not yet uploaded (sync pushes only real, unsynced edits). */
   dirty?: boolean;
+  /** Personal picture tiles (pictures in tile-store.ts). This browser only: never synced. */
+  myTiles?: { id: string; label: string; group: string }[];
 };
 export type Settings = { onboarded: boolean; cloudSuggestions: boolean; cloudVoice: boolean; synced?: boolean };
 
