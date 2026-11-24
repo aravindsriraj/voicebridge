@@ -232,4 +232,11 @@ cloud 0–1/10 → 9/10. **Best quality** (`--best`, Gemini first): iPhone short
 
 **Caveats.** Run-to-run noise on the 40-item short set is about ±4 items. The example bank never contains
 an eval item's typing or expected sentence (checked by script). Chrome Gemini Nano not re-measured with v3
-prompts (no Nano in our test browser) — run `/#eval` in Chrome with Nano to check.
+prompts in our own test browser (no Nano there); see the run below from a Chrome with Nano.
+
+**Chrome Gemini Nano, v3 prompts (24 Nov, user's Chrome, cloud off, 100% on-device):** short 70%,
+initials 20%, held-out 65%, replies 5/15 strict (mostly right in meaning: "Not really.", "Not yet,",
+"A bit, yes."), personal **0/10 → 9/10**, ~2.9 s average (the first request ~8.8 s while the model loads).
+Misses worth noting: `cl dr` → "Please close the door." (genuinely ambiguous: door vs doctor),
+`stp` → "Please stop." (strict miss), and `anu cl` kept "Call Anu." even with the learned
+"Ask Anu to call me." shown — the one personal item Nano didn't take.

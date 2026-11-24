@@ -324,14 +324,15 @@ written by us, not by AAC users.
 |---|---|---|---|---|
 | iPhone, Apple on-device model | 48–57% (~37/40 by meaning) | **60%** | **0 → 8** | ~1.6 s |
 | iPhone, **Best quality** (Gemini first) | 80% | 80% | — | ~1 s |
+| Chrome, **Gemini Nano** on-device (100% in the browser) | 70% | 65% | **0 → 9** | ~2.9 s |
 | Cloud, `gemini-3.5-flash-lite` (web) | 85% | 80% | 1 → 9 | ~1.1 s |
 
 Replies: right in meaning most of the time on-device, but rarely the exact expected words; first-letter
-typing (`iwsw`) stays weak on-device (10–20%) and good in the cloud (60%). Picture-tile sentences and
+typing (`iwsw`) stays weak on-device (10–20% on both iPhone and Nano) and good in the cloud (60%). Picture-tile sentences and
 learned examples use the same pipeline.
 
 **Before iOS 27 (22 Nov, v2):** iPhone on-device ~78–85% / held-out 80% / replies 14/15; Chrome
-Gemini Nano ~90%; cloud 40/40. iPhone personal context (calendar, place, texts to carers): **9/10 in two
+Gemini Nano ~90% by meaning; cloud 40/40. iPhone personal context (calendar, place, texts to carers): **9/10 in two
 runs, zero wrong drafts**.
 
 ## What we learned (the honest bits)
