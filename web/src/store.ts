@@ -14,7 +14,14 @@ export type LocalData = {
   /** "Sounds like me": what they typed and the sentence they chose. This browser only: never synced. */
   learned?: Learned[];
 };
-export type Settings = { onboarded: boolean; cloudSuggestions: boolean; cloudVoice: boolean; synced?: boolean };
+export type Settings = {
+  onboarded: boolean;
+  cloudSuggestions: boolean;
+  cloudVoice: boolean;
+  synced?: boolean;
+  /** Best quality: Gemini in the cloud answers first, the on-device model is the backup. Implies cloudSuggestions. */
+  bestQuality?: boolean;
+};
 
 // Same starter phrases as the iOS app (ios/Voicebridge/LocalStore.swift).
 const STARTERS = ["Yes.", "No.", "Thank you.", "Please wait, I'm typing.", "Can you repeat that?", "I need help."];

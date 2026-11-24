@@ -52,6 +52,7 @@ final class AppModel: ObservableObject {
     }
 
     private var cloudSuggestions: Bool { UserDefaults.standard.bool(forKey: "cloudSuggestions") }
+    private var bestQuality: Bool { UserDefaults.standard.bool(forKey: "bestQuality") }
 
     private func typedChanged(from old: String) {
         guard !resetting else { return }
@@ -87,6 +88,7 @@ final class AppModel: ObservableObject {
                                 now: want.time || calendarOn ? Clock.now() : "", learned: store.data.learned ?? [],
                                 words: myWords)  // no events to read: no time for "apt"
         let cloud = cloudSuggestions
+        let cloudFirst = cloud && bestQuality
         let log = ToolLog()
         let tools = toolsFor(typed: typed, log: log)
         let fullTyped = typed.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -108,7 +110,7 @@ final class AppModel: ObservableObject {
                 guard !Task.isCancelled else { return }  // spoken or cleared meanwhile: no request, no spinner
             }
             self?.thinking = true
-            let r = await Suggester(config: config, cloudAllowed: cloud).suggest(input, reply: !replyTo.isEmpty, tools: tools) { [weak self] partial in
+            let r = await Suggester(config: config, cloudAllowed: cloud, cloudFirst: cloudFirst).suggest(input, reply: !replyTo.isEmpty, tools: tools) { [weak self] partial in
                 // Shown dimmed until the full answer arrives; only for the newest request.
                 guard let self, id == self.requestID, self.thinking else { return }
                 self.options = checked(partial)
@@ -177,11 +179,12 @@ final class AppModel: ObservableObject {
                                 scene: currentScene?.text ?? "", words: myWords)
         let prompt = buildTilesPrompt(input, labels: labels, config: config)
         let cloud = cloudSuggestions
+        let cloudFirst = cloud && bestQuality
         task = Task { [weak self] in
             try? await Task.sleep(for: .milliseconds(config.debounceMs))
             guard !Task.isCancelled else { return }
             self?.thinking = true
-            let r = await Suggester(config: config, cloudAllowed: cloud).suggest(input, prompt: prompt) { [weak self] partial in
+            let r = await Suggester(config: config, cloudAllowed: cloud, cloudFirst: cloudFirst).suggest(input, prompt: prompt) { [weak self] partial in
                 guard let self, id == self.requestID, self.thinking else { return }
                 self.options = partial
             }

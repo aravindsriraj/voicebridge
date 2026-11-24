@@ -8,6 +8,7 @@ struct SettingsView: View {
     @ObservedObject private var store: LocalStore
     @ObservedObject private var sync: Sync
     @AppStorage("cloudSuggestions") private var cloudSuggestions = false
+    @AppStorage("bestQuality") private var bestQuality = false
     @AppStorage("cloudVoice") private var cloudVoice = false
     @AppStorage("toolCalendar") private var toolCalendar = false
     @AppStorage("toolLocation") private var toolLocation = false
@@ -87,11 +88,14 @@ struct SettingsView: View {
 
             Section {
                 Toggle("Use the cloud when on-device AI isn't available", isOn: $cloudSuggestions)
+                    .onChange(of: cloudSuggestions) { _, on in if !on { bestQuality = false } }
+                Toggle("Best quality: Gemini in the cloud first, this iPhone as backup", isOn: $bestQuality)
+                    .onChange(of: bestQuality) { _, on in if on { cloudSuggestions = true } }
                 Toggle("Expressive cloud voice", isOn: $cloudVoice)
             } header: {
                 Text("Privacy")
             } footer: {
-                Text("On this iPhone: suggestions (when available), listening and your voice. Sent to Google only if switched on: what you type, the recent conversation, your profile, quick phrases and Look photos with little text, for suggestions; the one sentence you choose, for the expressive voice.")
+                Text("Best quality gives the most accurate sentences; what you type goes to Google every time. Off: suggestions stay on this iPhone whenever they can.\n\nOn this iPhone: suggestions (when available), listening and your voice. Sent to Google only if switched on: what you type, the recent conversation, your profile, quick phrases and Look photos with little text, for suggestions; the one sentence you choose, for the expressive voice.")
             }
             .listRowBackground(Theme.card)
 

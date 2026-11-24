@@ -97,7 +97,9 @@ struct EvalView: View {
         rows = []
         var config = config
         if ProcessInfo.processInfo.arguments.contains("--plain") { config.structuredOutput = false }  // dev: compare paths
-        let suggester = Suggester(config: config, cloudAllowed: cloud)
+        // `--best`: Best quality (cloud first, on-device backup).
+        let best = ProcessInfo.processInfo.arguments.contains("--best")
+        let suggester = Suggester(config: config, cloudAllowed: cloud || best, cloudFirst: best)
         // `--tools`: only the on-device tool items (with stand-in data); otherwise everything else.
         let toolsRun = ProcessInfo.processInfo.arguments.contains("--tools")
         // `--personal`: only the "sounds like me" items, each without and with its learned pairs.

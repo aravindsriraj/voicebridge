@@ -108,7 +108,7 @@ type ListenLang = Awaited<ReturnType<typeof listenLanguage>>;
 function renderMain(root: HTMLElement, cfg: Config, settings: Settings, device: Availability, listen: ListenLang) {
   const data: LocalData = loadLocal();
   const latest = createLatest();
-  let generate: Generate = makeGenerate(settings.cloudSuggestions, cfg);
+  let generate: Generate = makeGenerate(settings.cloudSuggestions, cfg, settings.bestQuality);
   let initStarted = false;
 
   const s = {
@@ -909,8 +909,10 @@ function renderMain(root: HTMLElement, cfg: Config, settings: Settings, device: 
             <h3>Privacy</h3>
             <div class="card">
               <label class="switch"><input type="checkbox" id="set-cloud" ${settings.cloudSuggestions ? "checked" : ""}> <span>Use the cloud when on-device AI isn't available</span></label>
+              <label class="switch"><input type="checkbox" id="set-best" ${settings.bestQuality ? "checked" : ""}> <span>Best quality: Gemini in the cloud answers first, this browser is the backup</span></label>
               <label class="switch"><input type="checkbox" id="set-voice" ${settings.cloudVoice ? "checked" : ""}> <span>Expressive cloud voice</span></label>
             </div>
+            <p class="muted small">Best quality gives the most accurate sentences; what you type goes to Google every time. Off: suggestions stay in this browser whenever they can.</p>
             <p class="muted small">In this browser: suggestions (when available), listening and the default voice. Sent to Google only if switched on: what you type, the recent conversation, your profile, quick phrases and Look photos, for suggestions; the one sentence you choose, for the expressive voice.</p>
           </section>
 
@@ -940,7 +942,9 @@ function renderMain(root: HTMLElement, cfg: Config, settings: Settings, device: 
         style: q<HTMLInputElement>("set-style")!.value,
       });
       saveSettings(settings);
-      generate = makeGenerate(settings.cloudSuggestions, cfg);
+      settings.bestQuality = q<HTMLInputElement>("set-best")!.checked;
+      saveSettings(settings);
+      generate = makeGenerate(settings.cloudSuggestions, cfg, settings.bestQuality);
       updateLook();
       if (synced() === lastSaved) return;
       lastSaved = synced();
@@ -964,6 +968,13 @@ function renderMain(root: HTMLElement, cfg: Config, settings: Settings, device: 
       persist();
       openSettings("set-new");
     };
+    // Best quality needs the cloud; turning the cloud off also turns Best quality off.
+    q("set-best")?.addEventListener("change", () => {
+      if (q<HTMLInputElement>("set-best")!.checked) q<HTMLInputElement>("set-cloud")!.checked = true;
+    }, { signal });
+    q("set-cloud")?.addEventListener("change", () => {
+      if (!q<HTMLInputElement>("set-cloud")!.checked) q<HTMLInputElement>("set-best")!.checked = false;
+    }, { signal });
     d.addEventListener("change", persist, { signal });
     // Enter acts on the field it was pressed in.
     d.addEventListener("keydown", (e) => {

@@ -19,7 +19,7 @@ const suggestionsSchema = (n: number) => ({
 
 const english = [{ type: "text" as const, languages: ["en"] }];
 
-function model(cloudAllowed: boolean, cfg: Config) {
+function model(cloudAllowed: boolean, cfg: Config, cloudFirst = false) {
   // Fixed rules + examples go in as system instructions; each request carries only the dynamic part.
   const structured = cfg.structured_output;
   const instructions = buildInstructions(cfg, structured);
@@ -27,8 +27,13 @@ function model(cloudAllowed: boolean, cfg: Config) {
     ? { responseMimeType: "application/json", responseJsonSchema: suggestionsSchema(cfg.candidate_count) }
     : {};
   return getGenerativeModel(ai, {
-    // Cloud only when the user switched it on; otherwise on-device or nothing.
-    mode: cloudAllowed ? InferenceMode.PREFER_ON_DEVICE : InferenceMode.ONLY_ON_DEVICE,
+    // Cloud only when the user switched it on; otherwise on-device or nothing. "Best quality" puts the
+    // cloud first, with Gemini Nano as the backup (offline, or the cloud fails).
+    mode: !cloudAllowed
+      ? InferenceMode.ONLY_ON_DEVICE
+      : cloudFirst
+        ? InferenceMode.PREFER_IN_CLOUD
+        : InferenceMode.PREFER_ON_DEVICE,
     // Low temperature: steadier, more literal expansions (matches iOS).
     inCloudParams: { model: cfg.cloud_model, systemInstruction: instructions, generationConfig: { temperature: 0.4, ...json } },
     onDeviceParams: {
@@ -42,8 +47,8 @@ function model(cloudAllowed: boolean, cfg: Config) {
   });
 }
 
-export function makeGenerate(cloudAllowed: boolean, cfg: Config): Generate {
-  const m = model(cloudAllowed, cfg);
+export function makeGenerate(cloudAllowed: boolean, cfg: Config, cloudFirst = false): Generate {
+  const m = model(cloudAllowed, cfg, cloudFirst);
   return async (prompt, onPartial) => {
     // Streamed: the first sentence can show before the rest is written.
     const { stream, response } = await m.generateContentStream(prompt);

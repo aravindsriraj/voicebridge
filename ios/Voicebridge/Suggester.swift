@@ -27,11 +27,14 @@ struct Suggestions {
 final class Suggester: Sendable {
     let config: AppConfig
     let cloudAllowed: Bool
+    /// Best quality: Gemini in the cloud first, the on-device model as the backup.
+    let cloudFirst: Bool
     private static let onDeviceModelVersion = "apple-foundation-models-system-language-model"
 
-    init(config: AppConfig, cloudAllowed: Bool) {
+    init(config: AppConfig, cloudAllowed: Bool, cloudFirst: Bool = false) {
         self.config = config
         self.cloudAllowed = cloudAllowed
+        self.cloudFirst = cloudFirst
     }
 
     /// Never throws: on any failure the literal typed text is still offered.
@@ -52,9 +55,10 @@ final class Suggester: Sendable {
             // pad sentences 2-3 with profile facts (eval/README.md).
             let instructions = buildInstructions(config, structured: structured) + (tools.isEmpty ? "" : Self.toolRules)
                 + (input.now.contains("Upcoming:") ? Self.calendarRule : "")
-            let model: any LanguageModelProvider = cloudAllowed
-                ? HybridModel(primary: system, secondary: ai.geminiModel(name: config.cloudModel))
-                : system
+            let gemini = ai.geminiModel(name: config.cloudModel)
+            let model: any LanguageModelProvider = !cloudAllowed ? system
+                : cloudFirst ? HybridModel(primary: gemini, secondary: system)
+                : HybridModel(primary: system, secondary: gemini)
             let session = tools.isEmpty
                 ? ai.generativeModelSession(model: model, instructions: instructions)
                 : ai.generativeModelSession(model: model, tools: tools, instructions: instructions)
