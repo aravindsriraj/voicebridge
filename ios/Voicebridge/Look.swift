@@ -50,12 +50,17 @@ enum Look {
     }
 }
 
+extension UIGraphicsImageRendererFormat {
+    /// One point = one pixel: sizes given are pixel sizes (the default would multiply by the screen scale, 3x).
+    static var pixels: UIGraphicsImageRendererFormat { let f = UIGraphicsImageRendererFormat(); f.scale = 1; return f }
+}
+
 extension UIImage {
     func scaled(maxSide: CGFloat) -> UIImage {
         let k = min(1, maxSide / max(size.width, size.height))
         guard k < 1 else { return self }
         let target = CGSize(width: size.width * k, height: size.height * k)
-        return UIGraphicsImageRenderer(size: target).image { _ in draw(in: CGRect(origin: .zero, size: target)) }
+        return UIGraphicsImageRenderer(size: target, format: .pixels).image { _ in draw(in: CGRect(origin: .zero, size: target)) }
     }
 
     var cgOrientation: CGImagePropertyOrientation {

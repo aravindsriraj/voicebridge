@@ -216,7 +216,9 @@ function renderMain(root: HTMLElement, cfg: Config, settings: Settings, device: 
         ? ["Cloud", "cloud", "sky"]
         : s.source === "error"
           ? ["No suggestions", "warn", "rust"]
-          : s.source === "on-device" || device !== "unavailable"
+          : settings.bestQuality && !s.source
+            ? ["Cloud first", "cloud", "sky"] // Best quality: the next request goes to Google first
+            : s.source === "on-device" || device !== "unavailable"
             ? ["In this browser", "lock", "sage"]
             : settings.cloudSuggestions
               ? ["Cloud", "cloud", "sky"]
@@ -320,7 +322,7 @@ function renderMain(root: HTMLElement, cfg: Config, settings: Settings, device: 
         learned: data.learned ?? [],
         bank: EXAMPLE_BANK,
       };
-      const fresh = () => input.typed === s.typed && input.partner === s.partner;
+      const fresh = () => s.input === "letters" && input.typed === s.typed && input.partner === s.partner;
       const prompt = replyTo ? buildReplyPrompt(input, cfg) : buildPrompt(input, cfg);
       const r = await latest.run(
         suggest(
@@ -360,6 +362,9 @@ function renderMain(root: HTMLElement, cfg: Config, settings: Settings, device: 
       renderChip();
       return;
     }
+    // Sentences for the old strip go at once: nothing stale can be tapped while the new ones are made.
+    Object.assign(s, { options: [], thinking: true, status: "" });
+    renderStage();
     const key = tilesKey(s.input, s.tapped);
     const fresh = () => tilesKey(s.input, s.tapped) === key;
     const labels = s.tapped.map((t) => t.label);
@@ -479,7 +484,7 @@ function renderMain(root: HTMLElement, cfg: Config, settings: Settings, device: 
         ${settings.cloudSuggestions ? "" : `<p class="muted small">To have Gemini draw the picture in the same style as the others, turn on the cloud in Settings. Without it, your photo or the name is used.</p>`}
         ${st.persistent ? "" : `<p class="small rust">These tiles will be lost when you close this window.</p>`}
         <p class="small rust" id="at-error" role="alert"></p>
-        <div class="actions"><button type="button" id="at-save" class="primary">Save tile</button><button value="cancel" class="link-btn">Cancel</button></div>
+        <div class="actions"><button type="button" id="at-save" class="primary">Save tile</button><button type="button" id="at-cancel" class="link-btn">Cancel</button></div>
       </form>`;
     const q = <T extends HTMLElement>(id: string) => dlg.querySelector<T>(`#${id}`)!;
     const label = () => q<HTMLInputElement>("at-label").value.trim();
@@ -516,7 +521,7 @@ function renderMain(root: HTMLElement, cfg: Config, settings: Settings, device: 
       try {
         const img = await makeTileImage(label(), TILE_STYLE, cfg.image_model,
           photo ? { mimeType: "image/jpeg", data: await toBase64(photo) } : undefined);
-        drawn = await (await fetch(`data:${img.mimeType};base64,${img.data}`)).blob();
+        drawn = await squareJpeg(await (await fetch(`data:${img.mimeType};base64,${img.data}`)).blob(), 256);
         show(drawn);
         q("at-own").hidden = !photo;
       } catch (err) {
@@ -532,6 +537,14 @@ function renderMain(root: HTMLElement, cfg: Config, settings: Settings, device: 
       drawn = null;
       show(photo);
       q("at-own").hidden = true;
+    });
+    q("at-cancel").addEventListener("click", () => dlg.close());
+    // Enter in the name field saves (it must never close the sheet and lose the picture).
+    q("at-label").addEventListener("keydown", (e) => {
+      if ((e as KeyboardEvent).key === "Enter") {
+        e.preventDefault();
+        q("at-save").click();
+      }
     });
     q("at-save").addEventListener("click", async () => {
       if (!label()) return void (q("at-error").textContent = "Give the tile a name first.");
@@ -927,7 +940,7 @@ function renderMain(root: HTMLElement, cfg: Config, settings: Settings, device: 
               <label class="switch"><input type="checkbox" id="set-voice" ${settings.cloudVoice ? "checked" : ""}> <span>Expressive cloud voice</span></label>
             </div>
             <p class="muted small">Best quality: the most accurate sentences, from Gemini in the cloud, with this browser as backup. What you type always goes to Google. When it's off, suggestions stay in this browser whenever they can.</p>
-            <p class="muted small">In this browser: suggestions (when available), listening and the default voice. Sent to Google only if switched on: what you type, the recent conversation, your profile, quick phrases and Look photos, for suggestions; the one sentence you choose, for the expressive voice.</p>
+            <p class="muted small">In this browser: suggestions (when available), listening and the default voice. Sent to Google only if switched on: what you type, the recent conversation, your profile, quick phrases, your tile names, how you shorten words (learned examples) and Look photos, for suggestions; the name and photo of a picture tile when you tap Make picture; the one sentence you choose, for the expressive voice.</p>
           </section>
 
 

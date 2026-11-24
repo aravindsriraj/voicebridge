@@ -48,7 +48,7 @@ enum TileArt {
         let s = min(photo.size.width, photo.size.height)
         let k = side / s
         let target = CGSize(width: side, height: side)
-        return UIGraphicsImageRenderer(size: target).image { _ in
+        return UIGraphicsImageRenderer(size: target, format: .pixels).image { _ in
             photo.draw(in: CGRect(x: -(photo.size.width - s) / 2 * k, y: -(photo.size.height - s) / 2 * k,
                                   width: photo.size.width * k, height: photo.size.height * k))
         }

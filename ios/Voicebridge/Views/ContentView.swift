@@ -441,6 +441,7 @@ private struct ToneBar: View {
 /// Where suggestions run right now.
 private struct PrivacyChip: View {
     let source: Source?
+    @AppStorage("bestQuality") private var bestQuality = false
 
     var body: some View {
         let (text, icon, color) = content
@@ -458,6 +459,8 @@ private struct PrivacyChip: View {
         case .cloud: ("Cloud", "cloud.fill", Theme.sky)
         case .error: ("No suggestions", "exclamationmark.triangle.fill", Theme.rust)
         case .onDevice: ("On this iPhone", "lock.fill", Theme.sage)
+        case nil where bestQuality:
+            ("Cloud first", "cloud.fill", Theme.sky)  // Best quality: the next request goes to Google first
         case nil:
             Suggester.onDeviceStatus.available
                 ? ("On this iPhone", "lock.fill", Theme.sage)

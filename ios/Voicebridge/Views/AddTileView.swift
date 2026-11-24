@@ -112,7 +112,7 @@ struct AddTileView: View {
     /// No photo, no cloud: a plain coloured tile with the name.
     static func plain(_ label: String) -> UIImage {
         let side: CGFloat = 256
-        return UIGraphicsImageRenderer(size: CGSize(width: side, height: side)).image { ctx in
+        return UIGraphicsImageRenderer(size: CGSize(width: side, height: side), format: .pixels).image { ctx in
             UIColor(red: 1, green: 0.95, blue: 0.86, alpha: 1).setFill()
             ctx.fill(CGRect(x: 0, y: 0, width: side, height: side))
             let font = UIFont.systemFont(ofSize: 44, weight: .semibold)

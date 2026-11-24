@@ -95,7 +95,7 @@ struct SettingsView: View {
             } header: {
                 Text("Privacy")
             } footer: {
-                Text("Best quality: the most accurate sentences, from Gemini in the cloud, with this iPhone as backup. What you type always goes to Google. When it's off, suggestions stay on this iPhone whenever they can.\n\nOn this iPhone: suggestions (when available), listening and your voice. Sent to Google only if switched on: what you type, the recent conversation, your profile, quick phrases and Look photos with little text, for suggestions; the one sentence you choose, for the expressive voice.")
+                Text("Best quality: the most accurate sentences, from Gemini in the cloud, with this iPhone as backup. What you type always goes to Google. When it's off, suggestions stay on this iPhone whenever they can.\n\nOn this iPhone: suggestions (when available), listening and your voice. Sent to Google only if switched on: what you type, the recent conversation, your profile, quick phrases, your tile names, how you shorten words (learned examples) and Look photos with little text, for suggestions; the name and photo of a picture tile when you tap Make picture; the one sentence you choose, for the expressive voice.")
             }
             .listRowBackground(Theme.card)
 

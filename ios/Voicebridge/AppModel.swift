@@ -171,6 +171,8 @@ final class AppModel: ObservableObject {
             options = []; source = nil; status = ""; thinking = false
             return
         }
+        // Sentences for the old strip go at once: nothing stale can be tapped while the new ones are made.
+        options = []; status = ""; thinking = true
         let config = configStore.config
         let labels = tapped.map(\.label)
         // One answer tile ("yes", "wait") can be said as is.

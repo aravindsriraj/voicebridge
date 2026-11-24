@@ -223,7 +223,7 @@ and the grid never moves under your finger while sentences arrive.
 
 The picture is then kept **on the device** and works offline: turn on Airplane mode and **Bruno · outside**
 still becomes *"Bruno is outside."* The names of your tiles are also given to the model when you type.
-Long-press (iPhone) or the × (web) to rename or delete.
+Long-press to rename or delete (iPhone); the × deletes (web).
 
 ### 18. Sounds like you — it learns how you shorten words
 Everyone abbreviates differently. When you pick a sentence, Voicebridge remembers what you typed and
