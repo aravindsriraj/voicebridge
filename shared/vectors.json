@@ -1138,9 +1138,9 @@
         ]
       },
       "contains": [
-        "They just said: \"Do you want tea or coffee?\"",
+        "The other person just said to them: \"Do you want tea or coffee?\"",
         "Name: Ravi",
-        "Write 3 short replies"
+        "Write 3 replies"
       ],
       "notContains": [
         "They typed",
