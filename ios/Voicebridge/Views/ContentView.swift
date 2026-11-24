@@ -46,14 +46,23 @@ struct ContentView: View {
                                        cloud: speaker.usedCloudVoice)
                         }
                         if model.reading || model.currentScene != nil { sceneChip }
-                        if isEmpty { home } else { suggestions }
+                        if model.mode == .pictures {
+                            if !model.tapped.isEmpty { TappedStrip(model: model) }
+                            if !model.tapped.isEmpty || model.thinking { suggestions }
+                            PictureGrid(model: model)
+                        } else if isEmpty { home } else { suggestions }
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(.horizontal, 20)
                     .padding(.vertical, 12)
                 }
                 .scrollDismissesKeyboard(.interactively)  // scroll to see more phrases
-                dock
+                if model.mode == .pictures {
+                    ToneBar(tone: $model.tone).padding(.horizontal, 16).padding(.vertical, 10)
+                        .background(Theme.card, ignoresSafeAreaEdges: .bottom)
+                } else {
+                    dock
+                }
             }
         .background(Theme.mist.ignoresSafeArea())
         .sensoryFeedback(.impact(weight: .medium), trigger: speaker.nowSpeaking)
@@ -79,6 +88,13 @@ struct ContentView: View {
         HStack {
             PrivacyChip(source: model.source)
             Spacer()
+            Picker("Input", selection: $model.mode) {
+                Image(systemName: "character.cursor.ibeam").accessibilityLabel("Letters").tag(AppModel.InputMode.letters)
+                Image(systemName: "photo.on.rectangle").accessibilityLabel("Pictures").tag(AppModel.InputMode.pictures)
+            }
+            .pickerStyle(.segmented)
+            .frame(width: 96)
+            .onChange(of: model.mode) { _, mode in typing = mode == .letters }
             Menu {
                 Button("Take a photo", systemImage: "camera") { photoSource = .camera }
                 Button("Choose a photo", systemImage: "photo") { photoSource = .library }

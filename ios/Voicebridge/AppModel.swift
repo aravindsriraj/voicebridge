@@ -29,6 +29,13 @@ final class AppModel: ObservableObject {
     @Published private(set) var reading = false
     /// A text to a carer ("tell mna tired"), shown as its own tile; sent only from Messages.
     @Published var draft: Draft?
+    /// Letters (typing) or Pictures (tapping tiles).
+    enum InputMode: String { case letters, pictures }
+    @Published var mode: InputMode = .letters {
+        didSet { if mode != oldValue { options = []; source = nil; status = ""; refresh() } }
+    }
+    /// Tiles tapped so far, in order.
+    @Published private(set) var tapped: [Tile] = []
 
     let store = LocalStore()
     let configStore = ConfigStore()
@@ -58,6 +65,7 @@ final class AppModel: ObservableObject {
         requestID += 1
         let id = requestID
         draft = nil  // a draft belongs to the text that produced it
+        if mode == .pictures { return refreshTiles(id) }
         let isEmpty = typed.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
         let replyTo = isEmpty && !partner.isEmpty && partner != repliedTo ? partner : ""
         replying = !replyTo.isEmpty
@@ -76,7 +84,7 @@ final class AppModel: ObservableObject {
         let calendarOn = want.calendar && UserDefaults.standard.bool(forKey: "toolCalendar") && CalendarReader.authorized
         let input = PromptInput(typed: message?.body ?? typed, partner: partner, turns: turns,
                                 profile: store.data.profile, phrases: quickPhrases, scene: currentScene?.text ?? "",
-                                now: want.time || calendarOn ? Clock.now() : "")  // no events to read: no time for "apt"
+                                now: want.time || calendarOn ? Clock.now() : "", words: myWords)  // no events to read: no time for "apt"
         let cloud = cloudSuggestions
         let log = ToolLog()
         let tools = toolsFor(typed: typed, log: log)
@@ -121,6 +129,70 @@ final class AppModel: ObservableObject {
         }
     }
 
+    var myTiles: [Tile] { store.data.myTiles ?? [] }
+    private var myWords: [String] { myTiles.map(\.label) }
+
+    /// Saves a personal tile and its picture (on this iPhone only).
+    func addTile(label: String, group: String, image: UIImage) throws {
+        let tile = Tile(id: UUID().uuidString.lowercased(), label: label, group: group, builtIn: false)
+        try TileFiles.save(image, id: tile.id)
+        store.data.myTiles = myTiles + [tile]
+        store.save(markEdited: false)
+        objectWillChange.send()
+    }
+
+    func deleteTile(_ tile: Tile) {
+        TileFiles.remove(tile.id)
+        store.data.myTiles = myTiles.filter { $0.id != tile.id }
+        tapped.removeAll { $0.id == tile.id }
+        store.save(markEdited: false)
+        refresh()
+    }
+
+    func renameTile(_ tile: Tile, to label: String) {
+        let label = label.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !label.isEmpty else { return }
+        store.data.myTiles = myTiles.map { $0.id == tile.id ? Tile(id: $0.id, label: label, group: $0.group, builtIn: false) : $0 }
+        store.save(markEdited: false)
+        objectWillChange.send()
+    }
+
+    func tap(_ tile: Tile) { tapped.append(tile); refresh() }
+    func removeTapped(at index: Int) { guard tapped.indices.contains(index) else { return }; tapped.remove(at: index); refresh() }
+    func clearTapped() { tapped = []; refresh() }
+
+    /// Sentences from the tapped tiles. The request ID guard drops answers for an older strip or the other mode.
+    private func refreshTiles(_ id: Int) {
+        replying = false
+        guard !tapped.isEmpty else {
+            options = []; source = nil; status = ""; thinking = false
+            return
+        }
+        let config = configStore.config
+        let labels = tapped.map(\.label)
+        // One answer tile ("yes", "wait") can be said as is.
+        let literal = tapped.count == 1 && tapped[0].group == "Answers" ? Option(text: labels[0].capitalized + ".", literal: true) : nil
+        let input = PromptInput(typed: "", partner: partner, turns: turns, profile: store.data.profile, phrases: quickPhrases,
+                                scene: currentScene?.text ?? "", words: myWords)
+        let prompt = buildTilesPrompt(input, labels: labels, config: config)
+        let cloud = cloudSuggestions
+        task = Task { [weak self] in
+            try? await Task.sleep(for: .milliseconds(config.debounceMs))
+            guard !Task.isCancelled else { return }
+            self?.thinking = true
+            let r = await Suggester(config: config, cloudAllowed: cloud).suggest(input, prompt: prompt) { [weak self] partial in
+                guard let self, id == self.requestID, self.thinking else { return }
+                self.options = partial
+            }
+            guard let self, !Task.isCancelled, id == self.requestID else { return }
+            self.thinking = false
+            self.options = r.options.filter { !$0.literal } + (literal.map { [$0] } ?? [])
+            if r.urgent && self.tone == .neutral { self.tone = .urgent }
+            self.source = r.source
+            self.status = r.source == .error ? Self.errorStatus(cloud: cloud) : ""
+        }
+    }
+
     private static func errorStatus(cloud: Bool) -> String {
         let device = Suggester.onDeviceStatus
         if !device.available && !cloud {
@@ -140,6 +212,7 @@ final class AppModel: ObservableObject {
         repliedTo = partner  // answered: don't offer replies to that line again
         store.save()
         clearTyped()
+        tapped = []
         let toneNow = tone
         tone = .neutral  // a tone applies to the next sentence only
         speaking = true

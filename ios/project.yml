@@ -22,6 +22,8 @@ targets:
         buildPhase: resources
       - path: ../shared/eval.json
         buildPhase: resources
+      - path: ../shared/tiles.json
+        buildPhase: resources
     dependencies:
       - package: VoicebridgeCore
       - package: Firebase

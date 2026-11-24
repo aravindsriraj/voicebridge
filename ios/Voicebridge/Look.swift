@@ -50,7 +50,7 @@ enum Look {
     }
 }
 
-private extension UIImage {
+extension UIImage {
     func scaled(maxSide: CGFloat) -> UIImage {
         let k = min(1, maxSide / max(size.width, size.height))
         guard k < 1 else { return self }

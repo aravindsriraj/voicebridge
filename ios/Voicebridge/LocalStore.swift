@@ -14,6 +14,8 @@ struct LocalData: Codable {
     var dirty: Bool?
     /// People to text (name + number). On this iPhone only: never synced.
     var carers: [Carer]?
+    /// Personal picture tiles (pictures in TileFiles). On this iPhone only: never synced.
+    var myTiles: [Tile]?
 }
 
 @MainActor
