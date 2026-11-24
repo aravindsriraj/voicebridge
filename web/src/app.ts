@@ -1,4 +1,4 @@
-import { buildPrompt, buildReplyPrompt, keystrokeSavings, topPhrases, type Config, type Option, type Tone, type Turn } from "./core";
+import { buildPrompt, buildReplyPrompt, buildTilesPrompt, keystrokeSavings, topPhrases, type Config, type Option, type Tone, type Turn } from "./core";
 import { initOnDevice, makeGenerate, onDeviceAvailability, onDeviceImageAvailability, type Generate, type Source } from "./ai";
 import { readScene, SCENE_TTL_MS, type Scene } from "./look";
 import { createLatest } from "./latest";
@@ -6,6 +6,7 @@ import { Listener, listenLanguage } from "./listen";
 import { loadLocal, loadSettings, saveLocal, saveSettings, type LocalData, type Settings } from "./store";
 import { suggest } from "./suggest";
 import { speak, stopSpeaking } from "./voice";
+import { builtInTiles, MY_GROUP, TILE_GROUPS, tilesKey, type InputMode, type Tile } from "./tiles";
 
 /** The web app: same loop as iOS — type, pick a sentence, it's spoken. Nothing speaks without a click. */
 
@@ -30,6 +31,7 @@ const ICONS: Record<string, string> = {
   smile: '<circle cx="12" cy="12" r="9"/><path d="M8.5 14a4 4 0 0 0 7 0M9 9.5h.01M15 9.5h.01"/>',
   x: '<path d="M7 7l10 10M17 7 7 17"/>',
   person: '<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',
+  pictures: '<rect x="3" y="3" width="7.5" height="7.5" rx="1.5"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="1.5"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="1.5"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="1.5"/>',
   camera: '<path d="M4 8h3l2-3h6l2 3h3v11H4V8Z"/><circle cx="12" cy="13" r="3.5"/>',
   ear: '<path d="M6 8.5a6 6 0 1 1 12 0c0 3.5-3 4.5-3 7.5a3.5 3.5 0 0 1-6.6 1.6"/><path d="M9 9a3 3 0 0 1 6 0c0 1.5-1.5 2-1.5 3.5"/>',
 };
@@ -132,13 +134,19 @@ function renderMain(root: HTMLElement, cfg: Config, settings: Settings, device: 
     /** Look: a photo read into text; shapes suggestions until removed or 10 minutes pass. */
     scene: null as Scene | null,
     reading: false,
+    /** Letters (typing) or Pictures (tapping tiles). */
+    input: "letters" as InputMode,
+    /** Tiles tapped so far, in order. */
+    tapped: [] as Tile[],
   };
+  const tiles: Tile[] = builtInTiles();
 
   root.innerHTML = `
     <main class="app">
       <header class="top">
         <span id="chip"></span>
         <span class="top-actions">
+          <button class="mode-btn" id="mode" aria-pressed="false">${icon("pictures")}<span>Pictures</span></button>
           <button class="icon-btn" id="look" aria-label="Look: use a photo for suggestions" hidden>${icon("camera")}</button>
           <input type="file" id="look-file" accept="image/*" capture="environment" hidden>
           ${listen ? `<button class="listen" id="listen" aria-pressed="false">${icon("ear")}<span>Listen</span></button>` : ""}
@@ -153,8 +161,10 @@ function renderMain(root: HTMLElement, cfg: Config, settings: Settings, device: 
         <div id="partner"></div>
         <div id="spoken" aria-live="polite"></div>
         <div id="scene"></div>
+        <div id="strip"></div>
         <div id="options"></div>
         <p id="status" class="status" role="status"></p>
+        <div id="board" hidden></div>
       </section>
       <footer class="dock">
         <div class="tones" role="radiogroup" aria-label="Tone for the next sentence">
@@ -216,7 +226,11 @@ function renderMain(root: HTMLElement, cfg: Config, settings: Settings, device: 
         </div>`;
     } else $("spoken").innerHTML = "";
 
-    const empty = !s.typed.trim() && s.options.length === 0 && !s.thinking;
+    const pictures = s.input === "pictures";
+    $("strip").innerHTML = pictures && s.tapped.length
+      ? `<div class="strip">${s.tapped.map((t, i) => `<button class="strip-tile" data-index="${i}" aria-label="Remove ${esc(t.label)}"><img src="${t.src}" alt=""></button>`).join("")}<button class="icon-btn" id="strip-clear" aria-label="Clear pictures">${icon("x")}</button></div>`
+      : "";
+    const empty = !pictures && !s.typed.trim() && s.options.length === 0 && !s.thinking;
     const replyLabel =
       s.mode === "reply" && !s.typed.trim() && (s.options.length || s.thinking)
         ? `<p class="reply-label">Reply to: “${esc(s.partner)}”</p>`
@@ -242,7 +256,7 @@ function renderMain(root: HTMLElement, cfg: Config, settings: Settings, device: 
 
   function tile(o: Option) {
     return o.literal
-      ? `<button class="tile literal" data-text="${esc(o.text)}" data-literal="1" aria-label="${esc(o.text)}, as typed"><span>${esc(o.text)}</span><small>Say as typed</small></button>`
+      ? `<button class="tile literal" data-text="${esc(o.text)}" data-literal="1" aria-label="${esc(o.text)}, as ${s.input === "pictures" ? "tapped" : "typed"}"><span>${esc(o.text)}</span><small>Say as ${s.input === "pictures" ? "tapped" : "typed"}</small></button>`
       : `<button class="tile" data-text="${esc(o.text)}" aria-label="${esc(o.text)}"><span class="bar"></span><span class="voice-line">${esc(o.text)}</span>${icon("speaker")}</button>`;
   }
 
@@ -251,6 +265,7 @@ function renderMain(root: HTMLElement, cfg: Config, settings: Settings, device: 
   /** Suggestions for what's typed; with nothing typed, replies to what the other person just said. */
   function scheduleSuggest() {
     clearTimeout(timer);
+    if (s.input === "pictures") return scheduleTiles();
     const replyTo = !s.typed.trim() && s.partner && s.partner !== s.repliedTo ? s.partner : "";
     if (!s.typed.trim() && !replyTo) {
       Object.assign(s, { options: [], source: null, thinking: false, status: "", mode: "suggest" });
@@ -306,6 +321,91 @@ function renderMain(root: HTMLElement, cfg: Config, settings: Settings, device: 
       renderChip();
     }, replyTo ? 0 : cfg.debounce_ms); // the partner's line arrives whole: no need to wait
   }
+
+  /** Sentences from the tapped tiles; answers for an older strip or the other mode are dropped. */
+  function scheduleTiles() {
+    s.mode = "suggest";
+    if (!s.tapped.length) {
+      Object.assign(s, { options: [], source: null, thinking: false, status: "" });
+      renderStage();
+      renderChip();
+      return;
+    }
+    const key = tilesKey(s.input, s.tapped);
+    const fresh = () => tilesKey(s.input, s.tapped) === key;
+    const labels = s.tapped.map((t) => t.label);
+    // One answer tile ("yes", "wait") can be said as is.
+    const one = s.tapped.length === 1 && s.tapped[0].group === "Answers" ? s.tapped[0].label : "";
+    const literal: Option[] = one ? [{ text: one[0].toUpperCase() + one.slice(1) + ".", literal: true }] : [];
+    timer = window.setTimeout(async () => {
+      s.thinking = true;
+      renderStage();
+      const input = { typed: "", partner: s.partner, turns: s.turns, profile: data.profile, phrases: quick(), scene: currentScene()?.text };
+      const r = await latest.run(
+        suggest(generate, input, cfg, (partial) => {
+          if (!fresh() || !s.thinking) return;
+          s.options = partial;
+          renderStage();
+        }, buildTilesPrompt(input, labels, cfg)),
+      );
+      if (!r || !fresh() || !s.thinking) return;
+      Object.assign(s, { thinking: false, options: [...r.options.filter((o) => !o.literal), ...literal], source: r.source });
+      if (r.urgent && s.tone === "neutral") setTone("urgent");
+      s.status = r.source !== "error" ? "" : "Couldn't get sentences right now. Try again, or turn on cloud suggestions in Settings.";
+      renderStage();
+      renderChip();
+    }, cfg.debounce_ms);
+  }
+
+  function renderBoard() {
+    $("board").innerHTML = TILE_GROUPS.map((g) => {
+      const inGroup = tiles.filter((t) => t.group === g);
+      if (!inGroup.length) return "";
+      return `<h3 class="board-group">${esc(g)}</h3><div class="grid">${inGroup
+        .map((t) => `<button class="pic" data-tile="${esc(t.id)}"><img src="${t.src}" alt=""><span>${esc(t.label)}</span></button>`)
+        .join("")}</div>`;
+    }).join("");
+  }
+
+  function setInput(mode: InputMode) {
+    s.input = mode;
+    const pictures = mode === "pictures";
+    const btn = $("mode");
+    btn.setAttribute("aria-pressed", String(pictures));
+    btn.innerHTML = `${icon(pictures ? "bubble" : "pictures")}<span>${pictures ? "Letters" : "Pictures"}</span>`;
+    $("board").hidden = !pictures;
+    root.querySelector<HTMLElement>(".field")!.hidden = pictures;
+    if (pictures) renderBoard();
+    Object.assign(s, { options: [], source: null, status: "", thinking: false });
+    scheduleSuggest();
+    renderStage();
+    renderChip();
+    if (!pictures) typedEl.focus();
+  }
+  $("mode").addEventListener("click", () => setInput(s.input === "pictures" ? "letters" : "pictures"));
+  $("board").addEventListener("click", (e) => {
+    const id = (e.target as HTMLElement).closest<HTMLElement>("[data-tile]")?.dataset.tile;
+    const t = tiles.find((x) => x.id === id);
+    if (!t) return;
+    if (!initStarted) {
+      initStarted = true; // a tap is user activation: start the on-device model once
+      if (device !== "unavailable") initOnDevice(cfg, () => {}).catch(() => {});
+    }
+    s.tapped = [...s.tapped, t];
+    scheduleSuggest();
+    renderStage();
+  });
+  $("strip").addEventListener("click", (e) => {
+    const el = e.target as HTMLElement;
+    if (el.closest("#strip-clear")) s.tapped = [];
+    else {
+      const i = el.closest<HTMLElement>("[data-index]")?.dataset.index;
+      if (i === undefined) return;
+      s.tapped = s.tapped.filter((_, j) => j !== Number(i));
+    }
+    scheduleSuggest();
+    renderStage();
+  });
 
   function currentScene(): Scene | null {
     if (s.scene && Date.now() - s.scene.at > SCENE_TTL_MS) s.scene = null; // old photos stop shaping suggestions
@@ -366,6 +466,7 @@ function renderMain(root: HTMLElement, cfg: Config, settings: Settings, device: 
     s.repliedTo = s.partner; // answered: don't offer replies to that line again
     saveLocal(data);
     clearTyped();
+    s.tapped = [];
     const tone = s.tone;
     setTone("neutral"); // a tone applies to the next sentence only
     Object.assign(s, { spoken: text, speaking: true, range: null, usedCloud: false });
