@@ -25,11 +25,10 @@ private enum Stub {
     static let event = "Appointment with Dr. Rao, Thursday 26 November, 3:00 pm, City Hospital"
     static let now = Calendar.current.date(from: DateComponents(year: 2026, month: 11, day: 24, hour: 16, minute: 10))!
     /// Same choice as the app (ToolChoice), with stand-in sources.
-    static func tools(typed: String, log: ToolLog) -> [any FoundationModels.Tool] {
-        let want = ToolChoice.wants(typed)
-        var tools: [any FoundationModels.Tool] = []
-        if want.place { tools.append(WhereAmITool(place: { "City Hospital, Main Road, Chennai" }, log: log)) }
-        return tools
+    static let place = "City Hospital, Main Road, Chennai"
+    /// Same choice as the app: Best quality gets the place as a tool, on this iPhone it goes in the prompt.
+    static func tools(typed: String, cloudFirst: Bool, log: ToolLog) -> [any FoundationModels.Tool] {
+        ToolChoice.wants(typed).place && cloudFirst ? [WhereAmITool(place: { place }, log: log)] : []
     }
 
     /// Pass/fail for a tool item; `wrongDraft` when a text was prepared that shouldn't have been.
@@ -110,21 +109,27 @@ struct EvalView: View {
         }
         for (i, item, variant) in runs {
             let log = ToolLog()
-            let tools = item.check == nil ? [] : Stub.tools(typed: item.typed, log: log)
+            let tools = item.check == nil ? [] : Stub.tools(typed: item.typed, cloudFirst: best, log: log)
             let message = item.check == nil ? nil : ToolChoice.message(item.typed, carers: Stub.carers)
             let want = ToolChoice.wants(item.typed)
-            let now = item.check == nil || !(want.time || want.calendar) ? ""
-                : Clock.now(Stub.now) + (want.calendar ? ". Upcoming: " + Stub.event : "")
+            let herePrompt = item.check != nil && want.place && !best
+            if herePrompt { log.ran("whereAmI") }
+            let now = item.check == nil || !(want.time || want.calendar || want.place) ? ""
+                : Clock.now(Stub.now) + (herePrompt ? ". Here: " + Stub.place : "")
+                    + (want.calendar ? ". Upcoming: " + Stub.event : "")
             let r = await suggester.suggest(PromptInput(typed: message?.body ?? item.typed, partner: item.partner,
                                                         profile: evalSet.profile, now: now,
                                                         learned: variant == "with" ? item.learned ?? [] : [],
                                                         bank: ProcessInfo.processInfo.arguments.contains("--no-bank") ? [] : ExampleBank.all),
                                             reply: item.style == "reply", tools: tools)
             // Same fact guard as the app.
-            let options = item.check == nil ? r.options.filter { !$0.literal }.map(\.text)
+            var options = item.check == nil ? r.options.filter { !$0.literal }.map(\.text)
                 : dropUnsupportedFacts(r.options.filter { !$0.literal }.map(\.text),
                                        calendarOffered: false, calendarRan: false,
-                                       placeOffered: tools.contains { $0 is WhereAmITool }, placeRan: log.didRun("whereAmI"))
+                                       placeOffered: want.place, placeRan: log.didRun("whereAmI"))
+            // Same added facts as the app, when the model left them out.
+            if item.check != nil && want.place { options = addFact(options, fact: "I'm at \(Stub.place).", key: "City Hospital", max: config.candidateCount) }
+            if item.check != nil && want.calendar { options = addFact(options, fact: Stub.event + ".", key: "Thursday", max: config.candidateCount) }
             let draft = message.flatMap { m in options.first.map { Draft(carer: m.carer, text: $0) } }
             let hit = item.check.map { Stub.score($0, options: options, draft: draft).pass }
                 ?? hitAtK(options, expected: item.expected, k: 3)

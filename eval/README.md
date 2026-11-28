@@ -201,6 +201,25 @@ exactly, the model only expands the message.
 
 Raw: `results-ios-tools-2026-11-22.json`.
 
+## 2026-11-28 — iOS 27: calendar and place re-checked; the app adds the real fact
+
+Re-ran `--auto-eval --tools` on iOS 27.2.1. The unchanged build scored **7/10**: the new system model
+either put the event in the first sentence (`apt`) or left it out (`whn s my apt` → only "When is my
+appointment?"), and never called the location tool. Changes, measured after each:
+
+| Version | On this iPhone | Best quality | Wrong drafts |
+|---|---|---|---|
+| Unchanged (calendar in prompt, place as a tool) | 7/10 | 9/10 (`whr am i`: Gemini didn't call the tool either) | 0 |
+| Place looked up by the app into the prompt (Best quality keeps the tool); if no sentence mentions the event's day or the place, the app adds the real one as the 2nd tile (`addFact`, unit-tested) | **8/10** | **10/10** | **0** |
+
+The two left are strict-format misses, not wrong facts: on this iPhone `apt` and `whr am i` state the
+real event/place in the *first* tile. Every calendar and place question now gets the correct detail.
+Also fixed: events weren't sorted (EventKit doesn't sort, so "next" could be a later event), all-day
+events showed midnight, an earlier location request's timeout could cut off a newer one, and Settings
+now says when iOS has Calendar or Location turned off, with a button to iOS Settings.
+
+Raw: `results-ios-tools-2026-11-28.json`.
+
 ## 2026-11-24 — v3: iOS 27 changed the on-device model; tuning, learned examples, Best quality
 
 Strict score (exact expected sentence in the top 3). iPhone 16 Pro. `--local-config` = bundled prompts.

@@ -163,15 +163,15 @@ instantly. Listening pauses while Voicebridge speaks, so it never hears itself.
 
 ### 9. Your calendar (iPhone)
 Settings → **Let suggestions use → Calendar**. Then:
-- `apt` → *"I have an appointment."* · *"The appointment is on Thursday, November 26, at 3:00 p.m."*
-- `whn s my apt` → *"When is my appointment?"* · *"My appointment is on Thursday … at City Hospital."*
+- `whn s my apt` → *"When is my appointment?"* · *"Appointment with Dr. Rao, Thursday 26 November, 3:00 pm, City Hospital."*
 
 The first suggestion never adds anything you didn't type; real details appear in the 2nd and 3rd.
 
 ### 10. Where you are (iPhone)
-Settings → **Where I am**. Then `whr am i` → *"Where am I?"* · *"I am at City Hospital, Main Road,
-Chennai."* This uses an **on-device tool the model calls** (function calling). If the model doesn't call
-it, Voicebridge drops any sentence that states a place — a missing detail beats a wrong one.
+Settings → **Where I am**. Then `whr am i` → *"I'm at City Hospital, Main Road, Chennai."* On this iPhone
+the app looks the place up and puts it in the prompt; with **Best quality** it's a **tool Gemini calls**
+(function calling). Any sentence stating a place that didn't come from there is dropped, and if the
+answer leaves the real place (or your next event) out, Voicebridge adds it as its own tile.
 
 ### 11. Text a carer (iPhone)
 Settings → **People to text → Add a person** (the system contact picker; Voicebridge only gets that
@@ -301,7 +301,7 @@ conversation, your profile and quick phrases, and the photo text (or photo) — 
 | **Structured output** | `@Generable struct Suggestions { sentences; urgent }` via `streamResponse(generating:)` | one JSON Schema for Nano (`responseConstraint`) and the cloud (`responseJsonSchema`) |
 | **Streaming** | partially generated snapshots fill the tiles | `generateContentStream`; finished sentences extracted from partial JSON ([`core.ts`](web/src/core.ts) `partialSentences`) |
 | **Image input** | cloud scene description when Vision finds little text ([`Look.swift`](ios/Voicebridge/Look.swift)) | photo to Gemini Nano on-device, cloud fallback ([`look.ts`](web/src/look.ts)) |
-| **Function calling** | `whereAmI` as a `FoundationModels.Tool` through the hybrid session ([`Tools.swift`](ios/Voicebridge/Tools.swift)) | — (Nano has no tools) |
+| **Function calling** | `whereAmI` as a `FoundationModels.Tool` through the hybrid session, used with Best quality ([`Tools.swift`](ios/Voicebridge/Tools.swift)) | — (Nano has no tools) |
 | **System instructions** | session `instructions` | `systemInstruction` (cloud) + `initialPrompts` system role (Nano) |
 | **TTS** | [`Speaker.swift`](ios/Voicebridge/Speaker.swift): Gemini TTS | [`voice.ts`](web/src/voice.ts): Gemini TTS |
 
@@ -333,14 +333,13 @@ typing (`iwsw`) stays weak on-device (10–20% on both iPhone and Nano) and good
 learned examples use the same pipeline.
 
 **Before iOS 27 (22 Nov, v2):** iPhone on-device ~78–85% / held-out 80% / replies 14/15; Chrome
-Gemini Nano ~90% by meaning; cloud 40/40. iPhone personal context (calendar, place, texts to carers): **9/10 in two
-runs, zero wrong drafts**.
+Gemini Nano ~90% by meaning; cloud 40/40. iPhone personal context (calendar, place, texts to carers), re-run on iOS 27: **8/10 on the iPhone, 10/10 with Best quality, zero wrong drafts**; every calendar and place question gets the correct detail.
 
 ## What we learned (the honest bits)
 
 - **Apple's default guardrails refused 31 of 50 ordinary prompts** ("Thanks for today") as unsafe. Rewriting the user's own text is a *content transformation*; `permissiveContentTransformations` fixed every refusal.
 - **Prompt structure mattered more than model size.** Moving fixed rules into instructions, adding worked examples and forbidding added facts took the iPhone from 75% to 87.5%.
-- **Small on-device models skip tools and invent facts.** Given calendar and clock tools, Apple's model often answered without calling them — *"My appointment is at 1700 hours."* For someone whose words these are, a wrong time in their voice is worse than none. So the clock and calendar are looked up by the app; location stays a real tool, guarded: a sentence stating a place is dropped if the tool didn't run.
+- **Small on-device models skip tools and invent facts.** Given calendar and clock tools, Apple's model often answered without calling them — *"My appointment is at 1700 hours."* For someone whose words these are, a wrong time in their voice is worse than none. So the clock, calendar and place are looked up by the app (with Best quality, Gemini gets the place as a real tool); a sentence stating a time or place that didn't come from them is dropped, and if the model leaves the real detail out, the app adds it as its own tile.
 - **Structured output needs exact counts.** With "1 to 3 sentences", Gemini Nano often returned one; asking for exactly three restored the choices. Repeating the schema in the prompt doubled Apple-model latency for no gain.
 - **The on-device model changed under us.** On 24 Nov the *unchanged* v2 build scored 28% where it had scored ~80% two days earlier — iOS 27 shipped a new system model (`nd bthrm` → "And both of them"). Apple's adapter toolkit doesn't support OS 27, so the fixes were all prompt-side, measured on the phone after each change: more worked examples, a short-forms list (`nd` = need), "verbs ask the other person to do it", examples written in the structured-output shape (faster, too), and the two closest examples from a built-in bank sent with each request. Held-out went 35% → 60%; the cloud-first **Best quality** switch covers the rest. Lesson: a hybrid app must re-measure its on-device model after every OS update — and keep prompts in Remote Config so the fix ships without an app release.
 - **Retrieval beats rules for small models.** Showing the model *its user's own* past abbreviations took personal items from 0/10 to 8/10; the same trick with a built-in example bank lifted held-out by 15 points. Shortening the rules did nothing measurable.

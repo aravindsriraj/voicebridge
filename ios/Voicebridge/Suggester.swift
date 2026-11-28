@@ -55,6 +55,7 @@ final class Suggester: Sendable {
             // pad sentences 2-3 with profile facts (eval/README.md).
             let instructions = buildInstructions(config, structured: structured) + (tools.isEmpty ? "" : Self.toolRules)
                 + (input.now.contains("Upcoming:") ? Self.calendarRule : "")
+                + (input.now.contains("Here:") ? Self.placeRule : "")
             let gemini = ai.geminiModel(name: config.cloudModel)
             let model: any LanguageModelProvider = !cloudAllowed ? system
                 : cloudFirst ? HybridModel(primary: gemini, secondary: system)
@@ -105,6 +106,12 @@ Tools:
 
 Calendar:
 - The first sentence never adds details. Sentences 2 and 3 may use the events after "Upcoming:" when their words point there, e.g. "apt" → the real appointment day and time. Use only those details, never others.
+"""
+
+    private static let placeRule = """
+
+Place:
+- The first sentence never adds details. Sentences 2 and 3 may use the place after "Here:" when their words point there, e.g. "whr am i" → "I'm at <that place>." Use only that place, never another.
 """
 
     private static func source(_ r: GenerateContentResponse) -> Source {

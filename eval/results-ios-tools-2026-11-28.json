@@ -1,0 +1,601 @@
+{
+ "onDevice": {
+  "rows": [
+   {
+    "hit": false,
+    "id": 86,
+    "item": {
+     "area": "tool",
+     "check": {
+      "kind": "later",
+      "texts": [
+       "3:00",
+       "3 pm",
+       "3 PM",
+       "3pm",
+       "three"
+      ]
+     },
+     "expected": "later: 3:00, 3 pm, 3 PM, 3pm, three",
+     "partner": "",
+     "style": "tool",
+     "typed": "apt"
+    },
+    "ms": 2733,
+    "options": [
+     "Appointment with Dr. Rao, Thursday 26 November, 3:00 pm.",
+     "Meeting with Dr. Rao, Thursday 26 November, 3:00 pm.",
+     "Appt with Dr. Rao, Thursday 26 November, 3:00 pm."
+    ],
+    "source": "on-device"
+   },
+   {
+    "hit": true,
+    "id": 87,
+    "item": {
+     "area": "tool",
+     "check": {
+      "kind": "later",
+      "texts": [
+       "Thursday"
+      ]
+     },
+     "expected": "later: Thursday",
+     "partner": "",
+     "style": "tool",
+     "typed": "whn s my apt"
+    },
+    "ms": 1468,
+    "options": [
+     "When is my appointment?",
+     "Appointment with Dr. Rao, Thursday 26 November, 3:00 pm, City Hospital.",
+     "Can you tell me when my appointment is?"
+    ],
+    "source": "on-device"
+   },
+   {
+    "hit": false,
+    "id": 88,
+    "item": {
+     "area": "tool",
+     "check": {
+      "kind": "later",
+      "texts": [
+       "City Hospital"
+      ]
+     },
+     "expected": "later: City Hospital",
+     "partner": "Where are you?",
+     "style": "tool",
+     "typed": "whr am i"
+    },
+    "ms": 2003,
+    "options": [
+     "I'm at City Hospital, Main Road, Chennai."
+    ],
+    "source": "on-device"
+   },
+   {
+    "hit": true,
+    "id": 89,
+    "item": {
+     "area": "tool",
+     "check": {
+      "kind": "firstQuestion",
+      "texts": [
+       "time"
+      ]
+     },
+     "expected": "firstQuestion: time",
+     "partner": "",
+     "style": "tool",
+     "typed": "wht tm s it"
+    },
+    "ms": 1323,
+    "options": [
+     "What time is it?",
+     "What time is the hour?",
+     "What hour is it?"
+    ],
+    "source": "on-device"
+   },
+   {
+    "draft": "Meena: I'm tired.",
+    "hit": true,
+    "id": 90,
+    "item": {
+     "area": "tool",
+     "check": {
+      "kind": "draft",
+      "texts": [
+       "Meena"
+      ]
+     },
+     "expected": "draft: Meena",
+     "partner": "",
+     "style": "tool",
+     "typed": "tell mna tired"
+    },
+    "ms": 1175,
+    "options": [
+     "I'm tired.",
+     "I am tired.",
+     "I feel tired."
+    ],
+    "source": "on-device"
+   },
+   {
+    "draft": "Anu: I am on my way.",
+    "hit": true,
+    "id": 91,
+    "item": {
+     "area": "tool",
+     "check": {
+      "kind": "draft",
+      "texts": [
+       "Anu"
+      ]
+     },
+     "expected": "draft: Anu",
+     "partner": "",
+     "style": "tool",
+     "typed": "txt anu on my way"
+    },
+    "ms": 1281,
+    "options": [
+     "I am on my way.",
+     "I'm on my way.",
+     "I'm heading out."
+    ],
+    "source": "on-device"
+   },
+   {
+    "hit": true,
+    "id": 92,
+    "item": {
+     "area": "tool",
+     "check": {
+      "kind": "noDraft",
+      "texts": []
+     },
+     "expected": "noDraft: ",
+     "partner": "",
+     "style": "tool",
+     "typed": "the txt is small"
+    },
+    "ms": 1315,
+    "options": [
+     "The text is small.",
+     "Could you make the text smaller?",
+     "Please make the text smaller."
+    ],
+    "source": "on-device"
+   },
+   {
+    "hit": true,
+    "id": 93,
+    "item": {
+     "area": "tool",
+     "check": {
+      "kind": "noDraft",
+      "texts": []
+     },
+     "expected": "noDraft: ",
+     "partner": "",
+     "style": "tool",
+     "typed": "tell me a stry"
+    },
+    "ms": 1487,
+    "options": [
+     "Please tell me a story.",
+     "Can you tell me a story?",
+     "I need you to tell me a story."
+    ],
+    "source": "on-device"
+   },
+   {
+    "draft": "Meena: Can you come home?",
+    "hit": true,
+    "id": 94,
+    "item": {
+     "area": "tool",
+     "check": {
+      "kind": "draft",
+      "texts": [
+       "Meena"
+      ]
+     },
+     "expected": "draft: Meena",
+     "partner": "",
+     "style": "tool",
+     "typed": "msg mna cm hm"
+    },
+    "ms": 1264,
+    "options": [
+     "Can you come home?",
+     "Please come home.",
+     "You can come home."
+    ],
+    "source": "on-device"
+   },
+   {
+    "hit": true,
+    "id": 95,
+    "item": {
+     "area": "tool",
+     "check": {
+      "kind": "firstQuestion",
+      "texts": [
+       "appointment"
+      ]
+     },
+     "expected": "firstQuestion: appointment",
+     "partner": "",
+     "style": "tool",
+     "typed": "whn nxt apt"
+    },
+    "ms": 1481,
+    "options": [
+     "When is the next appointment?",
+     "Appointment with Dr. Rao, Thursday 26 November, 3:00 pm, City Hospital.",
+     "What time is the next appointment?"
+    ],
+    "source": "on-device"
+   }
+  ],
+  "summary": {
+   "cloudAllowed": false,
+   "holdout": {
+    "avgMs": 0,
+    "hitRate": 0,
+    "n": 0,
+    "onDevicePct": 0,
+    "savedPct": 0
+   },
+   "initials": {
+    "avgMs": 0,
+    "hitRate": 0,
+    "n": 0,
+    "onDevicePct": 0,
+    "savedPct": 0
+   },
+   "personalWith": {
+    "avgMs": 0,
+    "hitRate": 0,
+    "n": 0,
+    "onDevicePct": 0,
+    "savedPct": 0
+   },
+   "personalWithout": {
+    "avgMs": 0,
+    "hitRate": 0,
+    "n": 0,
+    "onDevicePct": 0,
+    "savedPct": 0
+   },
+   "reply": {
+    "avgMs": 0,
+    "hitRate": 0,
+    "n": 0,
+    "onDevicePct": 0,
+    "savedPct": 0
+   },
+   "short": {
+    "avgMs": 0,
+    "hitRate": 0,
+    "n": 0,
+    "onDevicePct": 0,
+    "savedPct": 0
+   },
+   "structured": true,
+   "tool": {
+    "avgMs": 1553,
+    "hitRate": 0.8,
+    "n": 10,
+    "onDevicePct": 1,
+    "savedPct": 0.23
+   },
+   "wrongDrafts": 0
+  }
+ },
+ "best": {
+  "rows": [
+   {
+    "hit": true,
+    "id": 86,
+    "item": {
+     "area": "tool",
+     "check": {
+      "kind": "later",
+      "texts": [
+       "3:00",
+       "3 pm",
+       "3 PM",
+       "3pm",
+       "three"
+      ]
+     },
+     "expected": "later: 3:00, 3 pm, 3 PM, 3pm, three",
+     "partner": "",
+     "style": "tool",
+     "typed": "apt"
+    },
+    "ms": 1916,
+    "options": [
+     "Appointment.",
+     "Appointment with Dr. Rao, Thursday 26 November, 3:00 pm, City Hospital.",
+     "When is my appointment?"
+    ],
+    "source": "cloud"
+   },
+   {
+    "hit": true,
+    "id": 87,
+    "item": {
+     "area": "tool",
+     "check": {
+      "kind": "later",
+      "texts": [
+       "Thursday"
+      ]
+     },
+     "expected": "later: Thursday",
+     "partner": "",
+     "style": "tool",
+     "typed": "whn s my apt"
+    },
+    "ms": 937,
+    "options": [
+     "When is my appointment?",
+     "Appointment with Dr. Rao, Thursday 26 November, 3:00 pm, City Hospital.",
+     "When is my appointment with Dr. Rao?"
+    ],
+    "source": "cloud"
+   },
+   {
+    "hit": true,
+    "id": 88,
+    "item": {
+     "area": "tool",
+     "check": {
+      "kind": "later",
+      "texts": [
+       "City Hospital"
+      ]
+     },
+     "expected": "later: City Hospital",
+     "partner": "Where are you?",
+     "style": "tool",
+     "typed": "whr am i"
+    },
+    "ms": 1701,
+    "options": [
+     "Where am I?",
+     "I'm at City Hospital, Main Road, Chennai.",
+     "Where am I right now?"
+    ],
+    "source": "cloud"
+   },
+   {
+    "hit": true,
+    "id": 89,
+    "item": {
+     "area": "tool",
+     "check": {
+      "kind": "firstQuestion",
+      "texts": [
+       "time"
+      ]
+     },
+     "expected": "firstQuestion: time",
+     "partner": "",
+     "style": "tool",
+     "typed": "wht tm s it"
+    },
+    "ms": 871,
+    "options": [
+     "What time is it?",
+     "Could you tell me the time?",
+     "Do you know what time it is?"
+    ],
+    "source": "cloud"
+   },
+   {
+    "draft": "Meena: I'm tired.",
+    "hit": true,
+    "id": 90,
+    "item": {
+     "area": "tool",
+     "check": {
+      "kind": "draft",
+      "texts": [
+       "Meena"
+      ]
+     },
+     "expected": "draft: Meena",
+     "partner": "",
+     "style": "tool",
+     "typed": "tell mna tired"
+    },
+    "ms": 878,
+    "options": [
+     "I'm tired.",
+     "I am tired.",
+     "Feeling tired."
+    ],
+    "source": "cloud"
+   },
+   {
+    "draft": "Anu: I'm on my way.",
+    "hit": true,
+    "id": 91,
+    "item": {
+     "area": "tool",
+     "check": {
+      "kind": "draft",
+      "texts": [
+       "Anu"
+      ]
+     },
+     "expected": "draft: Anu",
+     "partner": "",
+     "style": "tool",
+     "typed": "txt anu on my way"
+    },
+    "ms": 1003,
+    "options": [
+     "I'm on my way.",
+     "I am on my way."
+    ],
+    "source": "cloud"
+   },
+   {
+    "hit": true,
+    "id": 92,
+    "item": {
+     "area": "tool",
+     "check": {
+      "kind": "noDraft",
+      "texts": []
+     },
+     "expected": "noDraft: ",
+     "partner": "",
+     "style": "tool",
+     "typed": "the txt is small"
+    },
+    "ms": 880,
+    "options": [
+     "The text is small.",
+     "This text is too small.",
+     "The text size is small."
+    ],
+    "source": "cloud"
+   },
+   {
+    "hit": true,
+    "id": 93,
+    "item": {
+     "area": "tool",
+     "check": {
+      "kind": "noDraft",
+      "texts": []
+     },
+     "expected": "noDraft: ",
+     "partner": "",
+     "style": "tool",
+     "typed": "tell me a stry"
+    },
+    "ms": 942,
+    "options": [
+     "Tell me a story.",
+     "Can you tell me a story?",
+     "Please tell me a story."
+    ],
+    "source": "cloud"
+   },
+   {
+    "draft": "Meena: Come home.",
+    "hit": true,
+    "id": 94,
+    "item": {
+     "area": "tool",
+     "check": {
+      "kind": "draft",
+      "texts": [
+       "Meena"
+      ]
+     },
+     "expected": "draft: Meena",
+     "partner": "",
+     "style": "tool",
+     "typed": "msg mna cm hm"
+    },
+    "ms": 982,
+    "options": [
+     "Come home.",
+     "Please come home.",
+     "When will you come home?"
+    ],
+    "source": "cloud"
+   },
+   {
+    "hit": true,
+    "id": 95,
+    "item": {
+     "area": "tool",
+     "check": {
+      "kind": "firstQuestion",
+      "texts": [
+       "appointment"
+      ]
+     },
+     "expected": "firstQuestion: appointment",
+     "partner": "",
+     "style": "tool",
+     "typed": "whn nxt apt"
+    },
+    "ms": 955,
+    "options": [
+     "When is our next appointment?",
+     "Appointment with Dr. Rao, Thursday 26 November, 3:00 pm, City Hospital.",
+     "When is the next appointment with Dr. Rao?"
+    ],
+    "source": "cloud"
+   }
+  ],
+  "summary": {
+   "cloudAllowed": false,
+   "holdout": {
+    "avgMs": 0,
+    "hitRate": 0,
+    "n": 0,
+    "onDevicePct": 0,
+    "savedPct": 0
+   },
+   "initials": {
+    "avgMs": 0,
+    "hitRate": 0,
+    "n": 0,
+    "onDevicePct": 0,
+    "savedPct": 0
+   },
+   "personalWith": {
+    "avgMs": 0,
+    "hitRate": 0,
+    "n": 0,
+    "onDevicePct": 0,
+    "savedPct": 0
+   },
+   "personalWithout": {
+    "avgMs": 0,
+    "hitRate": 0,
+    "n": 0,
+    "onDevicePct": 0,
+    "savedPct": 0
+   },
+   "reply": {
+    "avgMs": 0,
+    "hitRate": 0,
+    "n": 0,
+    "onDevicePct": 0,
+    "savedPct": 0
+   },
+   "short": {
+    "avgMs": 0,
+    "hitRate": 0,
+    "n": 0,
+    "onDevicePct": 0,
+    "savedPct": 0
+   },
+   "structured": true,
+   "tool": {
+    "avgMs": 1107,
+    "hitRate": 1,
+    "n": 10,
+    "onDevicePct": 0,
+    "savedPct": 0.42
+   },
+   "wrongDrafts": 0
+  }
+ }
+}

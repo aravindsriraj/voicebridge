@@ -387,3 +387,13 @@ public func dropUnsupportedFacts(_ sentences: [String], calendarOffered: Bool, c
         return true
     }
 }
+
+/// Apple's on-device model often leaves a real detail out ("whn s my apt" → "When is my appointment?") even
+/// when it's in the prompt. If no sentence mentions `key`, the app's own `fact` goes in second (the first stays
+/// the plain reading of what they typed), keeping at most `max` sentences.
+public func addFact(_ sentences: [String], fact: String, key: String, max: Int) -> [String] {
+    if sentences.contains(where: { $0.localizedCaseInsensitiveContains(key) }) { return sentences }
+    var out = sentences
+    out.insert(fact, at: min(1, out.count))
+    return Array(out.prefix(Swift.max(1, max)))
+}

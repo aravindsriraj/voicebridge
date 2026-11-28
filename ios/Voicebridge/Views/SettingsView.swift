@@ -18,6 +18,8 @@ struct SettingsView: View {
     }
     @AppStorage("toolCalendar") private var toolCalendar = false
     @AppStorage("toolLocation") private var toolLocation = false
+    @State private var calendarDenied = false
+    @ObservedObject private var locator = Locator.shared
     @State private var pickingContact = false
     @State private var newPhrase = ""
     @State private var cleared = false
@@ -68,10 +70,13 @@ struct SettingsView: View {
             Section {
                 Toggle("Calendar", isOn: $toolCalendar)
                     .onChange(of: toolCalendar) { _, on in
-                        if on { Task { if !(await CalendarReader.requestAccess()) { toolCalendar = false } } }
+                        calendarDenied = false
+                        if on { Task { if !(await CalendarReader.requestAccess()) { toolCalendar = false; calendarDenied = true } } }
                     }
+                if calendarDenied { OffInSettings(what: "Calendar access") }
                 Toggle("Where I am", isOn: $toolLocation)
                     .onChange(of: toolLocation) { _, on in if on { Locator.shared.requestPermission() } }
+                if toolLocation && locator.denied { OffInSettings(what: "Location access") }
             } header: {
                 Text("Let suggestions use")
             } footer: {
@@ -202,6 +207,18 @@ enum AIMode: String, CaseIterable, Identifiable {
         case .privateOnly: "Only on this iPhone. Nothing you type leaves it."
         case .balanced: "On this iPhone first; Gemini in the cloud only when it can't."
         case .best: "Gemini in the cloud first, this iPhone as backup. What you type goes to Google."
+        }
+    }
+}
+
+/// Shown when iOS has access turned off for Voicebridge: asking again does nothing, only iOS Settings can change it.
+private struct OffInSettings: View {
+    let what: String
+    @Environment(\.openURL) private var openURL
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text("\(what) is off for Voicebridge in iOS Settings.").font(.footnote).foregroundStyle(.secondary)
+            Button("Open iOS Settings") { openURL(URL(string: UIApplication.openSettingsURLString)!) }.font(.footnote)
         }
     }
 }

@@ -83,20 +83,23 @@ final class AppModel: ObservableObject {
         let message = ToolChoice.message(typed, carers: store.data.carers ?? [])
         let want = ToolChoice.wants(typed)
         let calendarOn = want.calendar && UserDefaults.standard.bool(forKey: "toolCalendar") && CalendarReader.authorized
+        let placeOn = want.place && UserDefaults.standard.bool(forKey: "toolLocation") && Locator.shared.authorized
         let input = PromptInput(typed: message?.body ?? typed, partner: partner, turns: turns,
                                 profile: store.data.profile, phrases: quickPhrases, scene: currentScene?.text ?? "",
-                                now: want.time || calendarOn ? Clock.now() : "", learned: store.data.learned ?? [],
+                                now: want.time || calendarOn || placeOn ? Clock.now() : "", learned: store.data.learned ?? [],
                                 words: myWords, bank: ExampleBank.all)  // no events to read: no time for "apt"
         let cloud = cloudSuggestions
         let cloudFirst = cloud && bestQuality
         let log = ToolLog()
-        let tools = toolsFor(typed: typed, log: log)
+        // Best quality: Gemini gets the place as a tool (function calling). On this iPhone the app puts it in the
+        // prompt: Apple's model often skipped the tool. Either way the app adds the place if the answer leaves it out.
+        let tools: [any FoundationModels.Tool] = placeOn && cloudFirst ? [WhereAmITool(log: log)] : []
         let fullTyped = typed.trimmingCharacters(in: .whitespacesAndNewlines)
         // A time or place may be stated only if its tool actually ran (the model sometimes guesses).
         let checked = { (options: [Option]) -> [Option] in
             let kept = dropUnsupportedFacts(options.filter { !$0.literal }.map(\.text),
                                             calendarOffered: false, calendarRan: false,
-                                            placeOffered: tools.contains { $0 is WhereAmITool }, placeRan: log.didRun("whereAmI"))
+                                            placeOffered: placeOn, placeRan: log.didRun("whereAmI"))
             return options.filter { $0.literal || kept.contains($0.text) }
         }
         task = Task { [weak self] in
@@ -104,9 +107,22 @@ final class AppModel: ObservableObject {
             if replyTo.isEmpty { try? await Task.sleep(for: .milliseconds(config.debounceMs)) }
             guard !Task.isCancelled else { return }
             var input = input
-            if calendarOn {  // looked up by the app, not left to the model's choice to call a tool
+            var facts: [(fact: String, key: String)] = []  // real details the app adds if the model leaves them out
+            // Looked up by the app, not left to the model's choice to call a tool. The place goes before the
+            // events: "now" is capped in the prompt.
+            if placeOn {
+                if let here = await Locator.shared.place() {
+                    if !cloudFirst { input.now += ". Here: " + here; log.ran("whereAmI") }  // Best quality: Gemini's tool
+                    facts.append(("I'm at \(here).", here.components(separatedBy: ",")[0]))
+                } else if !cloudFirst {
+                    input.now += ". Place not available."
+                }
+                guard !Task.isCancelled else { return }
+            }
+            if calendarOn {
                 let events = await CalendarReader.upcoming(days: 7)
-                input.now += events.isEmpty ? ". No upcoming events." : ". Upcoming: " + events.joined(separator: "; ")
+                input.now += events.isEmpty ? ". No upcoming events." : ". Upcoming: " + events.map(\.text).joined(separator: "; ")
+                if let next = events.first { facts.append((next.text + ".", next.day)) }
                 guard !Task.isCancelled else { return }  // spoken or cleared meanwhile: no request, no spinner
             }
             self?.thinking = true
@@ -119,7 +135,14 @@ final class AppModel: ObservableObject {
             guard let self, !Task.isCancelled, id == self.requestID else { return }
             self.thinking = false
             // "tell mna im tird": tiles expand the message, but "Say as typed" stays the full text.
-            self.options = checked(r.options).map { o in
+            var final = checked(r.options)
+            if r.source != .error {
+                for f in facts {
+                    let texts = addFact(final.filter { !$0.literal }.map(\.text), fact: f.fact, key: f.key, max: config.candidateCount)
+                    final = texts.map { Option(text: $0, literal: false) } + final.filter(\.literal)
+                }
+            }
+            self.options = final.map { o in
                 o.literal && message != nil ? Option(text: fullTyped, literal: true) : o
             }
             if let message, let first = self.options.first(where: { !$0.literal }) {
@@ -248,15 +271,6 @@ final class AppModel: ObservableObject {
         options = []; source = nil; status = ""; thinking = false
     }
 
-    /// On-device tools for this request: only those the typed words point to, and Calendar / Location only
-    /// when switched on in Settings and allowed.
-    private func toolsFor(typed: String, log: ToolLog) -> [any FoundationModels.Tool] {
-        let want = ToolChoice.wants(typed)
-        let defaults = UserDefaults.standard
-        var tools: [any FoundationModels.Tool] = []
-        if want.place, defaults.bool(forKey: "toolLocation"), Locator.shared.authorized { tools.append(WhereAmITool(log: log)) }
-        return tools
-    }
 
     var currentScene: LookScene? {
         guard let scene, Date.now.timeIntervalSince(scene.at) < Look.ttl else { return nil }

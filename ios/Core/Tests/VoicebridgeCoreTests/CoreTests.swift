@@ -187,3 +187,16 @@ private let cfg: AppConfig = {
 }
 
 @Test func examplesAsJSONCases() { for c in v.examplesAsJSON { #expect(examplesAsJSON(c.text) == c.expected) } }
+
+@Test func addFactCases() {
+    let fact = "Appointment with Dr. Rao, Thursday 26 November, 3:00 pm."
+    // The model left the real event out: it goes in second, after the plain sentence, within the limit.
+    #expect(addFact(["When is my appointment?", "What time is my appointment?", "Is it soon?"], fact: fact, key: "Thursday", max: 3)
+            == ["When is my appointment?", fact, "What time is my appointment?"])
+    // Already there (any case): unchanged.
+    #expect(addFact(["When is it?", "It's on thursday at 3."], fact: fact, key: "Thursday", max: 3) == ["When is it?", "It's on thursday at 3."])
+    // No suggestions at all: the fact alone.
+    #expect(addFact([], fact: fact, key: "Thursday", max: 3) == [fact])
+    // A duplicate of the fact isn't added twice.
+    #expect(addFact(["Where am I?"], fact: "I'm at City Hospital.", key: "City Hospital", max: 3) == ["Where am I?", "I'm at City Hospital."])
+}
