@@ -10,7 +10,7 @@ It runs on the device first, with **Firebase AI Logic hybrid inference** on an i
 - **iPhone:** build from this repo, see [Run it](#run-it)
 - **Built for** [#BuildHybridAI](https://firebasehybridaihackathon.devpost.com/)
 
-**Contents:** [Why](#why) · [Screenshots](#screenshots) · [Features](#features-and-how-to-try-them) · [On-device or cloud?](#on-device-or-cloud) · [Firebase AI Logic](#how-firebase-ai-logic-is-used) · [Results](#results) · [What we learned](#what-we-learned) · [Safety](#safety-and-trust) · [Run it](#run-it)
+**Contents:** [Why](#why) · [Features](#features-and-how-to-try-them) · [On-device or cloud?](#on-device-or-cloud) · [Firebase AI Logic](#how-firebase-ai-logic-is-used) · [Results](#results) · [What we learned](#what-we-learned) · [Safety](#safety-and-trust) · [Run it](#run-it)
 
 ## Why
 
@@ -21,36 +21,6 @@ Many others can't spell at all: aphasia after a stroke, some autistic people, lo
 And talking is two-way. Many people with aphasia also find fast speech hard to *understand*. Speech therapists use "Supported Conversation": the partner writes down key words and points to pictures while talking. AAC apps mostly help people speak; **Help me understand** does the partner's half, automatically.
 
 These are conversations with doctors, partners and carers: private, all day, often offline. That's why the AI runs on the device first.
-
-## Screenshots
-
-**iPhone** (Apple's on-device model; badge "On this iPhone")
-
-<table>
-  <tr>
-    <td align="center"><img src="docs/screenshots/ios-suggestions.png" width="220" alt="Typing 'pls opn wndw' suggests 'Please open the window.' and two variations, plus 'Say as typed'"><br><sub>A few letters → full sentences</sub></td>
-    <td align="center"><img src="docs/screenshots/ios-pictures.png" width="220" alt="Pictures mode: tapping 'me' and 'drink' suggests 'I need a drink.', 'I want a drink.' and 'Can I have a drink?'"><br><sub>Pictures: me · drink → sentences</sub></td>
-    <td align="center"><img src="docs/screenshots/ios-look.png" width="220" alt="A menu photo read on the iPhone; typing 'msla dsa pls' suggests 'I need the Masala dosa, please.'"><br><sub>Look: a menu photo, read on the iPhone</sub></td>
-  </tr>
-  <tr>
-    <td align="center"><img src="docs/screenshots/ios-speaking.png" width="220" alt="The chosen sentence spoken in a marigold panel, with letters saved"><br><sub>Tap to speak; letters saved</sub></td>
-    <td align="center"><img src="docs/screenshots/ios-home.png" width="220" alt="Home screen with quick phrases, tone bar, camera and Listen buttons"><br><sub>Quick phrases, tones, Look, Listen</sub></td>
-    <td align="center"><img src="docs/screenshots/ios-onboarding.png" width="220" alt="First launch: typing 'ok bt tird' becomes 'It was okay, but I'm tired.'"><br><sub>First launch</sub></td>
-  </tr>
-</table>
-
-**Web** (Chrome's Gemini Nano on the device, or the cloud with consent)
-
-<table>
-  <tr>
-    <td align="center"><img src="docs/screenshots/web-understand.jpg" width="420" alt="The other person said 'The nurse will come tomorrow morning, then we'll take a taxi to the hospital and have soup for lunch'; key words soup and hospital with pictures, morning as a word card, and a plain sentence"><br><sub>Help me understand: key words, pictures, plain words</sub></td>
-    <td align="center"><img src="docs/screenshots/web-replies.jpg" width="420" alt="The other person asked 'Do you want tea or coffee?'; three replies appear before anything is typed"><br><sub>Instant replies, before typing a letter</sub></td>
-  </tr>
-  <tr>
-    <td align="center"><img src="docs/screenshots/web-pictures.jpg" width="420" alt="Pictures mode: tapping me, drink, tea, hot suggests 'I want a hot drink of tea.'"><br><sub>Pictures: me · drink · tea · hot → a sentence</sub></td>
-    <td align="center"><img src="docs/screenshots/web-speaking.jpg" width="420" alt="Read-along: the word being spoken is highlighted in marigold"><br><sub>Read-along: each word lights up as it's spoken</sub></td>
-  </tr>
-</table>
 
 ## Features and how to try them
 
@@ -82,6 +52,8 @@ Every web example works at https://voicebridge-hybrid.web.app. If your browser h
 
 Drop the vowels, or type the first letter of each word. Three sentences stream in, plainest first; tap one and it's spoken. What you typed is always offered last as **Say as typed**, so nothing is spoken that you didn't choose.
 
+<table><tr><td align="center"><img src="docs/screenshots/ios-suggestions.png" width="220" alt="Typing 'pls opn wndw' on iPhone suggests 'Please open the window.' and two variations, plus 'Say as typed'"><br><sub>iPhone: <code>pls opn wndw</code>, on the device</sub></td><td align="center"><img src="docs/screenshots/web-suggestions.jpg" width="420" alt="After 'How was the appointment?', typing 'ok bt tird' suggests 'It was okay, but I'm tired.'"><br><sub>Web: what they said guides the meaning</sub></td></tr></table>
+
 | You type | Top suggestion |
 |---|---|
 | `pls opn wndw` | Please open the window. |
@@ -95,6 +67,8 @@ What the other person said guides the meaning: after *"Did the nurse come?"*, `n
 
 On by default (Settings → **Help me understand**). When the other person speaks (Listen, or typed into *What did they say?* on the web), a card shows **2 to 4 key words**, each with its picture, and the line as **one plain sentence**.
 
+<table><tr><td align="center"><img src="docs/screenshots/web-understand.jpg" width="520" alt="The other person said 'The nurse will come tomorrow morning, then we'll take a taxi to the hospital and have soup for lunch'; key words soup and hospital with pictures, morning as a word card, and a plain sentence"><br><sub>Key words with pictures (a word card when there is none), then plain words</sub></td></tr></table>
+
 *"Your appointment with the physio moved to Thursday at three, Meena will drive you"* → **Meena · physio · Thursday · 3 pm** and *"Meena will drive you to your physio on Thursday at 3 pm."*
 
 - **Pictures:** first the built-in and your own tiles, then **46 pre-drawn common words** (meals, places, transport, clothes, physio, nurse…) and other names for tiles ("tablets" → medicine). They ship with the app, so they work offline.
@@ -105,6 +79,8 @@ On by default (Settings → **Help me understand**). When the other person speak
 
 When the other person says something and you haven't typed, three replies appear at once under *Reply to: "…"*. One tap answers. Start typing and they become normal suggestions; clear the field and they come back.
 
+<table><tr><td align="center"><img src="docs/screenshots/web-replies.jpg" width="480" alt="The other person asked 'Do you want tea or coffee?'; three replies appear before anything is typed"><br><sub>Replies before a letter is typed</sub></td></tr></table>
+
 | They say | Replies (examples) |
 |---|---|
 | Do you want tea or coffee? | Tea, please. · Coffee, please. · Neither, thank you. |
@@ -113,6 +89,8 @@ When the other person says something and you haven't typed, three replies appear
 ### Pictures
 
 Tap **Pictures**, then tap pictures in order. They line up in a strip and three sentences appear, made by the same on-device model as typing.
+
+<table><tr><td align="center"><img src="docs/screenshots/ios-pictures.png" width="220" alt="Pictures mode on iPhone: tapping 'me' and 'drink' suggests 'I need a drink.' and two more"><br><sub>iPhone: me · drink</sub></td><td align="center"><img src="docs/screenshots/web-pictures.jpg" width="420" alt="Pictures mode on the web: tapping me, drink, tea, hot suggests 'I want a hot drink of tea.'"><br><sub>Web: me · drink · tea · hot</sub></td></tr></table>
 
 | You tap | Top suggestion |
 |---|---|
@@ -140,6 +118,8 @@ Tap **Listen**: the other person's speech becomes text **on the device only**, w
 
 Tap the **camera** and take or choose a photo of a menu, a medicine box or a sign. It's read once into a short note, and for the next 10 minutes your suggestions use it: with a café menu, `msla dsa pls` → *"Masala dosa, please."*
 
+<table><tr><td align="center"><img src="docs/screenshots/ios-look.png" width="220" alt="A menu photo read on the iPhone; typing 'msla dsa pls' suggests 'I need the Masala dosa, please.'"><br><sub>iPhone: read on the device</sub></td><td align="center"><img src="docs/screenshots/web-look.jpg" width="420" alt="A menu photo on the web; typing 'msla dsa pls' suggests 'Masala dosa please.'"><br><sub>Web: the photo shapes the suggestions</sub></td></tr></table>
+
 - **iPhone:** Apple's Vision reads the text on the iPhone. Only a photo with almost no text goes to Gemini for a description, and only when the cloud is allowed.
 - **Web:** Gemini Nano reads the photo in the browser; the cloud only if you allowed it.
 - Photos are never saved or synced.
@@ -155,6 +135,8 @@ Everyone abbreviates differently. When you pick a sentence, Voicebridge remember
 ### Profile and quick phrases
 
 Settings → **About you**: names, places and how you talk, so `cl mna` becomes *"Call Meena."* **Quick phrases** are one tap away on the home screen, and sentences you say often are added for you.
+
+<table><tr><td align="center"><img src="docs/screenshots/ios-home.png" width="220" alt="iPhone home screen with quick phrases, the tone bar, camera and Listen buttons"><br><sub>Quick phrases on the home screen</sub></td><td align="center"><img src="docs/screenshots/ios-settings.png" width="220" alt="iPhone Settings: About you and Quick phrases"><br><sub>About you and quick phrases</sub></td></tr></table>
 
 ### Calendar and place (iPhone)
 
@@ -175,9 +157,13 @@ Settings → **People to text → Add a person** (Voicebridge only gets that per
 - **Apple Personal Voice** (iPhone): if you recorded one, Voicebridge speaks in **your own voice**, on the iPhone. For someone losing their speech to ALS, it is still them talking.
 - **Expressive cloud voice** (optional): for Warm, Urgent or Playful, Gemini text-to-speech speaks the exact sentence you chose, and nothing else is sent.
 
+<table><tr><td align="center"><img src="docs/screenshots/ios-speaking.png" width="220" alt="The chosen sentence spoken on iPhone, with letters saved"><br><sub>iPhone: tap to speak</sub></td><td align="center"><img src="docs/screenshots/web-speaking.jpg" width="420" alt="Read-along on the web: the word being spoken is highlighted"><br><sub>Web: read-along</sub></td></tr></table>
+
 ### Private, Balanced or Best quality
 
 One choice in Settings decides where sentences are made. **Private** is the default.
+
+<table><tr><td align="center"><img src="docs/screenshots/web-onboarding.jpg" width="480" alt="First launch on the web: when the browser can't run the AI privately, the cloud is offered plainly, off by default"><br><sub>First launch: the cloud is offered, never assumed</sub></td></tr></table>
 
 - **Private:** only on the device. Nothing you type leaves it.
 - **Balanced:** on the device first; Gemini in the cloud only when the device can't. Also lets Gemini draw pictures.
@@ -187,6 +173,8 @@ One choice in Settings decides where sentences are made. **Private** is the defa
 
 - **Sync:** the person icon → create an account (email and password) on both. Your profile and quick phrases stay the same everywhere. Conversations, photos, learned phrases and people to text are never synced.
 - **Keyboard (web):** type, press **↑** to reach the suggestions, arrow keys to move, **Enter** or **Space** to speak. The iPhone app has VoiceOver labels on every control.
+
+<table><tr><td align="center"><img src="docs/screenshots/ios-sync.png" width="220" alt="Sign in to sync: only the profile and quick phrases sync"><br><sub>Sync: profile and quick phrases only</sub></td></tr></table>
 
 ## On-device or cloud?
 
