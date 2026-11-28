@@ -6,10 +6,12 @@ import { Listener, listenLanguage } from "./listen";
 import { loadLocal, loadSettings, saveLocal, saveSettings, type LocalData, type Settings } from "./store";
 import { suggest } from "./suggest";
 import { speak, stopSpeaking } from "./voice";
-import { builtInTiles, MY_GROUP, TILE_GROUPS, TILE_STYLE, tilesKey, type InputMode, type Tile } from "./tiles";
+import { builtInTiles, wordPictures, MY_GROUP, TILE_GROUPS, TILE_STYLE, tilesKey, type InputMode, type Tile } from "./tiles";
 import { squareJpeg, tileStore } from "./tile-store";
 import EXAMPLE_BANK from "../../shared/examples.json";
 import { makeTileImage } from "./tile-art";
+
+const WORD_PICTURES = wordPictures();
 
 /** The web app: same loop as iOS — type, pick a sentence, it's spoken. Nothing speaks without a click. */
 
@@ -749,7 +751,8 @@ function renderMain(root: HTMLElement, cfg: Config, settings: Settings, device: 
   let drawQueue = Promise.resolve();
   function pictureFor(word: string): string | null {
     const id = matchTile(word, tiles);
-    return (id && tiles.find((t) => t.id === id)?.src) || drawn.get(wordTileId(word)) || null;
+    const common = id ? null : matchTile(word, WORD_PICTURES);
+    return (id && tiles.find((t) => t.id === id)?.src) || (common && `/tiles/tile-${common}.png`) || drawn.get(wordTileId(word)) || null;
   }
   async function runUnderstand(text: string) {
     if (settings.understand === false) return;

@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<link href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,400;6..72,600&display=swap" rel="stylesheet">
+<style>
+  :root { --ink:#1b2340; --ink2:#2a3456; --soft:#a9b3cf; --mist:#eef1f6; --marigold:#f5a524; --sage:#5cc4a1; }
+  * { box-sizing:border-box; margin:0; }
+  html,body { width:1200px; height:800px; }
+  body { background:var(--ink); color:#fff; font-family:-apple-system,"SF Pro Display",system-ui,sans-serif;
+    display:grid; grid-template-columns:470px 1fr; gap:44px; padding:80px 64px 80px 72px; overflow:hidden; }
+  .left { display:flex; flex-direction:column; justify-content:center; gap:22px; }
+  h1 { font-size:86px; font-weight:700; letter-spacing:-0.03em; line-height:1; }
+  .tag { font-family:"Newsreader",Georgia,serif; font-size:46px; line-height:1.15; color:#dfe4f2; text-wrap:balance; }
+  .foot { margin-top:26px; font-size:24px; color:var(--soft); line-height:1.4; }
+  .foot b { color:var(--sage); font-weight:600; }
+  .right { display:flex; flex-direction:column; justify-content:center; gap:30px; }
+  .card { background:var(--ink2); border-radius:28px; padding:26px 28px; display:grid; gap:16px; }
+  .typed { font:500 34px ui-monospace,"SF Mono",Menlo,monospace; color:var(--soft); }
+  .say { background:#fff; color:var(--ink); border-radius:18px; padding:16px 22px 16px 18px; display:flex; gap:16px; align-items:center;
+    font-family:"Newsreader",Georgia,serif; font-size:38px; line-height:1.15; }
+  .say::before { content:""; flex:none; width:8px; align-self:stretch; border-radius:4px; background:var(--marigold); }
+  .tiles { display:flex; gap:14px; }
+  .tile { width:132px; background:#fff; border-radius:16px; padding:8px 8px 6px; text-align:center; color:var(--ink); font-size:22px; font-weight:700; }
+  .tile img { width:100%; display:block; }
+</style></head>
+<body>
+  <div class="left">
+    <h1>Voicebridge</h1>
+    <p class="tag">A faster, private voice for people who can't speak.</p>
+    <p class="foot">AI <b>on the device first</b><br>iPhone and web</p>
+  </div>
+  <div class="right">
+    <div class="card">
+      <p class="typed">ok bt tird</p>
+      <p class="say">It was okay, but I'm tired.</p>
+    </div>
+    <div class="card">
+      <div class="tiles">
+        <div class="tile"><img src="../../web/public/tiles/tile-me.png" alt="">me</div>
+        <div class="tile"><img src="../../web/public/tiles/tile-drink.png" alt="">drink</div>
+        <div class="tile"><img src="../../web/public/tiles/tile-tea.png" alt="">tea</div>
+      </div>
+      <p class="say">I want tea.</p>
+    </div>
+  </div>
+</body></html>

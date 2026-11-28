@@ -325,12 +325,13 @@ final class AppModel: ObservableObject {
 
     private var helpUnderstand: Bool { UserDefaults.standard.object(forKey: "understand") as? Bool ?? true }
 
-    /// A key word's picture: a built-in or personal tile with that name, else one Gemini drew earlier.
+    /// A key word's picture: a built-in or personal tile with that name, a pre-drawn common word, else one Gemini drew earlier.
     func picture(for word: String) -> UIImage? {
         let all = TileCatalog.builtIns + myTiles
         if let id = matchTile(word, tiles: all.map { ($0.id, $0.label) }), let tile = all.first(where: { $0.id == id }) {
             return tile.builtIn ? UIImage(named: "tile-\(tile.id)") : TileFiles.load(tile.id)
         }
+        if let common = matchTile(word, tiles: TileCatalog.wordPictures) { return UIImage(named: "tile-\(common)") }
         let id = wordTileId(word)
         if let img = drawnPictures[id] { return img }
         return canDraw(word) ? TileFiles.load(id) : nil

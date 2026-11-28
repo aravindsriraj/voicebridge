@@ -1,0 +1,112 @@
+{
+ "cloudAllowed": false,
+ "structured": true,
+ "browser": "Chrome, Gemini Nano (on-device 100%)",
+ "short": {
+  "n": 40,
+  "hitRate": 0.7,
+  "avgMs": 2816
+ },
+ "initials": {
+  "n": 10,
+  "hitRate": 0.1,
+  "avgMs": 2585
+ },
+ "holdout": {
+  "n": 20,
+  "hitRate": 0.75,
+  "avgMs": 2602
+ },
+ "reply": {
+  "n": 15,
+  "hitRate": 0.2,
+  "avgMs": 2711
+ },
+ "personalWithout": {
+  "n": 10,
+  "hitRate": 0
+ },
+ "personalWith": {
+  "n": 10,
+  "hitRate": 0.9
+ },
+ "understand": {
+  "n": 12,
+  "hitRate": 0.83,
+  "avgMs": 1258
+ },
+ "understandRows": [
+  {
+   "partner": "Your appointment with the physio moved to Thursday at three, Meena will drive you",
+   "words": "appointment, Thursday, three, Meena",
+   "simple": "Physio appointment is Thursday at three; Meena drives.",
+   "hit": false
+  },
+  {
+   "partner": "The doctor wants you to take the blue tablets twice a day after food",
+   "words": "tablets, twice, day, food",
+   "simple": "Take blue tablets twice daily after meals.",
+   "hit": false
+  },
+  {
+   "partner": "Anu is coming to visit on Sunday with the kids",
+   "words": "Anu, Sunday, kids",
+   "simple": "Anu visits on Sunday with the kids.",
+   "hit": true
+  },
+  {
+   "partner": "Do you want soup or a sandwich for lunch today?",
+   "words": "soup, sandwich, lunch",
+   "simple": "Soup or sandwich for lunch today?",
+   "hit": true
+  },
+  {
+   "partner": "The nurse will come at ten tomorrow morning to change the dressing",
+   "words": "nurse, tomorrow, ten",
+   "simple": "Nurse changes dressing tomorrow morning at ten.",
+   "hit": true
+  },
+  {
+   "partner": "We're going to the park after your nap, so put your shoes on",
+   "words": "park, after, nap, shoes",
+   "simple": "Go to the park after nap. Put shoes on.",
+   "hit": true
+  },
+  {
+   "partner": "Your glasses are on the table next to the TV",
+   "words": "glasses, table, TV",
+   "simple": "Glasses are on the table near the TV.",
+   "hit": true
+  },
+  {
+   "partner": "The bus is late, so we'll take a taxi to the hospital instead",
+   "words": "bus, late, taxi, hospital",
+   "simple": "The bus is late. We'll take a taxi to the hospital.",
+   "hit": true
+  },
+  {
+   "partner": "I'm going to the shop to get milk and bread, back in twenty minutes",
+   "words": "shop, milk, bread, twenty minutes",
+   "simple": "Going to shop for milk and bread.",
+   "hit": true
+  },
+  {
+   "partner": "Ravi called, he can't come tonight because his car broke down",
+   "words": "Ravi, car, broke, down",
+   "simple": "Ravi's car broke down, so he can't come.",
+   "hit": true
+  },
+  {
+   "partner": "It's cold outside, wear your jacket before we go for a walk",
+   "words": "jacket, walk",
+   "simple": "Wear your jacket before the walk.",
+   "hit": true
+  },
+  {
+   "partner": "The physiotherapy session is cancelled this week because the therapist is sick",
+   "words": "cancelled, week, therapist",
+   "simple": "Physiotherapy cancelled this week.",
+   "hit": true
+  }
+ ]
+}

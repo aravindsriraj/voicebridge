@@ -22,7 +22,9 @@ enum ExampleBank {
 enum TileCatalog {
     private struct File: Decodable {
         struct Entry: Decodable { let id, label, group: String }
+        struct Word: Decodable { let id, label: String; let also: [String]? }
         let style: String; let groups: [String]; let tiles: [Entry]
+        let words: [Word]; let aliases: [String: [String]]
     }
     private static let file: File = {
         let url = Bundle.main.url(forResource: "tiles", withExtension: "json")!
@@ -32,4 +34,9 @@ enum TileCatalog {
     static let groups = file.groups
     static let builtIns = file.tiles.map { Tile(id: $0.id, label: $0.label, group: $0.group) }
     static let myGroup = "My tiles"
+    /// Pictures for Help me understand's key words: the pre-drawn common words (not on the board), their other
+    /// names ("coat" → jacket), and other names of built-in tiles ("tablets" → medicine). Asset `tile-<id>`.
+    static let wordPictures: [(id: String, label: String)] =
+        file.words.flatMap { w in ([w.label] + (w.also ?? [])).map { (w.id, $0) } }
+        + file.aliases.sorted { $0.key < $1.key }.flatMap { id, labels in labels.map { (id, $0) } }
 }

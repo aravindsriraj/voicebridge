@@ -164,5 +164,276 @@
       "group": "Answers",
       "subject": "two curved arrows going round in a circle"
     }
+  ],
+  "aliases": {
+    "medicine": [
+      "tablets",
+      "pills",
+      "medication"
+    ],
+    "phone": [
+      "telephone",
+      "call"
+    ],
+    "tv": [
+      "television"
+    ],
+    "toilet": [
+      "bathroom",
+      "loo"
+    ],
+    "carer": [
+      "caregiver"
+    ],
+    "family": [
+      "relatives"
+    ]
+  },
+  "words": [
+    {
+      "id": "physio",
+      "label": "physio",
+      "also": [
+        "physiotherapy",
+        "physiotherapist"
+      ],
+      "subject": "a physiotherapist helping a person stretch their arm"
+    },
+    {
+      "id": "nurse",
+      "label": "nurse"
+    },
+    {
+      "id": "hospital",
+      "label": "hospital",
+      "subject": "a hospital building with a red cross"
+    },
+    {
+      "id": "appointment",
+      "label": "appointment",
+      "subject": "a calendar page next to a clock"
+    },
+    {
+      "id": "wheelchair",
+      "label": "wheelchair"
+    },
+    {
+      "id": "shower",
+      "label": "shower"
+    },
+    {
+      "id": "bath",
+      "label": "bath",
+      "subject": "a bathtub with bubbles"
+    },
+    {
+      "id": "teeth",
+      "label": "teeth",
+      "also": [
+        "toothbrush"
+      ],
+      "subject": "a toothbrush with toothpaste"
+    },
+    {
+      "id": "dressing",
+      "label": "dressing",
+      "also": [
+        "bandage"
+      ],
+      "subject": "a bandage wrapped on an arm"
+    },
+    {
+      "id": "breakfast",
+      "label": "breakfast",
+      "subject": "a bowl of cereal and a glass of orange juice"
+    },
+    {
+      "id": "lunch",
+      "label": "lunch",
+      "subject": "a plate with rice, vegetables and a spoon"
+    },
+    {
+      "id": "dinner",
+      "label": "dinner",
+      "subject": "a plate of dinner with a fork and knife"
+    },
+    {
+      "id": "soup",
+      "label": "soup"
+    },
+    {
+      "id": "sandwich",
+      "label": "sandwich"
+    },
+    {
+      "id": "bread",
+      "label": "bread"
+    },
+    {
+      "id": "milk",
+      "label": "milk",
+      "subject": "a glass of milk"
+    },
+    {
+      "id": "coffee",
+      "label": "coffee",
+      "subject": "a mug of coffee"
+    },
+    {
+      "id": "juice",
+      "label": "juice",
+      "subject": "a glass of orange juice"
+    },
+    {
+      "id": "fruit",
+      "label": "fruit",
+      "subject": "an apple, a banana and an orange"
+    },
+    {
+      "id": "cake",
+      "label": "cake"
+    },
+    {
+      "id": "shop",
+      "label": "shop",
+      "also": [
+        "shopping"
+      ],
+      "subject": "a small shop front with an awning"
+    },
+    {
+      "id": "park",
+      "label": "park",
+      "subject": "a park with a tree and a bench"
+    },
+    {
+      "id": "garden",
+      "label": "garden",
+      "subject": "a garden with flowers"
+    },
+    {
+      "id": "walk",
+      "label": "walk",
+      "subject": "a person walking"
+    },
+    {
+      "id": "car",
+      "label": "car"
+    },
+    {
+      "id": "bus",
+      "label": "bus"
+    },
+    {
+      "id": "taxi",
+      "label": "taxi"
+    },
+    {
+      "id": "shoes",
+      "label": "shoes",
+      "subject": "a pair of shoes"
+    },
+    {
+      "id": "jacket",
+      "label": "jacket",
+      "also": [
+        "coat"
+      ]
+    },
+    {
+      "id": "blanket",
+      "label": "blanket",
+      "subject": "a folded blanket"
+    },
+    {
+      "id": "book",
+      "label": "book"
+    },
+    {
+      "id": "music",
+      "label": "music",
+      "subject": "musical notes and headphones"
+    },
+    {
+      "id": "newspaper",
+      "label": "newspaper",
+      "subject": "a folded newspaper"
+    },
+    {
+      "id": "dog",
+      "label": "dog"
+    },
+    {
+      "id": "cat",
+      "label": "cat"
+    },
+    {
+      "id": "kids",
+      "label": "kids",
+      "also": [
+        "children",
+        "grandchildren"
+      ],
+      "subject": "two small children"
+    },
+    {
+      "id": "friend",
+      "label": "friend",
+      "also": [
+        "friends"
+      ],
+      "subject": "two friends smiling side by side"
+    },
+    {
+      "id": "visit",
+      "label": "visit",
+      "also": [
+        "visitors"
+      ],
+      "subject": "a person arriving at a front door, waving"
+    },
+    {
+      "id": "sleep",
+      "label": "sleep",
+      "also": [
+        "nap"
+      ],
+      "subject": "a person sleeping peacefully"
+    },
+    {
+      "id": "money",
+      "label": "money",
+      "subject": "coins and a banknote"
+    },
+    {
+      "id": "keys",
+      "label": "keys",
+      "subject": "a bunch of keys"
+    },
+    {
+      "id": "chair",
+      "label": "chair"
+    },
+    {
+      "id": "window",
+      "label": "window"
+    },
+    {
+      "id": "door",
+      "label": "door"
+    },
+    {
+      "id": "rain",
+      "label": "rain",
+      "subject": "a rain cloud with raindrops"
+    },
+    {
+      "id": "photo",
+      "label": "photo",
+      "also": [
+        "photos"
+      ],
+      "subject": "a printed photo of a family"
+    }
   ]
 }

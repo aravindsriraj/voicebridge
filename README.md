@@ -251,8 +251,10 @@ On by default (Settings → **Help me understand**). When the other person speak
 plain sentence**: *"Your appointment with the physio moved to Thursday at three, Meena will drive you"* →
 **physio · Thursday · 3 pm · Meena** · *"Your physio moved to Thursday at 3. Meena will drive you."*
 
-- **Pictures:** built-in and your own tiles are matched by name. A word with no picture shows as a large
-  word card at once; with Balanced or Best quality, **Gemini draws it in the same style** in the background
+- **Pictures:** built-in and your own tiles are matched by name, then **46 pre-drawn common words** people
+  say to an AAC user (meals, places, transport, clothes, physio, nurse, …) and other names for tiles
+  ("tablets" → medicine) — all shipped with the app, so they work offline and never wait on the cloud. A
+  word with no picture shows as a large word card at once; with Balanced or Best quality, **Gemini draws it in the same style** in the background
   and it's kept on the device — instant and offline next time. Names, days and times are never drawn (a
   made-up face for "Meena" would mislead).
 - **Never invented:** a key word must appear in what was said (times may be rewritten, "three" → "3 pm").
@@ -286,6 +288,7 @@ The badge at the top always shows where the last suggestion ran: **On this iPhon
 | Where you are | Location on the iPhone; Apple turns it into a place name | — (sent along only on a cloud fallback) |
 | Text a carer | The message is expanded like any suggestion (same rule as above); Messages sends it when *you* tap Send | — |
 | Hearing the other person (Listen) | Apple speech recognition, on-device only | never |
+| Help me understand (key words, plain sentence) | Apple Foundation Models; pictures from built-in tiles, your tiles and 46 pre-drawn words | Key words and sentence: same rule as suggestions. A missing picture: …**Balanced** or **Best quality**, the word goes to `gemini-3.1-flash-lite-image` once; kept on the iPhone |
 | Speaking | iPhone voice, or your **Personal Voice** | …you picked **Warm / Urgent / Playful**, the cloud voice switch is on, you're online, and you have no Personal Voice. Model: `gemini-3.8-flash-tts`, sent only the one sentence |
 | Sync | — | …you sign in (Firestore; profile and quick phrases only) |
 
@@ -298,6 +301,7 @@ The badge at the top always shows where the last suggestion ran: **On this iPhon
 | Your own picture tiles | Your photo, cropped in the browser (cloud off); kept in IndexedDB | …you tap **Make picture** with **Balanced** or **Best quality**: the name and the photo go to Gemini once (`gemini-3.1-flash-lite-image`) |
 | Look (photo) | Gemini Nano reads the photo (needs Chrome's multimodal input) | …you chose **Balanced** **and** Nano can't take images here. With neither, the camera button is hidden |
 | Hearing the other person (Listen) | The browser's speech recognition with on-device processing | never — browsers that can't do it on-device get no Listen button |
+| Help me understand (key words, plain sentence) | Gemini Nano; pictures from built-in tiles, your tiles and 46 pre-drawn words | Same rule as suggestions; a missing picture: …**Balanced** or **Best quality**, the word goes to Gemini once; kept in IndexedDB |
 | Speaking | The browser's built-in voice | …you picked **Warm / Urgent / Playful**, the cloud voice switch is on and you're online. Sent only the one sentence |
 | Sync | — | …you sign in |
 
@@ -348,11 +352,11 @@ written by us, not by AAC users.
 |---|---|---|---|---|
 | iPhone, Apple on-device model | 48–57% (~37/40 by meaning) | **60%** | **0 → 8** | ~1.6 s |
 | iPhone, **Best quality** (Gemini first) | 80% | 80% | — | ~1 s |
-| Chrome, **Gemini Nano** on-device (100% in the browser) | 70% | 65% | **0 → 9** | ~2.9 s |
+| Chrome, **Gemini Nano** on-device (100% in the browser) | 70% | **75%** (28 Nov) | **0 → 9** | ~2.7 s |
 | Cloud, `gemini-3.5-flash-lite` (web) | 85% | 80% | 1 → 9 | ~1.1 s |
 
-**Help me understand (28 Nov, iPhone):** on-device **9/12**, ~1.2 s; Best quality **11/12**, ~1.7 s; no
-invented names or times in either. On-device misses: one key word choice ("appointment" for "physio"), a
+**Help me understand (28 Nov):** Chrome Gemini Nano **10/12**, ~1.3 s; iPhone on-device **9/12**, ~1.2 s;
+Best quality **11/12**, ~1.7 s; no invented names or times in any of them. On-device misses: one key word choice ("appointment" for "physio"), a
 lost choice ("soup or sandwich"), and one line about tablets that Apple's guardrail blocks — with Balanced,
 Gemini answers that one.
 
@@ -432,7 +436,7 @@ Android (no Nano-capable test device), first-letter typing on small on-device mo
 
 - **New for #BuildHybridAI:** Voicebridge was started and built during the submission period (first commit 22 Nov 2026; v1, v2 and v3 are all in this repo's history). No earlier app or pre-existing code was reused.
 - **Tools:** built with Claude Code, using the Firebase agent skills (Firebase AI Logic, App Check, Remote Config, Firestore). All AI in the app runs through Firebase AI Logic.
-- **Open-source pieces:** the Firebase SDKs (Apache-2.0), Vite and Vitest (MIT), XcodeGen (MIT) and the Newsreader font (OFL). The 30 built-in picture tiles were drawn for this project with Gemini image generation through Firebase AI Logic ([`web/make-tiles.html`](web/make-tiles.html)).
+- **Open-source pieces:** the Firebase SDKs (Apache-2.0), Vite and Vitest (MIT), XcodeGen (MIT) and the Newsreader font (OFL). The 30 built-in picture tiles and 46 common key-word pictures were drawn for this project with Gemini image generation through Firebase AI Logic ([`web/make-tiles.html`](web/make-tiles.html)).
 
 ## License
 

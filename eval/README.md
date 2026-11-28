@@ -226,6 +226,10 @@ iOS 27.2.1, `--auto-eval --understand` (and `--best`).
 | Stricter prompt with example words | 5/12 | 8/12 | example time "3 pm" copied into lines with no time |
 | **+ `groundedKeyWords`** (a key word must have been said; times must match a said number; casing from the speech), no examples in the prompt, single words | **9/12** (two runs) | **11/12** (two runs) | on-device: "appointment" for "physio"; lost "soup/sandwich"; one tablets line blocked by Apple's guardrail ("May contain sensitive content") |
 
+**Chrome, Gemini Nano (web eval, all 107 items, 100% on-device):** understand **10/12**, 1.3 s (misses:
+"appointment" for "physio"; "doctor" left out of the tablets line); short 70%, held-out **75%** (was 65%),
+personal 0 → 9, replies 20% exact, first letters 10%. Raw: `results-web-nano-2026-11-28.json`.
+
 Latency: ~1.2 s on-device, ~1.7 s cloud first. Pictures: built-in/own tiles matched by name; missing ones
 drawn by Gemini on demand (names, days, times never drawn). Raw: `results-ios-understand-2026-11-28.json`.
 

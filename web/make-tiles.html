@@ -5,14 +5,17 @@
 figure{margin:0;text-align:center}img{width:128px;height:128px;border:1px solid #ccc}</style></head>
 <body>
 <h1>Built-in picture tiles</h1>
-<p>Dev only. Draws every tile in shared/tiles.json (or <code>?only=id</code>) and saves it to public/tiles/.</p>
+<p>Dev only. Draws every tile in shared/tiles.json (or <code>?only=id</code>; <code>?words</code> for the common key words) and saves it to public/tiles/.</p>
 <p id="status"></p><div id="out"></div>
 <script type="module">
 import tiles from "../shared/tiles.json";
 import defaults from "../shared/defaults.json";
 import { makeTileImage } from "./src/tile-art.ts";
 const only = new URLSearchParams(location.search).get("only")?.split(",");
-const todo = tiles.tiles.filter((t) => !only || only.includes(t.id));
+// ?words: the common key words (Help me understand) instead of the board tiles.
+const params = new URLSearchParams(location.search);
+const list = params.has("words") ? tiles.words : tiles.tiles;
+const todo = list.filter((t) => !only || only.includes(t.id));
 const status = document.getElementById("status");
 let done = 0;
 async function draw(t) {
@@ -22,8 +25,8 @@ async function draw(t) {
       try { img = await makeTileImage(t.subject ?? t.label, tiles.style, defaults.image_model); }
       catch (e) {
         if (!/429/.test(e.message) || attempt >= 1000) throw e;
-        status.textContent = `Rate limited on ${t.label}; waiting 60 s… (try ${attempt + 1})`;
-        await new Promise((r) => setTimeout(r, 60000));
+        // No timer: a hidden tab throttles timers to once a minute; a 429 answer takes ~6 s, which paces the retries.
+        status.textContent = `Rate limited on ${t.label}; retrying… (try ${attempt + 1})`;
       }
     }
     await fetch(`/__save-tile?id=${t.id}`, { method: "POST", body: img.data });
