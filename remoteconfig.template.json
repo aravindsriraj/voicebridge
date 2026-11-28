@@ -74,7 +74,7 @@
     },
     "image_model": {
       "defaultValue": {
-        "value": "gemini-nano-banana-2.1"
+        "value": "gemini-3.1-flash-lite-image"
       },
       "valueType": "STRING"
     },

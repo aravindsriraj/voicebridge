@@ -280,7 +280,7 @@ The badge at the top always shows where the last suggestion ran: **On this iPhon
 | Suggestions, instant replies, picture-tile sentences | Apple Foundation Models, through Firebase AI Logic | …you chose **Balanced** **and** Apple's on-device model isn't available (iPhone without Apple Intelligence, Apple Intelligence turned off, or the model still downloading) — or you chose **Best quality**, then the cloud goes first. Model: `gemini-3.5-flash-lite` |
 | Learned abbreviations ("sounds like you") | Stored and chosen on the iPhone | — (sent along only with a cloud request) |
 | Built-in picture tiles | Shipped with the app; no model at runtime | — |
-| Your own picture tiles | Your photo, cropped on the iPhone (cloud off) | …you tap **Make picture** with **Balanced** or **Best quality**: the name and the photo go to Gemini once. Model: `gemini-nano-banana-2.1`; the picture is then kept on the iPhone |
+| Your own picture tiles | Your photo, cropped on the iPhone (cloud off) | …you tap **Make picture** with **Balanced** or **Best quality**: the name and the photo go to Gemini once. Model: `gemini-3.1-flash-lite-image`; the picture is then kept on the iPhone |
 | Look (photo) | Apple Vision reads the text in the photo | …you chose **Balanced** **and** the photo has almost no text (e.g. a room): the photo goes to Gemini for a short description |
 | Calendar | Read from your calendar by the app, on the iPhone | — (it's sent along only if that suggestion falls back to the cloud) |
 | Where you are | Location on the iPhone; Apple turns it into a place name | — (sent along only on a cloud fallback) |
@@ -295,7 +295,7 @@ The badge at the top always shows where the last suggestion ran: **On this iPhon
 |---|---|---|
 | Suggestions, instant replies, picture-tile sentences | Gemini Nano in Chrome (desktop, version 139+), through Firebase AI Logic | …you chose **Balanced** **and** Nano isn't available in this browser (other browsers, phones, Nano not downloaded) — or you chose **Best quality**, then the cloud goes first. With the switch off and no Nano, you can still speak what you type |
 | Learned abbreviations ("sounds like you") | Stored and chosen in this browser | — (sent along only with a cloud request) |
-| Your own picture tiles | Your photo, cropped in the browser (cloud off); kept in IndexedDB | …you tap **Make picture** with **Balanced** or **Best quality**: the name and the photo go to Gemini once (`gemini-nano-banana-2.1`) |
+| Your own picture tiles | Your photo, cropped in the browser (cloud off); kept in IndexedDB | …you tap **Make picture** with **Balanced** or **Best quality**: the name and the photo go to Gemini once (`gemini-3.1-flash-lite-image`) |
 | Look (photo) | Gemini Nano reads the photo (needs Chrome's multimodal input) | …you chose **Balanced** **and** Nano can't take images here. With neither, the camera button is hidden |
 | Hearing the other person (Listen) | The browser's speech recognition with on-device processing | never — browsers that can't do it on-device get no Listen button |
 | Speaking | The browser's built-in voice | …you picked **Warm / Urgent / Playful**, the cloud voice switch is on and you're online. Sent only the one sentence |

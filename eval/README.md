@@ -201,6 +201,19 @@ exactly, the model only expands the message.
 
 Raw: `results-ios-tools-2026-11-22.json`.
 
+## 2026-11-28 — Image model for tiles: `gemini-3.1-flash-lite-image`
+
+Same tile style prompt, same words (soup, bus, nurse, jacket), web dev page:
+
+| Model | Time per picture | 429s | Style vs built-in tiles |
+|---|---|---|---|
+| `gemini-3.1-flash-lite-image` | 3.9–5.5 s | after 2 pictures | close: flat, thick outlines, white background |
+| `gemini-3.1-flash-image` | 8.2–9.0 s | after 2 pictures | good, a little busier |
+
+Switched `image_model` to Lite via Remote Config (no app release). It doesn't remove the rate limit (both
+models hit `429 Resource exhausted` after two quick pictures — a shared-capacity limit), so drawing stays
+one at a time with two retries 15 s apart, and a word card shows until the picture arrives.
+
 ## 2026-11-28 — Help me understand (key words and a plain sentence)
 
 12 `"style": "understand"` items: a partner line and the must-have key words (`"physio, Thursday, 3|three"`,
