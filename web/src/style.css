@@ -329,3 +329,17 @@ a { color: var(--ink); }
 .choice small, .switch small { color: var(--ink-soft); font-size: 13px; font-weight: 400; }
 .sent { margin-top: 8px; }
 .sent summary { cursor: pointer; color: var(--ink-soft); font-size: 14px; min-height: 32px; }
+
+/* Help me understand: key words with pictures, then the line in plain words. */
+.understand { margin-top: 10px; display: grid; gap: 8px; }
+.kws { display: flex; flex-wrap: wrap; gap: 8px; }
+.kw { display: flex; flex-direction: column; align-items: center; gap: 4px; min-width: 96px; max-width: 200px; padding: 6px 10px 8px;
+  border-radius: 14px; background: var(--card); border: 1px solid var(--line); }
+.kw img { width: 72px; height: 72px; object-fit: contain; border-radius: 10px; background: #fff; }
+.kw span { font-size: 18px; font-weight: 700; text-align: center; line-height: 1.15; }
+.kw.word { justify-content: center; min-height: 110px; background: var(--marigold-wash); border-color: transparent; }
+.kw.word span { font-size: 20px; }
+.kw.drawing { animation: kw-pulse 1.2s ease-in-out infinite; }
+@keyframes kw-pulse { 50% { opacity: 0.55; } }
+@media (prefers-reduced-motion: reduce) { .kw.drawing { animation: none; opacity: 0.7; } }
+.simple { margin: 0; font-family: var(--voice); font-size: 22px; line-height: 1.3; }

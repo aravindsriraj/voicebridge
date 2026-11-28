@@ -1,5 +1,5 @@
 import { getGenerativeModel, InferenceMode, InferenceSource } from "firebase/ai";
-import { buildInstructions, type Config } from "./core";
+import { buildInstructions, buildUnderstandPrompt, groundedKeyWords, parseUnderstand, type Config } from "./core";
 import { ai } from "./firebase";
 
 export type Source = "on-device" | "cloud";
@@ -59,6 +59,39 @@ export function makeGenerate(cloudAllowed: boolean, cfg: Config, cloudFirst = fa
     }
     const r = await response;
     return { text: r.text(), source: r.inferenceSource === InferenceSource.ON_DEVICE ? "on-device" : "cloud" };
+  };
+}
+
+// ---------- Understand: the other person's line as key words and one plain sentence ----------
+
+const understandSchema = {
+  type: "object",
+  properties: {
+    simple: { type: "string" },
+    words: { type: "array", items: { type: "string" }, minItems: 1, maxItems: 4 },
+  },
+  required: ["simple", "words"],
+};
+
+export type Understood = { simple: string; words: string[]; source: Source };
+
+/** Same routing as suggestions (Private / Balanced / Best quality); its own prompt, so replies stay unchanged. */
+export function makeUnderstand(cloudAllowed: boolean, cfg: Config, cloudFirst = false) {
+  const m = getGenerativeModel(ai, {
+    mode: !cloudAllowed ? InferenceMode.ONLY_ON_DEVICE : cloudFirst ? InferenceMode.PREFER_IN_CLOUD : InferenceMode.PREFER_ON_DEVICE,
+    inCloudParams: {
+      model: cfg.cloud_model,
+      generationConfig: { temperature: 0.2, responseMimeType: "application/json", responseJsonSchema: understandSchema },
+    },
+    onDeviceParams: {
+      createOptions: { expectedInputs: english, expectedOutputs: english },
+      promptOptions: { responseConstraint: understandSchema },
+    },
+  });
+  return async (partner: string): Promise<Understood | null> => {
+    const { response } = await m.generateContent(buildUnderstandPrompt(partner, cfg));
+    const parsed = parseUnderstand(response.text());
+    return parsed && { ...parsed, words: groundedKeyWords(parsed.words, partner), source: response.inferenceSource === InferenceSource.ON_DEVICE ? "on-device" : "cloud" };
   };
 }
 

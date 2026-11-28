@@ -1,5 +1,5 @@
-import { buildPrompt, buildReplyPrompt, buildTilesPrompt, normalize, recordLearned, keystrokeSavings, topPhrases, type Config, type Option, type Tone, type Turn } from "./core";
-import { initOnDevice, makeGenerate, onDeviceAvailability, onDeviceImageAvailability, type Generate, type Source } from "./ai";
+import { buildPrompt, buildReplyPrompt, buildTilesPrompt, canDraw, matchTile, normalize, wordTileId, recordLearned, keystrokeSavings, topPhrases, type Config, type Option, type Tone, type Turn } from "./core";
+import { initOnDevice, makeGenerate, makeUnderstand, onDeviceAvailability, onDeviceImageAvailability, type Generate, type Source } from "./ai";
 import { readScene, SCENE_TTL_MS, type Scene } from "./look";
 import { createLatest } from "./latest";
 import { Listener, listenLanguage } from "./listen";
@@ -117,6 +117,7 @@ function renderMain(root: HTMLElement, cfg: Config, settings: Settings, device: 
   const data: LocalData = loadLocal();
   const latest = createLatest();
   let generate: Generate = makeGenerate(settings.cloudSuggestions, cfg, settings.bestQuality);
+  let understand = makeUnderstand(settings.cloudSuggestions, cfg, settings.bestQuality);
   let initStarted = false;
 
   const s = {
@@ -148,6 +149,9 @@ function renderMain(root: HTMLElement, cfg: Config, settings: Settings, device: 
     input: "letters" as InputMode,
     /** Tiles tapped so far, in order. */
     tapped: [] as Tile[],
+    /** Help me understand: the other person's line as key words and one plain sentence. */
+    understood: null as { to: string; simple: string; words: string[] } | null,
+    understanding: "",
   };
   let tiles: Tile[] = builtInTiles();
   const pictures = tileStore();
@@ -243,7 +247,7 @@ function renderMain(root: HTMLElement, cfg: Config, settings: Settings, device: 
     $("partner").innerHTML = s.hearing
       ? `<p class="small listening-label">Listening</p><p class="partner live">${esc(s.hearing)}</p>`
       : s.partner
-        ? `<p class="muted small">They said</p><p class="partner">${esc(s.partner)}</p>`
+        ? `<p class="muted small">They said</p><p class="partner">${esc(s.partner)}</p>` + understandCard()
         : "";
     const showSpoken = s.spoken && (s.speaking || !s.typed.trim());
     if (showSpoken) {
@@ -288,6 +292,22 @@ function renderMain(root: HTMLElement, cfg: Config, settings: Settings, device: 
     $("status").textContent = s.status;
     $("saved").textContent = s.total ? `${s.saved} of ${s.total} letters saved` : "";
     $<HTMLButtonElement>("clear").hidden = !s.typed;
+  }
+
+  /** Key words with pictures (a large word card when there's none yet) and the line in plain words. */
+  function understandCard() {
+    if (s.understanding === s.partner) return `<p class="thinking small"><span class="spinner"></span>Making it simpler</p>`;
+    const u = s.understood;
+    if (!u || u.to !== s.partner) return "";
+    const words = u.words
+      .map((w) => {
+        const src = pictureFor(w);
+        const busy = drawing === wordTileId(w);
+        return `<span class="kw${src ? "" : " word"}${busy ? " drawing" : ""}">${src ? `<img src="${src}" alt="">` : ""}<span>${esc(w)}</span></span>`;
+      })
+      .join("");
+    return `<div class="understand" aria-label="In short: ${esc(u.words.join(", "))}. ${esc(u.simple)}">
+      ${words ? `<div class="kws">${words}</div>` : ""}${u.simple ? `<p class="simple">${esc(u.simple)}</p>` : ""}</div>`;
   }
 
   function tile(o: Option) {
@@ -718,6 +738,69 @@ function renderMain(root: HTMLElement, cfg: Config, settings: Settings, device: 
     s.turns.push({ speaker: "them", text });
     renderStage();
     scheduleSuggest();
+    void runUnderstand(text);
+  }
+
+  // ---------- Help me understand ----------
+  /** Pictures Gemini drew for key words (kept in this browser as w-<word>), as blob: URLs. */
+  const drawn = new Map<string, string>();
+  const drawFailed = new Set<string>();
+  let drawing = "";
+  let drawQueue = Promise.resolve();
+  function pictureFor(word: string): string | null {
+    const id = matchTile(word, tiles);
+    return (id && tiles.find((t) => t.id === id)?.src) || drawn.get(wordTileId(word)) || null;
+  }
+  async function runUnderstand(text: string) {
+    if (settings.understand === false) return;
+    s.understanding = text;
+    renderStage();
+    const r = await understand(text).catch(() => null);
+    if (s.partner !== text) return; // they spoke again meanwhile
+    s.understanding = "";
+    s.understood = r && { to: text, simple: r.simple, words: r.words };
+    renderStage();
+    if (!r) return;
+    const st = await pictures;
+    for (const w of r.words) {
+      const id = wordTileId(w);
+      if (pictureFor(w) || !canDraw(w)) continue;
+      const blob = await st.get(id).catch(() => undefined);
+      if (blob) drawn.set(id, URL.createObjectURL(blob));
+    }
+    renderStage();
+    // Missing pictures: drawn by Gemini in the tile style, one at a time, only when the cloud is allowed.
+    if (!settings.cloudSuggestions) return;
+    for (const w of r.words.filter((w) => !pictureFor(w) && canDraw(w) && !drawFailed.has(wordTileId(w))).slice(0, 3)) {
+      drawQueue = drawQueue.then(() => drawWord(w));
+    }
+  }
+  async function drawWord(word: string) {
+    const id = wordTileId(word);
+    if (pictureFor(word) || drawFailed.has(id)) return;
+    drawing = id;
+    renderStage();
+    try {
+      // Gemini's image model is often busy (429): two more tries, 15 s apart, before the word card stays.
+      let img;
+      for (let tries = 0; ; tries++) {
+        try {
+          img = await makeTileImage(word, TILE_STYLE, cfg.image_model);
+          break;
+        } catch (e) {
+          if (tries === 2 || !/429/.test(String(e))) throw e;
+          await new Promise((r) => setTimeout(r, 15_000));
+        }
+      }
+      const blob = await squareJpeg(await (await fetch(`data:${img.mimeType};base64,${img.data}`)).blob(), 256);
+      await (await pictures).put(id, blob).catch(() => {});
+      drawn.set(id, URL.createObjectURL(blob));
+    } catch {
+      drawFailed.add(id); // busy (429) or blocked: the word card stays; not retried this session
+    } finally {
+      drawing = "";
+      renderStage();
+    }
   }
   $<HTMLInputElement>("partner-input").addEventListener("keydown", (e) => {
     const input = e.target as HTMLInputElement;
@@ -953,10 +1036,17 @@ function renderMain(root: HTMLElement, cfg: Config, settings: Settings, device: 
             </div>
             <details class="sent">
               <summary>What's sent to Google</summary>
-              <p class="muted small">Only with Balanced (when this browser can't make the sentence) or Best quality: what you type, the recent conversation, your profile, quick phrases, your picture tile names, how you shorten words, and Look photos. When you tap Make picture: that tile's name and photo. Listening always stays in this browser.</p>
+              <p class="muted small">Only with Balanced (when this browser can't make the sentence) or Best quality: what you type, the recent conversation, your profile, quick phrases, your picture tile names, how you shorten words, Look photos, and what they said (for Help me understand). Key words that need a picture: the word, to draw it. When you tap Make picture: that tile's name and photo. Listening always stays in this browser.</p>
             </details>
           </section>
 
+
+          <section>
+            <h3>Understanding them</h3>
+            <div class="card">
+              <label class="switch"><input type="checkbox" id="set-understand" ${settings.understand !== false ? "checked" : ""}> <span>Help me understand<small class="muted">When they speak, show the key words with pictures and say it in plain words. With Balanced or Best quality, Gemini draws pictures for words that don't have one yet.</small></span></label>
+            </div>
+          </section>
 
           <section>
             <h3>Voice</h3>
@@ -984,6 +1074,7 @@ function renderMain(root: HTMLElement, cfg: Config, settings: Settings, device: 
       const mode = d.querySelector<HTMLInputElement>('input[name="set-ai"]:checked')?.value ?? "private";
       settings.cloudSuggestions = mode !== "private";
       settings.cloudVoice = q<HTMLInputElement>("set-voice")!.checked;
+      settings.understand = q<HTMLInputElement>("set-understand")!.checked;
       Object.assign(data.profile, {
         name: q<HTMLInputElement>("set-name")!.value,
         people: q<HTMLInputElement>("set-people")!.value,
@@ -994,6 +1085,7 @@ function renderMain(root: HTMLElement, cfg: Config, settings: Settings, device: 
       settings.bestQuality = mode === "best";
       saveSettings(settings);
       generate = makeGenerate(settings.cloudSuggestions, cfg, settings.bestQuality);
+      understand = makeUnderstand(settings.cloudSuggestions, cfg, settings.bestQuality);
       updateLook();
       if (synced() === lastSaved) return;
       lastSaved = synced();
@@ -1038,7 +1130,7 @@ function renderMain(root: HTMLElement, cfg: Config, settings: Settings, device: 
         data.learned = [];
         saveLocal(data);
       }
-      else if (t.id === "set-clear-convo") Object.assign(s, { turns: [], partner: "", scene: null, replies: null });
+      else if (t.id === "set-clear-convo") Object.assign(s, { turns: [], partner: "", scene: null, replies: null, understood: null });
       else return;
       persist();
       openSettings();

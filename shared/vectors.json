@@ -1842,5 +1842,528 @@
       "text": "Examples:\n\nThe other person said: \"\" They typed: \"hngry\"\nI'm hungry.\nI am \"very\" hungry.\n\nEnd",
       "expected": "Examples:\n\nThe other person said: \"\" They typed: \"hngry\"\n{\"sentences\": [\"I'm hungry.\", \"I am \\\"very\\\" hungry.\"], \"urgent\": false}\n\nEnd"
     }
+  ],
+  "cleanKeyWords": [
+    {
+      "words": [
+        " Thursday. ",
+        "3 pm",
+        "doctor",
+        "Meena!"
+      ],
+      "expected": [
+        "Thursday",
+        "3 pm",
+        "doctor",
+        "Meena"
+      ]
+    },
+    {
+      "words": [
+        "doctor",
+        "Doctor",
+        "",
+        "  ",
+        "\"tea\""
+      ],
+      "expected": [
+        "doctor",
+        "tea"
+      ]
+    },
+    {
+      "words": [
+        "a",
+        "b",
+        "c",
+        "d",
+        "e"
+      ],
+      "expected": [
+        "a",
+        "b",
+        "c",
+        "d"
+      ]
+    },
+    {
+      "words": [
+        "the appointment at the hospital tomorrow",
+        "a-very-long-word-that-is-not-useful-at-all",
+        "bus"
+      ],
+      "expected": [
+        "bus"
+      ]
+    },
+    {
+      "words": [
+        "  take   the   bus "
+      ],
+      "expected": [
+        "take the bus"
+      ]
+    }
+  ],
+  "matchTile": [
+    {
+      "word": "doctor",
+      "tiles": [
+        {
+          "id": "doctor",
+          "label": "doctor"
+        },
+        {
+          "id": "tea",
+          "label": "tea"
+        },
+        {
+          "id": "TV",
+          "label": "TV"
+        },
+        {
+          "id": "glasses",
+          "label": "glasses"
+        },
+        {
+          "id": "bed",
+          "label": "bed"
+        }
+      ],
+      "expected": "doctor"
+    },
+    {
+      "word": "Doctors",
+      "tiles": [
+        {
+          "id": "doctor",
+          "label": "doctor"
+        },
+        {
+          "id": "tea",
+          "label": "tea"
+        },
+        {
+          "id": "TV",
+          "label": "TV"
+        },
+        {
+          "id": "glasses",
+          "label": "glasses"
+        },
+        {
+          "id": "bed",
+          "label": "bed"
+        }
+      ],
+      "expected": "doctor"
+    },
+    {
+      "word": "your doctor",
+      "tiles": [
+        {
+          "id": "doctor",
+          "label": "doctor"
+        },
+        {
+          "id": "tea",
+          "label": "tea"
+        },
+        {
+          "id": "TV",
+          "label": "TV"
+        },
+        {
+          "id": "glasses",
+          "label": "glasses"
+        },
+        {
+          "id": "bed",
+          "label": "bed"
+        }
+      ],
+      "expected": "doctor"
+    },
+    {
+      "word": "tv",
+      "tiles": [
+        {
+          "id": "doctor",
+          "label": "doctor"
+        },
+        {
+          "id": "tea",
+          "label": "tea"
+        },
+        {
+          "id": "TV",
+          "label": "TV"
+        },
+        {
+          "id": "glasses",
+          "label": "glasses"
+        },
+        {
+          "id": "bed",
+          "label": "bed"
+        }
+      ],
+      "expected": "TV"
+    },
+    {
+      "word": "glasses",
+      "tiles": [
+        {
+          "id": "doctor",
+          "label": "doctor"
+        },
+        {
+          "id": "tea",
+          "label": "tea"
+        },
+        {
+          "id": "TV",
+          "label": "TV"
+        },
+        {
+          "id": "glasses",
+          "label": "glasses"
+        },
+        {
+          "id": "bed",
+          "label": "bed"
+        }
+      ],
+      "expected": "glasses"
+    },
+    {
+      "word": "Thursday",
+      "tiles": [
+        {
+          "id": "doctor",
+          "label": "doctor"
+        },
+        {
+          "id": "tea",
+          "label": "tea"
+        },
+        {
+          "id": "TV",
+          "label": "TV"
+        },
+        {
+          "id": "glasses",
+          "label": "glasses"
+        },
+        {
+          "id": "bed",
+          "label": "bed"
+        }
+      ],
+      "expected": null
+    },
+    {
+      "word": "beds",
+      "tiles": [
+        {
+          "id": "doctor",
+          "label": "doctor"
+        },
+        {
+          "id": "tea",
+          "label": "tea"
+        },
+        {
+          "id": "TV",
+          "label": "TV"
+        },
+        {
+          "id": "glasses",
+          "label": "glasses"
+        },
+        {
+          "id": "bed",
+          "label": "bed"
+        }
+      ],
+      "expected": "bed"
+    },
+    {
+      "word": "bus",
+      "tiles": [
+        {
+          "id": "doctor",
+          "label": "doctor"
+        },
+        {
+          "id": "tea",
+          "label": "tea"
+        },
+        {
+          "id": "TV",
+          "label": "TV"
+        },
+        {
+          "id": "glasses",
+          "label": "glasses"
+        },
+        {
+          "id": "bed",
+          "label": "bed"
+        }
+      ],
+      "expected": null
+    }
+  ],
+  "wordTileId": [
+    {
+      "word": "Bus",
+      "expected": "w-bus"
+    },
+    {
+      "word": "  Physio Clinic! ",
+      "expected": "w-physio-clinic"
+    },
+    {
+      "word": "café",
+      "expected": "w-caf"
+    }
+  ],
+  "canDraw": [
+    {
+      "word": "bus",
+      "expected": true
+    },
+    {
+      "word": "3 pm",
+      "expected": false
+    },
+    {
+      "word": "Thursday",
+      "expected": false
+    },
+    {
+      "word": "Meena",
+      "expected": false
+    },
+    {
+      "word": "physio",
+      "expected": true
+    },
+    {
+      "word": "a",
+      "expected": false
+    },
+    {
+      "word": "日本",
+      "expected": false
+    }
+  ],
+  "buildUnderstandPrompt": [
+    {
+      "template": "Said: \"{{partner}}\"",
+      "partner": "  Your appointment moved. ",
+      "expected": "Said: \"Your appointment moved.\""
+    }
+  ],
+  "understandHit": [
+    {
+      "words": [
+        "physio",
+        "Thursday",
+        "3 pm"
+      ],
+      "expected": "physio, Thursday, 3",
+      "result": true
+    },
+    {
+      "words": [
+        "Physio",
+        "3pm"
+      ],
+      "expected": "physio, Thursday, 3",
+      "result": false
+    },
+    {
+      "words": [
+        "tablets",
+        "doctor"
+      ],
+      "expected": "doctor, tablet|pill|medicine",
+      "result": true
+    },
+    {
+      "words": [
+        "nurse",
+        "10 am"
+      ],
+      "expected": "nurse, 10, tomorrow",
+      "result": false
+    },
+    {
+      "words": [
+        "milk"
+      ],
+      "expected": "shop, milk|bread",
+      "result": false
+    },
+    {
+      "words": [
+        "the shop",
+        "bread"
+      ],
+      "expected": "shop, milk|bread",
+      "result": true
+    },
+    {
+      "words": [],
+      "expected": "park",
+      "result": false
+    }
+  ],
+  "groundedKeyWords": [
+    {
+      "words": [
+        "EMMA",
+        "park",
+        "nap",
+        "shoes"
+      ],
+      "said": "We're going to the park after your nap, so put your shoes on",
+      "expected": [
+        "park",
+        "nap",
+        "shoes"
+      ]
+    },
+    {
+      "words": [
+        "Meena",
+        "Thursday",
+        "3 pm",
+        "physio"
+      ],
+      "said": "Your appointment with the physio moved to Thursday at three, Meena will drive you",
+      "expected": [
+        "Meena",
+        "Thursday",
+        "3 pm",
+        "physio"
+      ]
+    },
+    {
+      "words": [
+        "you",
+        "soup",
+        "sandwich"
+      ],
+      "said": "Do you want soup or a sandwich for lunch today?",
+      "expected": [
+        "soup",
+        "sandwich"
+      ]
+    },
+    {
+      "words": [
+        "tablet",
+        "doctor"
+      ],
+      "said": "The doctor wants you to take the blue tablets",
+      "expected": [
+        "tablet",
+        "doctor"
+      ]
+    },
+    {
+      "words": [
+        "cancel",
+        "the therapist"
+      ],
+      "said": "The session is cancelled because the therapist is sick",
+      "expected": [
+        "cancel",
+        "the therapist"
+      ]
+    },
+    {
+      "words": [
+        "10 am",
+        "nurse"
+      ],
+      "said": "The nurse will come at ten",
+      "expected": [
+        "10 am",
+        "nurse"
+      ]
+    },
+    {
+      "words": [
+        "MEENA",
+        "PARK",
+        "TV",
+        "DO"
+      ],
+      "said": "Do you know Meena took the TV to the park",
+      "expected": [
+        "Meena",
+        "park",
+        "TV",
+        "do"
+      ]
+    },
+    {
+      "words": [
+        "park",
+        "3 pm"
+      ],
+      "said": "We're going to the park after your nap",
+      "expected": [
+        "park"
+      ]
+    },
+    {
+      "words": [
+        "10 am",
+        "nurse"
+      ],
+      "said": "The nurse will come at 10",
+      "expected": [
+        "10 am",
+        "nurse"
+      ]
+    },
+    {
+      "words": [
+        "12 pm"
+      ],
+      "said": "Lunch is at twelve",
+      "expected": [
+        "12 pm"
+      ]
+    },
+    {
+      "words": [
+        "10:00",
+        "3:30 pm"
+      ],
+      "said": "The nurse comes at ten, the doctor at three thirty",
+      "expected": [
+        "10:00",
+        "3:30 pm"
+      ]
+    },
+    {
+      "words": [
+        "Physio moved",
+        "Thursday",
+        "Doctor"
+      ],
+      "said": "Your appointment with the physio moved to Thursday, the doctor said",
+      "expected": [
+        "physio moved",
+        "Thursday",
+        "doctor"
+      ]
+    }
   ]
 }

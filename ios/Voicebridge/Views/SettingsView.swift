@@ -16,6 +16,7 @@ struct SettingsView: View {
         Binding(get: { bestQuality ? .best : cloudSuggestions ? .balanced : .privateOnly },
                 set: { cloudSuggestions = $0 != .privateOnly; bestQuality = $0 == .best })
     }
+    @AppStorage("understand") private var understand = true
     @AppStorage("toolCalendar") private var toolCalendar = false
     @AppStorage("toolLocation") private var toolLocation = false
     @State private var calendarDenied = false
@@ -85,6 +86,15 @@ struct SettingsView: View {
             .listRowBackground(Theme.card)
 
             Section {
+                Toggle("Help me understand", isOn: $understand)
+            } header: {
+                Text("Understanding them")
+            } footer: {
+                Text("When they speak, show the key words with pictures and say it in plain words. With Balanced or Best quality, Gemini draws pictures for words that don't have one yet; they're kept on this iPhone.")
+            }
+            .listRowBackground(Theme.card)
+
+            Section {
                 ForEach(store.data.carers ?? [], id: \.self) { c in
                     LabeledContent(c.name, value: c.phone)
                 }
@@ -110,7 +120,7 @@ struct SettingsView: View {
                 .pickerStyle(.inline)
                 .labelsHidden()
                 DisclosureGroup("What's sent to Google") {
-                    Text("Only with Balanced (when this iPhone can't make the sentence) or Best quality: what you type, the recent conversation, your profile, quick phrases, your picture tile names, how you shorten words, and Look photos with little text. When you tap Make picture: that tile's name and photo. Listening always stays on this iPhone.")
+                    Text("Only with Balanced (when this iPhone can't make the sentence) or Best quality: what you type, the recent conversation, your profile, quick phrases, your picture tile names, how you shorten words, Look photos with little text, and what they said (for Help me understand). Key words that need a picture: the word, to draw it. When you tap Make picture: that tile's name and photo. Listening always stays on this iPhone.")
                         .font(.footnote).foregroundStyle(Theme.inkSoft)
                 }
             } header: {

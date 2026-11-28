@@ -77,6 +77,12 @@
         "value": "gemini-nano-banana-2.1"
       },
       "valueType": "STRING"
+    },
+    "understand_template": {
+      "defaultValue": {
+        "value": "Someone who finds fast speech hard to follow was just told: \"{{partner}}\"\nHelp them understand it.\n- simple: the same message as one short, plain sentence (under 12 words), in normal sentence case. Keep every name, day, time and place. Add nothing that was not said.\n- words: the 2 to 4 most important words, copied from what was said. First the main thing or event (and \"cancelled\" or \"moved\" if plans changed), then who, when, where. Each is a single word in normal case (a time like \"3 pm\" counts as one word). Write a time that was said with digits. Never \"you\", \"I\", \"me\" or filler words. Never add a name, day or time that was not said."
+      },
+      "valueType": "STRING"
     }
   }
 }

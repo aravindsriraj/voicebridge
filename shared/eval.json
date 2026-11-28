@@ -1000,6 +1000,90 @@
           "chosen": "I'm cold."
         }
       ]
+    },
+    {
+      "partner": "Your appointment with the physio moved to Thursday at three, Meena will drive you",
+      "typed": "",
+      "expected": "physio, Thursday, 3|three",
+      "style": "understand",
+      "area": "understand"
+    },
+    {
+      "partner": "The doctor wants you to take the blue tablets twice a day after food",
+      "typed": "",
+      "expected": "doctor, tablet|pill|medicine",
+      "style": "understand",
+      "area": "understand"
+    },
+    {
+      "partner": "Anu is coming to visit on Sunday with the kids",
+      "typed": "",
+      "expected": "Anu, Sunday",
+      "style": "understand",
+      "area": "understand"
+    },
+    {
+      "partner": "Do you want soup or a sandwich for lunch today?",
+      "typed": "",
+      "expected": "soup, sandwich",
+      "style": "understand",
+      "area": "understand"
+    },
+    {
+      "partner": "The nurse will come at ten tomorrow morning to change the dressing",
+      "typed": "",
+      "expected": "nurse, 10|ten, tomorrow",
+      "style": "understand",
+      "area": "understand"
+    },
+    {
+      "partner": "We're going to the park after your nap, so put your shoes on",
+      "typed": "",
+      "expected": "park, shoes",
+      "style": "understand",
+      "area": "understand"
+    },
+    {
+      "partner": "Your glasses are on the table next to the TV",
+      "typed": "",
+      "expected": "glasses, table",
+      "style": "understand",
+      "area": "understand"
+    },
+    {
+      "partner": "The bus is late, so we'll take a taxi to the hospital instead",
+      "typed": "",
+      "expected": "taxi, hospital",
+      "style": "understand",
+      "area": "understand"
+    },
+    {
+      "partner": "I'm going to the shop to get milk and bread, back in twenty minutes",
+      "typed": "",
+      "expected": "shop, milk|bread",
+      "style": "understand",
+      "area": "understand"
+    },
+    {
+      "partner": "Ravi called, he can't come tonight because his car broke down",
+      "typed": "",
+      "expected": "Ravi, car|tonight",
+      "style": "understand",
+      "area": "understand"
+    },
+    {
+      "partner": "It's cold outside, wear your jacket before we go for a walk",
+      "typed": "",
+      "expected": "jacket|coat, walk|outside",
+      "style": "understand",
+      "area": "understand"
+    },
+    {
+      "partner": "The physiotherapy session is cancelled this week because the therapist is sick",
+      "typed": "",
+      "expected": "cancel, week|physio|therapist",
+      "style": "understand",
+      "area": "understand"
     }
   ]
 }

@@ -19,6 +19,7 @@ export type Config = {
   structured_output: boolean;
   tiles_template: string;
   image_model: string;
+  understand_template: string;
 };
 /** Something they typed and the sentence they then chose to speak ("sounds like me"). */
 export type Learned = { typed: string; chosen: string };
@@ -358,4 +359,95 @@ export function carerCue(typed: string, names: string[]): string | null {
       return n === who || n.startsWith(who) || (n[0] === who[0] && inOrder(who, n));
     }) ?? null
   );
+}
+
+// ---------- Understand: the other person's line as key words and one plain sentence ----------
+
+export function buildUnderstandPrompt(partner: string, cfg: Config): string {
+  return fillTemplate(cfg.understand_template, { partner: partner.trim() });
+}
+
+/** Key words as shown: trimmed, no surrounding punctuation, 1–3 words of at most 24 characters, no repeats, at most 4. */
+export function cleanKeyWords(words: string[]): string[] {
+  const out: string[] = [];
+  for (const w of words) {
+    const t = w.replace(/\s+/g, " ").trim().replace(/^[\s.,!?;:"'“”‘’]+|[\s.,!?;:"'“”‘’]+$/g, "");
+    if (!t || len(t) > 24 || t.split(" ").length > 3) continue;
+    if (out.some((o) => o.toLowerCase() === t.toLowerCase())) continue;
+    out.push(t);
+    if (out.length === 4) break;
+  }
+  return out;
+}
+
+/** `{simple, words}` from a structured response; null when it isn't usable JSON. */
+export function parseUnderstand(raw: string): { simple: string; words: string[] } | null {
+  try {
+    const j = JSON.parse(raw) as { simple?: unknown; words?: unknown };
+    const simple = typeof j.simple === "string" ? j.simple.trim() : "";
+    const words = cleanKeyWords(Array.isArray(j.words) ? j.words.filter((w): w is string => typeof w === "string") : []);
+    return simple || words.length ? { simple, words } : null;
+  } catch {
+    return null;
+  }
+}
+
+/** The tile for a key word: same label, its singular ("doctors"), or one of its words ("your doctor"). */
+export function matchTile(word: string, tiles: { id: string; label: string }[]): string | null {
+  const w = word.trim().toLowerCase();
+  const tokens = w.split(/\s+/).reverse(); // the last word is usually the noun
+  const forms = [w, ...tokens].flatMap((t) => (t.length > 3 && t.endsWith("s") ? [t, t.slice(0, -1)] : [t]));
+  for (const f of forms) {
+    const hit = tiles.find((t) => t.label.toLowerCase() === f);
+    if (hit) return hit.id;
+  }
+  return null;
+}
+
+/** Where a picture drawn for a key word is kept: "w-physio-clinic". */
+export const wordTileId = (word: string) =>
+  "w-" + word.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
+
+/** Worth drawing: a common word. Not times ("3 pm"), and not names, days or places (capitalised): a drawn face for
+ *  "Meena" would mislead, so those stay word cards. */
+export const canDraw = (word: string) => {
+  const w = word.trim();
+  return !/\d/.test(w) && len(w) >= 2 && w[0] === w[0].toLowerCase() && wordTileId(w) !== "w-";
+};
+
+/** Eval: every must-have ("physio, Thursday, 3") appears in the key words; "a|b" accepts either. Spaces ignored ("3pm"). */
+export function understandHit(words: string[], expected: string): boolean {
+  const flat = (t: string) => t.toLowerCase().replace(/\s+/g, "");
+  const got = flat(words.join("|"));
+  return words.length > 0 && expected.split(",").every((must) => must.split("|").some((alt) => got.includes(flat(alt))));
+}
+
+const NUMBER_WORDS = ["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve"];
+/** "3" or "3:30" was said as digits or as a word ("three"). */
+function saidNumber(token: string, said: string): boolean {
+  const n = token.match(/\d+/)![0];
+  return new RegExp(`\\b${n}\\b`).test(said) || new RegExp(`\\b${NUMBER_WORDS[Number(n)] ?? "-"}\\b`).test(said)
+    || (n === "20" && said.includes("twenty")) || (n === "30" && said.includes("thirty"));
+}
+
+const FILLER = new Set(["the", "a", "an", "your", "my", "our", "his", "her", "their", "you", "i", "me", "we", "he", "she", "they", "it"]);
+
+/** Only key words that were actually said: a made-up name ("Emma") would mislead the person most relying on it.
+ *  Times may be rewritten ("three" → "3 pm"); filler alone ("you") is dropped. The start of the sentence is
+ *  capitalised anyway, so a word found there is lower-cased. */
+export function groundedKeyWords(words: string[], said: string): string[] {
+  const s = said.toLowerCase();
+  return words
+    .filter((w) => {
+      // "3:30": only the hour has to have been said ("half past three").
+      const real = w.toLowerCase().replace(/(\d+):\d+/g, "$1").split(/[^\p{L}\p{N}]+/u).filter((t) => t && !FILLER.has(t));
+      return real.length > 0 && real.every((t) => (/\d/.test(t) ? saidNumber(t, s) : t === "am" || t === "pm" || s.includes(t)));
+    })
+    .map((w) => {
+      // Casing as it was said ("MEENA", "Physio" → "Meena", "physio"): names stay capitalised, other words don't,
+      // which decides whether a picture may be drawn. Not found, or at the sentence start: ALL CAPS → lower case.
+      const i = s.indexOf(w.toLowerCase());
+      if (i > 0) return said.slice(i, i + w.length);
+      return /\p{L}{2}/u.test(w) && w === w.toUpperCase() ? w.toLowerCase() : w;
+    });
 }

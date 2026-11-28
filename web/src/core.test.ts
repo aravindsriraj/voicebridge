@@ -3,6 +3,14 @@ import vectors from "../../shared/vectors.json";
 import defaults from "../../shared/defaults.json";
 import {
   buildInstructions,
+  buildUnderstandPrompt,
+  canDraw,
+  cleanKeyWords,
+  groundedKeyWords,
+  understandHit,
+  matchTile,
+  parseUnderstand,
+  wordTileId,
   buildPrompt,
   buildReplyPrompt,
   buildTilesPrompt,
@@ -161,4 +169,28 @@ describe("buildTilesPrompt", () => {
 
 describe("examplesAsJSON", () => {
   vectors.examplesAsJSON.forEach((v, i) => it(`case ${i}`, () => expect(examplesAsJSON(v.text)).toBe(v.expected)));
+});
+
+describe("understand", () => {
+  vectors.groundedKeyWords.forEach((v, i) => it(`groundedKeyWords ${i}`, () => expect(groundedKeyWords(v.words, v.said)).toEqual(v.expected)));
+  vectors.understandHit.forEach((v, i) => it(`understandHit ${i}`, () => expect(understandHit(v.words, v.expected)).toBe(v.result)));
+  vectors.cleanKeyWords.forEach((v, i) => it(`cleanKeyWords ${i}`, () => expect(cleanKeyWords(v.words)).toEqual(v.expected)));
+  vectors.matchTile.forEach((v, i) => it(`matchTile ${i}`, () => expect(matchTile(v.word, v.tiles)).toBe(v.expected)));
+  vectors.wordTileId.forEach((v, i) => it(`wordTileId ${i}`, () => expect(wordTileId(v.word)).toBe(v.expected)));
+  vectors.canDraw.forEach((v, i) => it(`canDraw ${i}`, () => expect(canDraw(v.word)).toBe(v.expected)));
+  vectors.buildUnderstandPrompt.forEach((v, i) =>
+    it(`buildUnderstandPrompt ${i}`, () =>
+      expect(buildUnderstandPrompt(v.partner, { ...cfg, understand_template: v.template })).toBe(v.expected)),
+  );
+  it("parseUnderstand: JSON, cleaned", () =>
+    expect(parseUnderstand('{"simple":" Doctor moved to Thursday. ","words":["Thursday.","doctor","Doctor"]}')).toEqual({
+      simple: "Doctor moved to Thursday.",
+      words: ["Thursday", "doctor"],
+    }));
+  it("parseUnderstand: not JSON or empty", () => {
+    expect(parseUnderstand("Doctor moved.")).toBeNull();
+    expect(parseUnderstand('{"simple":"","words":[]}')).toBeNull();
+  });
+  it("defaults have an understand template with the partner slot", () =>
+    expect(defaults.understand_template).toContain("{{partner}}"));
 });

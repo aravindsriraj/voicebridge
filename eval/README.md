@@ -201,6 +201,21 @@ exactly, the model only expands the message.
 
 Raw: `results-ios-tools-2026-11-22.json`.
 
+## 2026-11-28 — Help me understand (key words and a plain sentence)
+
+12 `"style": "understand"` items: a partner line and the must-have key words (`"physio, Thursday, 3|three"`,
+`a|b` = either). Scored by `understandHit` (tested): every must-have among the key words. iPhone 16 Pro,
+iOS 27.2.1, `--auto-eval --understand` (and `--best`).
+
+| Version | On this iPhone | Best quality | What went wrong |
+|---|---|---|---|
+| First prompt ("capital letters only for names…") | 8/12 | — | ALL CAPS everywhere; "YOU" as a key word; **invented names** ("EMMA", "AB") |
+| Stricter prompt with example words | 5/12 | 8/12 | example time "3 pm" copied into lines with no time |
+| **+ `groundedKeyWords`** (a key word must have been said; times must match a said number; casing from the speech), no examples in the prompt, single words | **9/12** (two runs) | **11/12** (two runs) | on-device: "appointment" for "physio"; lost "soup/sandwich"; one tablets line blocked by Apple's guardrail ("May contain sensitive content") |
+
+Latency: ~1.2 s on-device, ~1.7 s cloud first. Pictures: built-in/own tiles matched by name; missing ones
+drawn by Gemini on demand (names, days, times never drawn). Raw: `results-ios-understand-2026-11-28.json`.
+
 ## 2026-11-28 — iOS 27: calendar and place re-checked; the app adds the real fact
 
 Re-ran `--auto-eval --tools` on iOS 27.2.1. The unchanged build scored **7/10**: the new system model

@@ -22,6 +22,22 @@ struct Suggestions {
     var urgent: Bool
 }
 
+/// Help me understand: the other person's line as key words and one plain sentence (same shape as the web's schema).
+@Generable(description: "What the other person said, made easy to follow")
+struct Understanding {
+    @Guide(description: "The same message as one short, plain sentence")
+    var simple: String
+    @Guide(description: "2 to 4 key words: who, what, when, where", .maximumCount(4))
+    var words: [String]
+}
+
+struct Understood: Equatable, Sendable {
+    var to: String
+    var simple: String
+    var words: [String]
+    var source: Source
+}
+
 /// Sentence suggestions. On-device (Apple Foundation Models) always first; the cloud model is only
 /// added as a fallback when the user switched cloud suggestions on.
 final class Suggester: Sendable {
@@ -91,6 +107,31 @@ final class Suggester: Sendable {
             return SuggestResult(
                 options: candidateOptions(raw: "", typed: input.typed, n: config.candidateCount),
                 source: .error, ms: ms(), error: String(describing: error))
+        }
+    }
+
+    /// Help me understand. Its own prompt (replies stay unchanged), same Private / Balanced / Best quality routing.
+    func understand(_ partner: String) async -> Understood? {
+        do {
+            let ai = FirebaseAI.firebaseAI(backend: .agentPlatform(location: "global"))
+            let system = FirebaseAI.SystemLanguageModel(guardrails: .permissiveContentTransformations)
+            let gemini = ai.geminiModel(name: config.cloudModel)
+            let model: any LanguageModelProvider = !cloudAllowed ? system
+                : cloudFirst ? HybridModel(primary: gemini, secondary: system)
+                : HybridModel(primary: system, secondary: gemini)
+            let session = ai.generativeModelSession(model: model)
+            let options: some GenerationOptionsRepresentable = .hybrid(
+                gemini: GenerationConfig(temperature: 0.2),
+                foundationModels: FirebaseAI.GenerationOptions(temperature: 0.2))
+            let r = try await session.respond(to: buildUnderstandPrompt(partner, config), generating: Understanding.self,
+                                              includeSchemaInPrompt: true, options: options)
+            let words = groundedKeyWords(cleanKeyWords(r.content.words), said: partner)
+            let simple = r.content.simple.trimmingCharacters(in: .whitespacesAndNewlines)
+            guard !simple.isEmpty || !words.isEmpty else { return nil }
+            return Understood(to: partner, simple: simple, words: words, source: Self.source(r.rawResponse))
+        } catch {
+            print("understand failed:", error)
+            return nil
         }
     }
 

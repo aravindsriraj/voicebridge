@@ -31,6 +31,7 @@ public struct AppConfig: Codable, Equatable, Sendable {
     public var structuredOutput: Bool
     public var tilesTemplate: String
     public var imageModel: String
+    public var understandTemplate: String
 }
 
 /// Something they typed and the sentence they then chose to speak ("sounds like me").
@@ -396,4 +397,86 @@ public func addFact(_ sentences: [String], fact: String, key: String, max: Int) 
     var out = sentences
     out.insert(fact, at: min(1, out.count))
     return Array(out.prefix(Swift.max(1, max)))
+}
+
+// MARK: - Understand: the other person's line as key words and one plain sentence
+
+public func buildUnderstandPrompt(_ partner: String, _ config: AppConfig) -> String {
+    fillTemplate(config.understandTemplate, ["partner": partner.trimmingCharacters(in: .whitespacesAndNewlines)])
+}
+
+/// Key words as shown: trimmed, no surrounding punctuation, 1–3 words of at most 24 characters, no repeats, at most 4.
+public func cleanKeyWords(_ words: [String]) -> [String] {
+    let edge = CharacterSet.whitespacesAndNewlines.union(CharacterSet(charactersIn: ".,!?;:\"'“”‘’"))
+    var out: [String] = []
+    for w in words {
+        let t = w.split(whereSeparator: \.isWhitespace).joined(separator: " ").trimmingCharacters(in: edge)
+        if t.isEmpty || t.unicodeScalars.count > 24 || t.split(separator: " ").count > 3 { continue }
+        if out.contains(where: { $0.lowercased() == t.lowercased() }) { continue }
+        out.append(t)
+        if out.count == 4 { break }
+    }
+    return out
+}
+
+/// The tile for a key word: same label, its singular ("doctors"), or one of its words ("your doctor").
+public func matchTile(_ word: String, tiles: [(id: String, label: String)]) -> String? {
+    let w = word.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+    let tokens = w.split(whereSeparator: \.isWhitespace).map(String.init).reversed()  // the last word is usually the noun
+    let forms = ([w] + tokens).flatMap { t in t.count > 3 && t.hasSuffix("s") ? [t, String(t.dropLast())] : [t] }
+    for f in forms {
+        if let hit = tiles.first(where: { $0.label.lowercased() == f }) { return hit.id }
+    }
+    return nil
+}
+
+/// Where a picture drawn for a key word is kept: "w-physio-clinic".
+public func wordTileId(_ word: String) -> String {
+    let slug = word.lowercased().replacing(/[^a-z0-9]+/, with: "-").trimmingCharacters(in: CharacterSet(charactersIn: "-"))
+    return "w-" + slug
+}
+
+/// Worth drawing: a common word. Not times ("3 pm"), and not names, days or places (capitalised): a drawn face for
+/// "Meena" would mislead, so those stay word cards.
+public func canDraw(_ word: String) -> Bool {
+    let w = word.trimmingCharacters(in: .whitespaces)
+    return !w.contains(where: \.isNumber) && w.unicodeScalars.count >= 2 && !(w.first?.isUppercase ?? true) && wordTileId(w) != "w-"
+}
+
+/// Eval: every must-have ("physio, Thursday, 3") appears in the key words; "a|b" accepts either. Spaces ignored ("3pm").
+public func understandHit(_ words: [String], expected: String) -> Bool {
+    let flat = { (t: String) in t.lowercased().filter { !$0.isWhitespace } }
+    let got = flat(words.joined(separator: "|"))
+    return !words.isEmpty && expected.split(separator: ",").allSatisfy { must in
+        must.split(separator: "|").contains { got.contains(flat(String($0))) }
+    }
+}
+
+private let numberWords = ["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve"]
+/// "3" or "3:30" was said as digits or as a word ("three").
+private func saidNumber(_ token: String, _ said: String) -> Bool {
+    guard let m = token.firstMatch(of: /\d+/) else { return false }
+    let n = String(m.output)
+    let word = Int(n).flatMap { numberWords.indices.contains($0) ? numberWords[$0] : nil } ?? "-"
+    return said.contains(try! Regex("\\b\(n)\\b")) || said.contains(try! Regex("\\b\(word)\\b"))
+        || (n == "20" && said.contains("twenty")) || (n == "30" && said.contains("thirty"))
+}
+
+private let filler: Set<String> = ["the", "a", "an", "your", "my", "our", "his", "her", "their", "you", "i", "me", "we", "he", "she", "they", "it"]
+
+/// Only key words that were actually said: a made-up name ("Emma") would mislead the person most relying on it.
+/// Times may be rewritten ("three" → "3 pm"); filler alone ("you") is dropped. The start of the sentence is
+/// capitalised anyway, so a word found there is lower-cased.
+public func groundedKeyWords(_ words: [String], said: String) -> [String] {
+    let s = said.lowercased()
+    return words.filter { w in
+        // "3:30": only the hour has to have been said ("half past three").
+        let real = w.lowercased().replacing(/(\d+):\d+/, with: { $0.output.1 }).split(whereSeparator: { !$0.isLetter && !$0.isNumber }).map(String.init).filter { !filler.contains($0) }
+        return !real.isEmpty && real.allSatisfy { t in t.contains(where: \.isNumber) ? saidNumber(t, s) : t == "am" || t == "pm" || s.contains(t) }
+    }.map { w in
+        // Casing as it was said ("MEENA", "Physio" → "Meena", "physio"): names stay capitalised, other words don't,
+        // which decides whether a picture may be drawn. Not found, or at the sentence start: ALL CAPS → lower case.
+        if let r = said.range(of: w, options: .caseInsensitive), r.lowerBound > said.startIndex { return String(said[r]) }
+        return w.filter(\.isLetter).count >= 2 && w == w.uppercased() ? w.lowercased() : w
+    }
 }

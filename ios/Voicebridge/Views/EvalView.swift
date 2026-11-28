@@ -103,11 +103,23 @@ struct EvalView: View {
         let toolsRun = ProcessInfo.processInfo.arguments.contains("--tools")
         // `--personal`: only the "sounds like me" items, each without and with its learned pairs.
         let personalRun = ProcessInfo.processInfo.arguments.contains("--personal")
+        // `--understand`: only the Help me understand items (key words and a plain sentence).
+        let understandRun = ProcessInfo.processInfo.arguments.contains("--understand")
         let runs = evalSet.items.enumerated().flatMap { i, item -> [(Int, EvalItem, String?)] in
-            guard (item.style == "tool") == toolsRun, (item.style == "personal") == personalRun else { return [] }
+            guard (item.style == "tool") == toolsRun, (item.style == "personal") == personalRun,
+                  (item.style == "understand") == understandRun else { return [] }
             return personalRun ? [(i, item, "without"), (i, item, "with")] : [(i, item, nil)]
         }
         for (i, item, variant) in runs {
+            if item.style == "understand" {
+                let start = Date()
+                let u = await suggester.understand(item.partner)
+                rows.append(EvalRow(id: i + 1, item: item, options: u.map { [$0.words.joined(separator: ", "), $0.simple] } ?? [],
+                                    hit: u.map { understandHit($0.words, expected: item.expected) } ?? false,
+                                    ms: Int(Date().timeIntervalSince(start) * 1000), source: u?.source.rawValue ?? "error",
+                                    error: nil, draft: nil, variant: nil))
+                continue
+            }
             let log = ToolLog()
             let tools = item.check == nil ? [] : Stub.tools(typed: item.typed, cloudFirst: best, log: log)
             let message = item.check == nil ? nil : ToolChoice.message(item.typed, carers: Stub.carers)
@@ -146,10 +158,10 @@ struct EvalView: View {
         })
     }
 
-    private struct Summary: Codable { let cloudAllowed, structured: Bool; let short, initials, holdout, reply, tool, personalWithout, personalWith: EvalSummary; let wrongDrafts: Int }
+    private struct Summary: Codable { let cloudAllowed, structured: Bool; let short, initials, holdout, reply, tool, personalWithout, personalWith, understand: EvalSummary; let wrongDrafts: Int }
     private struct Full: Codable { let summary: Summary; let rows: [EvalRow] }
 
-    private var summaryValue: Summary { Summary(cloudAllowed: cloud, structured: !ProcessInfo.processInfo.arguments.contains("--plain") && config.structuredOutput, short: summary("short"), initials: summary("initials"), holdout: summary("holdout"), reply: summary("reply"), tool: summary("tool"), personalWithout: summary("personal", variant: "without"), personalWith: summary("personal", variant: "with"), wrongDrafts: wrongDrafts) }
+    private var summaryValue: Summary { Summary(cloudAllowed: cloud, structured: !ProcessInfo.processInfo.arguments.contains("--plain") && config.structuredOutput, short: summary("short"), initials: summary("initials"), holdout: summary("holdout"), reply: summary("reply"), tool: summary("tool"), personalWithout: summary("personal", variant: "without"), personalWith: summary("personal", variant: "with"), understand: summary("understand"), wrongDrafts: wrongDrafts) }
     private var wrongDrafts: Int {
         rows.filter { r in r.item.check.map { c in Stub.score(c, options: r.options, draft: r.draft.map { d in Draft(carer: Carer(name: String(d.prefix { $0 != ":" }), phone: ""), text: "") }).wrongDraft } ?? false }.count
     }

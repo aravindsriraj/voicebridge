@@ -21,6 +21,8 @@ export type Settings = {
   synced?: boolean;
   /** Best quality: Gemini in the cloud answers first, the on-device model is the backup. Implies cloudSuggestions. */
   bestQuality?: boolean;
+  /** Help me understand: key words and a plain sentence for what the other person said. On unless switched off. */
+  understand?: boolean;
 };
 
 // Same starter phrases as the iOS app (ios/Voicebridge/LocalStore.swift).

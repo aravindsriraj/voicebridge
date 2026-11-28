@@ -2,7 +2,9 @@
 
 **A faster, private voice for people who can't speak.** Type a few letters — `ok bt tird` — and
 Voicebridge offers the full sentence you mean — *"It was okay, but I'm tired."* Tap it and it's spoken.
-Can't spell? Tap pictures instead — **me · drink · tea** becomes *"I want tea."*
+Can't spell? Tap pictures instead — **me · drink · tea** becomes *"I want tea."* Hard to follow fast
+speech? **Help me understand** shows what the other person said as key words with pictures and one plain
+sentence.
 
 Built for [#BuildHybridAI](https://firebasehybridaihackathon.devpost.com/) with **Firebase AI Logic
 hybrid inference**: an iPhone app (Apple Foundation Models on-device) and a web app (Chrome's Gemini
@@ -11,7 +13,8 @@ Nano on-device), both falling back to Gemini in the cloud only when the user all
 **Try it now:** https://voicebridge-hybrid.web.app · **iPhone:** build from this repo (see [Run it](#run-it))
 
 **In one minute:** type a few letters (or tap a few pictures) → pick one of three full sentences → it's
-spoken. Voicebridge also answers what the other person just said before you type, reads a photo of a
+spoken. Voicebridge also turns what the other person says into key words with pictures and one plain
+sentence (Gemini draws a picture for any word that lacks one), answers them before you type, reads a photo of a
 menu, learns how *you* shorten words, draws picture tiles of your own people and things, and (on iPhone)
 knows your appointments and can text a carer. It runs on the device first; the cloud only if you allow it.
 
@@ -68,6 +71,10 @@ apps leave them out. Picture boards help, but stock symbols rarely show *their* 
 *their* daughter, and a row of symbols isn't a sentence. Voicebridge's **Pictures** mode turns tapped
 pictures into full sentences, and draws personal pictures in the same style.
 
+And talking is two-way. Most people with aphasia also find fast speech hard to *understand*. Speech
+therapists use "Supported Conversation": the partner writes down key words and points to pictures while
+talking. AAC apps help people speak; **Help me understand** does the partner's half — automatically.
+
 ## Features — and how to try each one
 
 Every example below works on the web app; ✅ marks where each feature exists. Where it says *cloud*,
@@ -98,6 +105,7 @@ if your browser has no on-device model.
 | [Your own picture tiles](#17-your-own-picture-tiles) | ✅ | ✅ | Pictures → **My tiles → +** → `Bruno` + a photo → **Make picture** *(cloud)* |
 | [Sounds like you](#18-sounds-like-you--it-learns-how-you-shorten-words) | ✅ | ✅ | type `bd`, pick "Bruno, down!" once; next time `bd` offers it first |
 | [Best quality](#19-best-quality--cloud-first-when-you-choose-it) | ✅ | ✅ | Settings → Where your sentences are made → **Best quality** |
+| [Help me understand](#20-help-me-understand--key-words-and-pictures-for-what-they-said) | ✅ | ✅ | *What did they say?* → "Your appointment with the physio moved to Thursday at three" |
 
 \* web listening only where the browser can recognise speech on the device; otherwise there is no Listen button.
 
@@ -237,6 +245,20 @@ Off by default. Turn it on and Gemini in the cloud answers first, with the on-de
 (offline, or if the cloud fails). On iOS 27.2 it lifts the iPhone from ~55% to 80% on our typing set.
 What you type goes to Google every time while it's on — the settings say so plainly.
 
+### 20. Help me understand — key words and pictures for what they said
+On by default (Settings → **Help me understand**). When the other person speaks (Listen, or type it into
+*What did they say?*), a card shows the **2–4 key words** — each with its picture — and the line as **one
+plain sentence**: *"Your appointment with the physio moved to Thursday at three, Meena will drive you"* →
+**physio · Thursday · 3 pm · Meena** · *"Your physio moved to Thursday at 3. Meena will drive you."*
+
+- **Pictures:** built-in and your own tiles are matched by name. A word with no picture shows as a large
+  word card at once; with Balanced or Best quality, **Gemini draws it in the same style** in the background
+  and it's kept on the device — instant and offline next time. Names, days and times are never drawn (a
+  made-up face for "Meena" would mislead).
+- **Never invented:** a key word must appear in what was said (times may be rewritten, "three" → "3 pm").
+  Apple's model sometimes added a name nobody said ("Emma"); the app drops it (`groundedKeyWords`, tested).
+- Private: on the device only. Balanced / Best quality: same routing as suggestions.
+
 ## On-device or cloud? When each model is used
 
 **The rule:** the device first; the cloud only when you choose it. One choice in Settings controls it,
@@ -297,8 +319,8 @@ conversation, your profile and quick phrases, and the photo text (or photo) — 
 |---|---|---|
 | **Hybrid inference — on-device first** | [`Suggester.swift`](ios/Voicebridge/Suggester.swift): `HybridModel(primary: SystemLanguageModel(guardrails: .permissiveContentTransformations), secondary: geminiModel)`; on-device only when cloud is off | [`ai.ts`](web/src/ai.ts): `getGenerativeModel` with `InferenceMode.PREFER_ON_DEVICE` / `ONLY_ON_DEVICE`; `inferenceSource` drives the badge |
 | **Hybrid inference — cloud first** (Best quality) | `HybridModel(primary: geminiModel, secondary: SystemLanguageModel)` | `InferenceMode.PREFER_IN_CLOUD` |
-| **Image generation** | [`TileArt.swift`](ios/Voicebridge/TileArt.swift): `responseModalities: [.image]`, photo → tile with `InlineDataPart` | [`tile-art.ts`](web/src/tile-art.ts): the same, and the dev page that drew the 30 built-in tiles |
-| **Structured output** | `@Generable struct Suggestions { sentences; urgent }` via `streamResponse(generating:)` | one JSON Schema for Nano (`responseConstraint`) and the cloud (`responseJsonSchema`) |
+| **Image generation** | [`TileArt.swift`](ios/Voicebridge/TileArt.swift): `responseModalities: [.image]`, photo → tile with `InlineDataPart`; key-word pictures drawn on demand | [`tile-art.ts`](web/src/tile-art.ts): the same, and the dev page that drew the 30 built-in tiles |
+| **Structured output** | `@Generable struct Suggestions { sentences; urgent }` via `streamResponse(generating:)`; `@Generable struct Understanding { simple; words }` for Help me understand | one JSON Schema for Nano (`responseConstraint`) and the cloud (`responseJsonSchema`); a second one `{simple, words}` |
 | **Streaming** | partially generated snapshots fill the tiles | `generateContentStream`; finished sentences extracted from partial JSON ([`core.ts`](web/src/core.ts) `partialSentences`) |
 | **Image input** | cloud scene description when Vision finds little text ([`Look.swift`](ios/Voicebridge/Look.swift)) | photo to Gemini Nano on-device, cloud fallback ([`look.ts`](web/src/look.ts)) |
 | **Function calling** | `whereAmI` as a `FoundationModels.Tool` through the hybrid session, used with Best quality ([`Tools.swift`](ios/Voicebridge/Tools.swift)) | — (Nano has no tools) |
@@ -315,7 +337,8 @@ conversation, your profile and quick phrases, and the photo text (or photo) — 
 
 [`shared/eval.json`](shared/eval.json): 50 tuning items (40 shortened-word, 10 first-letter), **20 held-out
 items never used for tuning**, 15 reply items, 10 personal ("sounds like you") items and 10 iPhone tool
-items. The automatic score is strict — the exact expected sentence (after normalising punctuation) must be
+items, plus 12 Help me understand items (scored by whether the must-have words are among the key
+words). The automatic score is strict — the exact expected sentence (after normalising punctuation) must be
 in the top 3; we also review meaning by hand. Full log: [`eval/README.md`](eval/README.md). The eval set is
 written by us, not by AAC users.
 
@@ -327,6 +350,11 @@ written by us, not by AAC users.
 | iPhone, **Best quality** (Gemini first) | 80% | 80% | — | ~1 s |
 | Chrome, **Gemini Nano** on-device (100% in the browser) | 70% | 65% | **0 → 9** | ~2.9 s |
 | Cloud, `gemini-3.5-flash-lite` (web) | 85% | 80% | 1 → 9 | ~1.1 s |
+
+**Help me understand (28 Nov, iPhone):** on-device **9/12**, ~1.2 s; Best quality **11/12**, ~1.7 s; no
+invented names or times in either. On-device misses: one key word choice ("appointment" for "physio"), a
+lost choice ("soup or sandwich"), and one line about tablets that Apple's guardrail blocks — with Balanced,
+Gemini answers that one.
 
 Replies: right in meaning most of the time on-device, but rarely the exact expected words; first-letter
 typing (`iwsw`) stays weak on-device (10–20% on both iPhone and Nano) and good in the cloud (60%). Picture-tile sentences and
@@ -344,6 +372,7 @@ Gemini Nano ~90% by meaning; cloud 40/40. iPhone personal context (calendar, pla
 - **The on-device model changed under us.** On 24 Nov the *unchanged* v2 build scored 28% where it had scored ~80% two days earlier — iOS 27 shipped a new system model (`nd bthrm` → "And both of them"). Apple's adapter toolkit doesn't support OS 27, so the fixes were all prompt-side, measured on the phone after each change: more worked examples, a short-forms list (`nd` = need), "verbs ask the other person to do it", examples written in the structured-output shape (faster, too), and the two closest examples from a built-in bank sent with each request. Held-out went 35% → 60%; the cloud-first **Best quality** switch covers the rest. Lesson: a hybrid app must re-measure its on-device model after every OS update — and keep prompts in Remote Config so the fix ships without an app release.
 - **Retrieval beats rules for small models.** Showing the model *its user's own* past abbreviations took personal items from 0/10 to 8/10; the same trick with a built-in example bank lifted held-out by 15 points. Shortening the rules did nothing measurable.
 - **Image models have tight rate limits.** Drawing the 30 built-in tiles ran into `429 Resource exhausted` after a few images, so they're pre-drawn and shipped; making a personal tile says plainly when Gemini is busy and offers your photo instead.
+- **Small models make things up even when summarising.** Asked for key words, Apple's model wrote ALL CAPS, padded with "you", copied the prompt's example times into lines with no time, and once added a name nobody said. The first prompt scored 67% while doing that; a stricter prompt alone made it worse (42%). The reliable fix was code: a key word is kept only if it was actually said, with its casing taken from how it was said — 75%, and nothing invented.
 - **TTS models speak their stage directions.** Every way of asking for a tone was sometimes read aloud, so the cloud voice gets **only the exact sentence** and tone is applied on the device.
 
 ## Safety and trust

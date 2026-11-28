@@ -52,6 +52,17 @@ private struct Vectors: Decodable {
     let examplesAsJSON: [EJ]
     let pickExamples: [Pick]; let recordLearned: [Rec]; let buildTilesPrompt: [TilesP]
     struct SyncCase: Decodable { let remoteExists: Bool; let remoteAt, localAt: Double; let dirty: Bool; let expected: String }
+    struct CKW: Decodable { let words, expected: [String] }
+    struct TileRef: Decodable { let id, label: String }
+    struct MT: Decodable { let word: String; let tiles: [TileRef]; let expected: String? }
+    struct WTI: Decodable { let word, expected: String }
+    struct CD: Decodable { let word: String; let expected: Bool }
+    struct BUP: Decodable { let template, partner, expected: String }
+    struct UH: Decodable { let words: [String]; let expected: String; let result: Bool }
+    let understandHit: [UH]
+    struct GKW: Decodable { let words: [String]; let said: String; let expected: [String] }
+    let groundedKeyWords: [GKW]
+    let cleanKeyWords: [CKW]; let matchTile: [MT]; let wordTileId: [WTI]; let canDraw: [CD]; let buildUnderstandPrompt: [BUP]
     let topPhrases: [Top]; let summarizeEval: [Summ]; let buildPrompt: [Build]; let buildInstructions: [Instr]; let syncAction: [SyncCase]
 }
 
@@ -199,4 +210,19 @@ private let cfg: AppConfig = {
     #expect(addFact([], fact: fact, key: "Thursday", max: 3) == [fact])
     // A duplicate of the fact isn't added twice.
     #expect(addFact(["Where am I?"], fact: "I'm at City Hospital.", key: "City Hospital", max: 3) == ["Where am I?", "I'm at City Hospital."])
+}
+
+@Test func understandCases() {
+    for c in v.groundedKeyWords { #expect(groundedKeyWords(c.words, said: c.said) == c.expected, "\(c.words)") }
+    for c in v.understandHit { #expect(understandHit(c.words, expected: c.expected) == c.result, "\(c.words)") }
+    for c in v.cleanKeyWords { #expect(cleanKeyWords(c.words) == c.expected, "\(c.words)") }
+    for c in v.matchTile { #expect(matchTile(c.word, tiles: c.tiles.map { ($0.id, $0.label) }) == c.expected, "\(c.word)") }
+    for c in v.wordTileId { #expect(wordTileId(c.word) == c.expected, "\(c.word)") }
+    for c in v.canDraw { #expect(canDraw(c.word) == c.expected, "\(c.word)") }
+    for c in v.buildUnderstandPrompt {
+        var config = cfg
+        config.understandTemplate = c.template
+        #expect(buildUnderstandPrompt(c.partner, config) == c.expected)
+    }
+    #expect(cfg.understandTemplate.contains("{{partner}}"))
 }

@@ -5,8 +5,8 @@ import EXAMPLE_BANK from "../../shared/examples.json";
 const webCount = evalSet.items.filter((i) => i.style !== "tool").length;
 /** Personal items run twice: without and with their learned pairs ("sounds like me"). */
 type Learned = { typed: string; chosen: string };
-import { buildPrompt, buildReplyPrompt, hitAtK, summarizeEval, type Config, type Profile } from "./core";
-import { initOnDevice, makeGenerate, onDeviceAvailability } from "./ai";
+import { buildPrompt, buildReplyPrompt, hitAtK, summarizeEval, understandHit, type Config, type Profile } from "./core";
+import { initOnDevice, makeGenerate, makeUnderstand, onDeviceAvailability } from "./ai";
 import { suggest } from "./suggest";
 
 type Row = { item: (typeof evalSet.items)[number]; variant?: "with" | "without"; options: string[]; hit: boolean; ms: number; source: string; error?: string };
@@ -52,6 +52,7 @@ export function mountEval(root: HTMLElement, cfg: Config): void {
     const structured = $<HTMLInputElement>("ev-structured").checked;
     const run = { ...cfg, cloud_model: model, structured_output: structured };
     const generate = makeGenerate(cloud, run);
+    const understand = makeUnderstand(cloud, run);
     type Run = { item: Row["item"]; i: number; variant?: "with" | "without" };
     const runs = evalSet.items.flatMap((item, i): Run[] =>
       item.style === "tool" // iPhone-only (on-device tools)
@@ -61,6 +62,18 @@ export function mountEval(root: HTMLElement, cfg: Config): void {
           : [{ item, i }],
     );
     for (const { item, i, variant } of runs) {
+      if (item.style === "understand") {
+        // Help me understand: the must-have words ("physio, Thursday, 3") all among the key words.
+        const t0 = performance.now();
+        const u = await understand(item.partner).catch((e) => ({ error: String(e) }) as const);
+        const ok = u && !("error" in u) ? u : null;
+        const row: Row = { item, options: ok ? [ok.words.join(", "), ok.simple] : [], hit: !!ok && understandHit(ok.words, item.expected),
+          ms: Math.round(performance.now() - t0), source: ok?.source ?? "error", error: u && "error" in u ? u.error : undefined };
+        rows.push(row);
+        $("ev-rows").insertAdjacentHTML("beforeend", `<tr><td>${i + 1}</td><td>${esc(item.partner)}</td><td>${esc(item.expected)}</td>
+          <td>${esc(row.options.join(" | ") || (row.error ?? "").slice(0, 120))}</td><td>${row.hit ? "✓" : ""}</td><td>${row.ms}</td><td>${row.source}</td></tr>`);
+        continue;
+      }
       const learned = variant === "with" ? ((item as { learned?: Learned[] }).learned ?? []) : [];
       const input = { typed: item.typed, partner: item.partner, turns: [], profile: evalSet.profile as Profile, phrases: [], learned, bank: EXAMPLE_BANK };
       // Reply items: nothing typed, answer what the other person said.
@@ -91,7 +104,7 @@ export function mountEval(root: HTMLElement, cfg: Config): void {
           .map((r) => ({ hit: r.hit, ms: r.ms, source: r.source, typedKeys: [...r.item.typed].length, expected: r.item.expected })),
       );
     status.textContent = `Done: ${model}`;
-    const s = { cloudAllowed: cloud, model, structured, short: summary("short"), initials: summary("initials"), holdout: summary("holdout"), reply: summary("reply"), personalWithout: summary("personal", "without"), personalWith: summary("personal", "with") };
+    const s = { cloudAllowed: cloud, model, structured, short: summary("short"), initials: summary("initials"), holdout: summary("holdout"), reply: summary("reply"), personalWithout: summary("personal", "without"), personalWith: summary("personal", "with"), understand: summary("understand") };
     $("ev-summary").innerHTML = `<pre>${esc(JSON.stringify(s, null, 2))}</pre>`;
     const copy = $<HTMLButtonElement>("ev-copy");
     copy.disabled = false;

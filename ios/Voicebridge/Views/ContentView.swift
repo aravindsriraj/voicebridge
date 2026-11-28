@@ -44,6 +44,11 @@ struct ContentView: View {
                             PartnerLine(text: listener.partial, live: true)
                         } else if !model.partner.isEmpty {
                             PartnerLine(text: model.partner, live: false)
+                            if model.understanding == model.partner {
+                                HStack(spacing: 8) { ProgressView(); Text("Making it simpler") }.foregroundStyle(Theme.inkSoft)
+                            } else if let u = model.understood, u.to == model.partner {
+                                UnderstandCard(model: model, understood: u)
+                            }
                         }
                         if let reason = listener.unavailableReason {
                             Text(reason).font(.footnote).foregroundStyle(Theme.rust)
@@ -295,6 +300,40 @@ private struct PartnerLine: View {
             Text(text).font(.title3).foregroundStyle(live ? Theme.inkSoft : Theme.ink)
         }
         .accessibilityElement(children: .combine)
+    }
+}
+
+/// Help me understand: key words with pictures (a large word card when there's none yet), then the line in plain words.
+private struct UnderstandCard: View {
+    @ObservedObject var model: AppModel
+    let understood: Understood
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 8) {
+                    ForEach(understood.words, id: \.self) { word in
+                        let picture = model.picture(for: word)
+                        VStack(spacing: 4) {
+                            if let picture {
+                                Image(uiImage: picture).resizable().scaledToFit().frame(width: 72, height: 72)
+                                    .background(.white).clipShape(RoundedRectangle(cornerRadius: 10))
+                            }
+                            Text(word).font(.title3.bold()).foregroundStyle(Theme.ink).multilineTextAlignment(.center)
+                        }
+                        .frame(minWidth: 96, minHeight: picture == nil ? 110 : nil)
+                        .padding(.horizontal, 8).padding(.vertical, 6)
+                        .background(picture == nil ? Theme.marigoldWash : Theme.card, in: RoundedRectangle(cornerRadius: 14))
+                        .overlay(RoundedRectangle(cornerRadius: 14).stroke(picture == nil ? .clear : Theme.line))
+                        .opacity(model.drawing == wordTileId(word) ? 0.6 : 1)
+                    }
+                }
+            }
+            if !understood.simple.isEmpty {
+                Text(understood.simple).font(Theme.voice(.title2)).foregroundStyle(Theme.ink)
+            }
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("In short: \(understood.words.joined(separator: ", ")). \(understood.simple)")
     }
 }
 

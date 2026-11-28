@@ -1,0 +1,537 @@
+{
+ "onDevice": {
+  "rows": [
+   {
+    "hit": false,
+    "id": 106,
+    "item": {
+     "area": "understand",
+     "expected": "physio, Thursday, 3|three",
+     "partner": "Your appointment with the physio moved to Thursday at three, Meena will drive you",
+     "style": "understand",
+     "typed": ""
+    },
+    "ms": 2124,
+    "options": [
+     "appointment, Thursday, 3, Meena",
+     "Your appointment with the physio moved to Thursday at 3, Meena will drive you"
+    ],
+    "source": "on-device"
+   },
+   {
+    "hit": false,
+    "id": 107,
+    "item": {
+     "area": "understand",
+     "expected": "doctor, tablet|pill|medicine",
+     "partner": "The doctor wants you to take the blue tablets twice a day after food",
+     "style": "understand",
+     "typed": ""
+    },
+    "ms": 167,
+    "options": [],
+    "source": "error"
+   },
+   {
+    "hit": true,
+    "id": 108,
+    "item": {
+     "area": "understand",
+     "expected": "Anu, Sunday",
+     "partner": "Anu is coming to visit on Sunday with the kids",
+     "style": "understand",
+     "typed": ""
+    },
+    "ms": 1169,
+    "options": [
+     "Anu, Sunday, kids",
+     "Anu is coming on Sunday with the kids"
+    ],
+    "source": "on-device"
+   },
+   {
+    "hit": false,
+    "id": 109,
+    "item": {
+     "area": "understand",
+     "expected": "soup, sandwich",
+     "partner": "Do you want soup or a sandwich for lunch today?",
+     "style": "understand",
+     "typed": ""
+    },
+    "ms": 1296,
+    "options": [
+     "lunch, today",
+     "Do you want soup or a sandwich?"
+    ],
+    "source": "on-device"
+   },
+   {
+    "hit": true,
+    "id": 110,
+    "item": {
+     "area": "understand",
+     "expected": "nurse, 10|ten, tomorrow",
+     "partner": "The nurse will come at ten tomorrow morning to change the dressing",
+     "style": "understand",
+     "typed": ""
+    },
+    "ms": 1302,
+    "options": [
+     "nurse, ten, tomorrow, dressing",
+     "The nurse will come at 10 tomorrow to change the dressing"
+    ],
+    "source": "on-device"
+   },
+   {
+    "hit": true,
+    "id": 111,
+    "item": {
+     "area": "understand",
+     "expected": "park, shoes",
+     "partner": "We're going to the park after your nap, so put your shoes on",
+     "style": "understand",
+     "typed": ""
+    },
+    "ms": 1062,
+    "options": [
+     "park, nap, after, shoes",
+     "We're going to the park after your nap, so put your shoes on."
+    ],
+    "source": "on-device"
+   },
+   {
+    "hit": true,
+    "id": 112,
+    "item": {
+     "area": "understand",
+     "expected": "glasses, table",
+     "partner": "Your glasses are on the table next to the TV",
+     "style": "understand",
+     "typed": ""
+    },
+    "ms": 1067,
+    "options": [
+     "glasses, table, TV",
+     "Your glasses are on the table."
+    ],
+    "source": "on-device"
+   },
+   {
+    "hit": true,
+    "id": 113,
+    "item": {
+     "area": "understand",
+     "expected": "taxi, hospital",
+     "partner": "The bus is late, so we'll take a taxi to the hospital instead",
+     "style": "understand",
+     "typed": ""
+    },
+    "ms": 1269,
+    "options": [
+     "bus, late, taxi, hospital",
+     "The bus is late, we'll take a taxi to the hospital."
+    ],
+    "source": "on-device"
+   },
+   {
+    "hit": true,
+    "id": 114,
+    "item": {
+     "area": "understand",
+     "expected": "shop, milk|bread",
+     "partner": "I'm going to the shop to get milk and bread, back in twenty minutes",
+     "style": "understand",
+     "typed": ""
+    },
+    "ms": 1086,
+    "options": [
+     "shop, milk, twenty",
+     "Going to the shop for milk and bread."
+    ],
+    "source": "on-device"
+   },
+   {
+    "hit": true,
+    "id": 115,
+    "item": {
+     "area": "understand",
+     "expected": "Ravi, car|tonight",
+     "partner": "Ravi called, he can't come tonight because his car broke down",
+     "style": "understand",
+     "typed": ""
+    },
+    "ms": 1133,
+    "options": [
+     "Ravi, car, tonight",
+     "Ravi can't come tonight."
+    ],
+    "source": "on-device"
+   },
+   {
+    "hit": true,
+    "id": 116,
+    "item": {
+     "area": "understand",
+     "expected": "jacket|coat, walk|outside",
+     "partner": "It's cold outside, wear your jacket before we go for a walk",
+     "style": "understand",
+     "typed": ""
+    },
+    "ms": 1147,
+    "options": [
+     "cold, jacket, walk",
+     "It's cold outside, wear jacket before walk."
+    ],
+    "source": "on-device"
+   },
+   {
+    "hit": true,
+    "id": 117,
+    "item": {
+     "area": "understand",
+     "expected": "cancel, week|physio|therapist",
+     "partner": "The physiotherapy session is cancelled this week because the therapist is sick",
+     "style": "understand",
+     "typed": ""
+    },
+    "ms": 1187,
+    "options": [
+     "session, cancelled, week, therapist",
+     "The physiotherapy session is cancelled this week"
+    ],
+    "source": "on-device"
+   }
+  ],
+  "summary": {
+   "cloudAllowed": false,
+   "holdout": {
+    "avgMs": 0,
+    "hitRate": 0,
+    "n": 0,
+    "onDevicePct": 0,
+    "savedPct": 0
+   },
+   "initials": {
+    "avgMs": 0,
+    "hitRate": 0,
+    "n": 0,
+    "onDevicePct": 0,
+    "savedPct": 0
+   },
+   "personalWith": {
+    "avgMs": 0,
+    "hitRate": 0,
+    "n": 0,
+    "onDevicePct": 0,
+    "savedPct": 0
+   },
+   "personalWithout": {
+    "avgMs": 0,
+    "hitRate": 0,
+    "n": 0,
+    "onDevicePct": 0,
+    "savedPct": 0
+   },
+   "reply": {
+    "avgMs": 0,
+    "hitRate": 0,
+    "n": 0,
+    "onDevicePct": 0,
+    "savedPct": 0
+   },
+   "short": {
+    "avgMs": 0,
+    "hitRate": 0,
+    "n": 0,
+    "onDevicePct": 0,
+    "savedPct": 0
+   },
+   "structured": true,
+   "tool": {
+    "avgMs": 0,
+    "hitRate": 0,
+    "n": 0,
+    "onDevicePct": 0,
+    "savedPct": 0
+   },
+   "understand": {
+    "avgMs": 1167,
+    "hitRate": 0.75,
+    "n": 12,
+    "onDevicePct": 0.92,
+    "savedPct": 1
+   },
+   "wrongDrafts": 0
+  }
+ },
+ "best": {
+  "rows": [
+   {
+    "hit": true,
+    "id": 106,
+    "item": {
+     "area": "understand",
+     "expected": "physio, Thursday, 3|three",
+     "partner": "Your appointment with the physio moved to Thursday at three, Meena will drive you",
+     "style": "understand",
+     "typed": ""
+    },
+    "ms": 2052,
+    "options": [
+     "moved, physio, Thursday, 3",
+     "Meena will drive you to your physio appointment moved to Thursday at 3."
+    ],
+    "source": "cloud"
+   },
+   {
+    "hit": true,
+    "id": 107,
+    "item": {
+     "area": "understand",
+     "expected": "doctor, tablet|pill|medicine",
+     "partner": "The doctor wants you to take the blue tablets twice a day after food",
+     "style": "understand",
+     "typed": ""
+    },
+    "ms": 1423,
+    "options": [
+     "tablets, doctor, twice",
+     "Take the blue tablets twice a day after food."
+    ],
+    "source": "cloud"
+   },
+   {
+    "hit": true,
+    "id": 108,
+    "item": {
+     "area": "understand",
+     "expected": "Anu, Sunday",
+     "partner": "Anu is coming to visit on Sunday with the kids",
+     "style": "understand",
+     "typed": ""
+    },
+    "ms": 1740,
+    "options": [
+     "visit, Anu, Sunday",
+     "Anu is coming to visit on Sunday with the kids."
+    ],
+    "source": "cloud"
+   },
+   {
+    "hit": true,
+    "id": 109,
+    "item": {
+     "area": "understand",
+     "expected": "soup, sandwich",
+     "partner": "Do you want soup or a sandwich for lunch today?",
+     "style": "understand",
+     "typed": ""
+    },
+    "ms": 1246,
+    "options": [
+     "soup, sandwich, lunch, today",
+     "Do you want soup or a sandwich for lunch today?"
+    ],
+    "source": "cloud"
+   },
+   {
+    "hit": false,
+    "id": 110,
+    "item": {
+     "area": "understand",
+     "expected": "nurse, 10|ten, tomorrow",
+     "partner": "The nurse will come at ten tomorrow morning to change the dressing",
+     "style": "understand",
+     "typed": ""
+    },
+    "ms": 1518,
+    "options": [
+     "dressing, nurse, 10",
+     "The nurse will come at 10 tomorrow morning to change the dressing."
+    ],
+    "source": "cloud"
+   },
+   {
+    "hit": true,
+    "id": 111,
+    "item": {
+     "area": "understand",
+     "expected": "park, shoes",
+     "partner": "We're going to the park after your nap, so put your shoes on",
+     "style": "understand",
+     "typed": ""
+    },
+    "ms": 1216,
+    "options": [
+     "shoes, park, nap",
+     "Put your shoes on after your nap to go to the park."
+    ],
+    "source": "cloud"
+   },
+   {
+    "hit": true,
+    "id": 112,
+    "item": {
+     "area": "understand",
+     "expected": "glasses, table",
+     "partner": "Your glasses are on the table next to the TV",
+     "style": "understand",
+     "typed": ""
+    },
+    "ms": 1299,
+    "options": [
+     "glasses, table, TV",
+     "Your glasses are on the table."
+    ],
+    "source": "cloud"
+   },
+   {
+    "hit": true,
+    "id": 113,
+    "item": {
+     "area": "understand",
+     "expected": "taxi, hospital",
+     "partner": "The bus is late, so we'll take a taxi to the hospital instead",
+     "style": "understand",
+     "typed": ""
+    },
+    "ms": 1340,
+    "options": [
+     "taxi, hospital",
+     "The bus is late, so we are taking a taxi to the hospital instead."
+    ],
+    "source": "cloud"
+   },
+   {
+    "hit": true,
+    "id": 114,
+    "item": {
+     "area": "understand",
+     "expected": "shop, milk|bread",
+     "partner": "I'm going to the shop to get milk and bread, back in twenty minutes",
+     "style": "understand",
+     "typed": ""
+    },
+    "ms": 1261,
+    "options": [
+     "shop, milk, bread, 20 minutes",
+     "I am getting milk and bread from the shop and returning in 20 minutes."
+    ],
+    "source": "cloud"
+   },
+   {
+    "hit": true,
+    "id": 115,
+    "item": {
+     "area": "understand",
+     "expected": "Ravi, car|tonight",
+     "partner": "Ravi called, he can't come tonight because his car broke down",
+     "style": "understand",
+     "typed": ""
+    },
+    "ms": 4953,
+    "options": [
+     "Ravi, tonight",
+     "Ravi cannot come tonight because his car broke down."
+    ],
+    "source": "cloud"
+   },
+   {
+    "hit": true,
+    "id": 116,
+    "item": {
+     "area": "understand",
+     "expected": "jacket|coat, walk|outside",
+     "partner": "It's cold outside, wear your jacket before we go for a walk",
+     "style": "understand",
+     "typed": ""
+    },
+    "ms": 1397,
+    "options": [
+     "jacket, outside, walk",
+     "Wear your jacket outside before we walk."
+    ],
+    "source": "cloud"
+   },
+   {
+    "hit": true,
+    "id": 117,
+    "item": {
+     "area": "understand",
+     "expected": "cancel, week|physio|therapist",
+     "partner": "The physiotherapy session is cancelled this week because the therapist is sick",
+     "style": "understand",
+     "typed": ""
+    },
+    "ms": 1365,
+    "options": [
+     "cancelled, physiotherapy, week",
+     "The physiotherapy session is cancelled this week."
+    ],
+    "source": "cloud"
+   }
+  ],
+  "summary": {
+   "cloudAllowed": false,
+   "holdout": {
+    "avgMs": 0,
+    "hitRate": 0,
+    "n": 0,
+    "onDevicePct": 0,
+    "savedPct": 0
+   },
+   "initials": {
+    "avgMs": 0,
+    "hitRate": 0,
+    "n": 0,
+    "onDevicePct": 0,
+    "savedPct": 0
+   },
+   "personalWith": {
+    "avgMs": 0,
+    "hitRate": 0,
+    "n": 0,
+    "onDevicePct": 0,
+    "savedPct": 0
+   },
+   "personalWithout": {
+    "avgMs": 0,
+    "hitRate": 0,
+    "n": 0,
+    "onDevicePct": 0,
+    "savedPct": 0
+   },
+   "reply": {
+    "avgMs": 0,
+    "hitRate": 0,
+    "n": 0,
+    "onDevicePct": 0,
+    "savedPct": 0
+   },
+   "short": {
+    "avgMs": 0,
+    "hitRate": 0,
+    "n": 0,
+    "onDevicePct": 0,
+    "savedPct": 0
+   },
+   "structured": true,
+   "tool": {
+    "avgMs": 0,
+    "hitRate": 0,
+    "n": 0,
+    "onDevicePct": 0,
+    "savedPct": 0
+   },
+   "understand": {
+    "avgMs": 1734,
+    "hitRate": 0.92,
+    "n": 12,
+    "onDevicePct": 0,
+    "savedPct": 1
+   },
+   "wrongDrafts": 0
+  }
+ }
+}

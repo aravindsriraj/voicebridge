@@ -36,6 +36,14 @@ final class AppModel: ObservableObject {
     }
     /// Tiles tapped so far, in order.
     @Published private(set) var tapped: [Tile] = []
+    /// Help me understand: the other person's line as key words and one plain sentence.
+    @Published private(set) var understood: Understood?
+    @Published private(set) var understanding = ""
+    /// Pictures Gemini drew for key words (kept on this iPhone as w-<word>); the word being drawn now.
+    @Published private(set) var drawnPictures: [String: UIImage] = [:]
+    @Published private(set) var drawing = ""
+    private var drawFailed: Set<String> = []
+    private var drawQueue: Task<Void, Never>?
 
     let store = LocalStore()
     let configStore = ConfigStore()
@@ -310,11 +318,68 @@ final class AppModel: ObservableObject {
         partner = utterance
         turns.append(Turn(.them, utterance))
         if typed.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { refresh() }  // instant replies
+        Task { await understand(utterance) }
+    }
+
+    // MARK: - Help me understand
+
+    private var helpUnderstand: Bool { UserDefaults.standard.object(forKey: "understand") as? Bool ?? true }
+
+    /// A key word's picture: a built-in or personal tile with that name, else one Gemini drew earlier.
+    func picture(for word: String) -> UIImage? {
+        let all = TileCatalog.builtIns + myTiles
+        if let id = matchTile(word, tiles: all.map { ($0.id, $0.label) }), let tile = all.first(where: { $0.id == id }) {
+            return tile.builtIn ? UIImage(named: "tile-\(tile.id)") : TileFiles.load(tile.id)
+        }
+        let id = wordTileId(word)
+        if let img = drawnPictures[id] { return img }
+        return canDraw(word) ? TileFiles.load(id) : nil
+    }
+
+    private func understand(_ line: String) async {
+        guard helpUnderstand else { return }
+        understanding = line
+        let r = await Suggester(config: configStore.config, cloudAllowed: cloudSuggestions,
+                                cloudFirst: cloudSuggestions && bestQuality).understand(line)
+        guard partner == line else { return }  // they spoke again meanwhile
+        understanding = ""
+        understood = r
+        // Missing pictures: drawn by Gemini in the tile style, one at a time, only when the cloud is allowed.
+        guard let r, cloudSuggestions else { return }
+        for w in r.words.filter({ picture(for: $0) == nil && canDraw($0) && !drawFailed.contains(wordTileId($0)) }).prefix(3) {
+            let previous = drawQueue
+            drawQueue = Task { [weak self] in
+                await previous?.value
+                await self?.draw(w)
+            }
+        }
+    }
+
+    private func draw(_ word: String) async {
+        let id = wordTileId(word)
+        guard picture(for: word) == nil, !drawFailed.contains(id) else { return }
+        drawing = id
+        defer { drawing = "" }
+        // Gemini's image model is often busy (429): two more tries, 15 s apart, before the word card stays.
+        for tries in 0..<3 {
+            do {
+                let image = try await TileArt.make(label: word, photo: nil, config: configStore.config)
+                try? TileFiles.save(image, id: id)
+                drawnPictures[id] = image
+                return
+            } catch TileArt.Failure.busy where tries < 2 {
+                try? await Task.sleep(for: .seconds(15))
+            } catch {
+                break
+            }
+        }
+        drawFailed.insert(id)
     }
 
     func clearConversation() {
         turns = []
         partner = ""
+        understood = nil
         scene = nil
         replyCache = nil
     }
