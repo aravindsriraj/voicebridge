@@ -466,7 +466,8 @@ private func saidNumber(_ token: String, _ said: String) -> Bool {
         || (n == "20" && said.contains("twenty")) || (n == "30" && said.contains("thirty"))
 }
 
-private let filler: Set<String> = ["the", "a", "an", "your", "my", "our", "his", "her", "their", "you", "i", "me", "we", "he", "she", "they", "it"]
+private let filler: Set<String> = ["the", "a", "an", "your", "my", "our", "his", "her", "their", "you", "i", "me", "we", "he", "she", "they", "it",
+    "is", "are", "was", "were", "am", "be", "been", "will", "would", "can", "could", "should", "shall", "do", "does", "did", "have", "has", "had", "to", "of", "and", "or", "but", "with", "for", "on", "in", "at", "what", "how", "why", "who", "this", "that", "there", "here", "so", "then", "just", "very"]
 
 /// Only key words that were actually said: a made-up name ("Emma") would mislead the person most relying on it.
 /// Times may be rewritten ("three" → "3 pm"); filler alone ("you") is dropped. The start of the sentence is

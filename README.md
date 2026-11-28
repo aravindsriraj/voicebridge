@@ -52,7 +52,7 @@ Every web example works at https://voicebridge-hybrid.web.app. If your browser h
 
 Drop the vowels, or type the first letter of each word. Three sentences stream in, plainest first; tap one and it's spoken. What you typed is always offered last as **Say as typed**, so nothing is spoken that you didn't choose.
 
-<table><tr><td align="center"><img src="docs/screenshots/ios-suggestions.png" width="220" alt="Typing 'pls opn wndw' on iPhone suggests 'Please open the window.' and two variations, plus 'Say as typed'"><br><sub>iPhone: <code>pls opn wndw</code>, on the device</sub></td><td align="center"><img src="docs/screenshots/web-suggestions.jpg" width="420" alt="After 'How was the appointment?', typing 'ok bt tird' suggests 'It was okay, but I'm tired.'"><br><sub>Web: what they said guides the meaning</sub></td></tr></table>
+<table><tr><td align="center"><img src="docs/screenshots/ios-suggestions.png" width="220" alt="Typing 'pls opn wndw' on iPhone suggests 'Please open the window.' and two variations, plus 'Say as typed'"><br><sub>iPhone: <code>pls opn wndw</code>, on the device</sub></td><td align="center"><img src="docs/gifs/letters.gif" width="480" alt="After 'How was the appointment?', typing 'ok bt tird' brings 'It was okay, but tired.' and two more, made by Gemini Nano in the browser"><br><sub>Web: what they said guides the meaning (Gemini Nano, in the browser)</sub></td></tr></table>
 
 | You type | Top suggestion |
 |---|---|
@@ -67,7 +67,7 @@ What the other person said guides the meaning: after *"Did the nurse come?"*, `n
 
 On by default (Settings → **Help me understand**). When the other person speaks (Listen, or typed into *What did they say?* on the web), a card shows **2 to 4 key words**, each with its picture, and the line as **one plain sentence**.
 
-<table><tr><td align="center"><img src="docs/screenshots/web-understand.jpg" width="520" alt="The other person said 'The nurse will come tomorrow morning, then we'll take a taxi to the hospital and have soup for lunch'; key words soup and hospital with pictures, morning as a word card, and a plain sentence"><br><sub>Key words with pictures (a word card when there is none), then plain words</sub></td></tr></table>
+<table><tr><td align="center"><img src="docs/gifs/understand.gif" width="480" alt="Typing what the other person said; Gemini Nano shows nurse, tomorrow, morning and hospital with pictures or word cards, and 'Nurse comes tomorrow morning. Taxi to hospital. Soup for lunch.'"><br><sub>Key words with pictures (a word card when there is none), then plain words, on-device</sub></td></tr></table>
 
 *"Your appointment with the physio moved to Thursday at three, Meena will drive you"* → **Meena · physio · Thursday · 3 pm** and *"Meena will drive you to your physio on Thursday at 3 pm."*
 
@@ -79,7 +79,7 @@ On by default (Settings → **Help me understand**). When the other person speak
 
 When the other person says something and you haven't typed, three replies appear at once under *Reply to: "…"*. One tap answers. Start typing and they become normal suggestions; clear the field and they come back.
 
-<table><tr><td align="center"><img src="docs/screenshots/web-replies.jpg" width="480" alt="The other person asked 'Do you want tea or coffee?'; three replies appear before anything is typed"><br><sub>Replies before a letter is typed</sub></td></tr></table>
+<table><tr><td align="center"><img src="docs/gifs/replies.gif" width="480" alt="After 'Do you want tea or coffee?', tea and coffee pictures and the replies 'Tea, please.' and 'Just coffee, thanks.' appear before anything is typed"><br><sub>Replies (and the key words) before a letter is typed, on-device</sub></td></tr></table>
 
 | They say | Replies (examples) |
 |---|---|
@@ -90,7 +90,7 @@ When the other person says something and you haven't typed, three replies appear
 
 Tap **Pictures**, then tap pictures in order. They line up in a strip and three sentences appear, made by the same on-device model as typing.
 
-<table><tr><td align="center"><img src="docs/screenshots/ios-pictures.png" width="220" alt="Pictures mode on iPhone: tapping 'me' and 'drink' suggests 'I need a drink.' and two more"><br><sub>iPhone: me · drink</sub></td><td align="center"><img src="docs/screenshots/web-pictures.jpg" width="420" alt="Pictures mode on the web: tapping me, drink, tea, hot suggests 'I want a hot drink of tea.'"><br><sub>Web: me · drink · tea · hot</sub></td></tr></table>
+<table><tr><td align="center"><img src="docs/screenshots/ios-pictures.png" width="220" alt="Pictures mode on iPhone: tapping 'me' and 'drink' suggests 'I need a drink.' and two more"><br><sub>iPhone: me · drink</sub></td><td align="center"><img src="docs/gifs/pictures.gif" width="760" alt="Tapping pain then doctor gives 'I am in pain.', 'I need to see a doctor.' and a longer sentence; the Urgent tone switches on by itself"><br><sub>Web: pain · doctor → sentences, and Urgent switches on by itself</sub></td></tr></table>
 
 | You tap | Top suggestion |
 |---|---|

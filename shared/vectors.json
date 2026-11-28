@@ -2321,14 +2321,15 @@
         "MEENA",
         "PARK",
         "TV",
-        "DO"
+        "DO",
+        "KNOW"
       ],
       "said": "Do you know Meena took the TV to the park",
       "expected": [
         "Meena",
         "park",
         "TV",
-        "do"
+        "know"
       ]
     },
     {
@@ -2383,6 +2384,18 @@
         "physio moved",
         "Thursday",
         "doctor"
+      ]
+    },
+    {
+      "words": [
+        "appointment",
+        "was",
+        "How",
+        "is it"
+      ],
+      "said": "How was the appointment? Is it done?",
+      "expected": [
+        "appointment"
       ]
     }
   ]
