@@ -436,11 +436,15 @@ public func wordTileId(_ word: String) -> String {
     return "w-" + slug
 }
 
+/// Changes of plan and times read better as words: a drawing of "moved" shows someone moving house.
+private let noDraw: Set<String> = ["moved", "cancelled", "canceled", "postponed", "changed", "late", "early", "soon", "later", "now", "today", "tomorrow", "tonight", "yesterday", "morning", "afternoon", "evening", "week", "weekend", "twice", "again"]
+
 /// Worth drawing: a common word. Not times ("3 pm"), and not names, days or places (capitalised): a drawn face for
 /// "Meena" would mislead, so those stay word cards.
 public func canDraw(_ word: String) -> Bool {
     let w = word.trimmingCharacters(in: .whitespaces)
     return !w.contains(where: \.isNumber) && w.unicodeScalars.count >= 2 && !(w.first?.isUppercase ?? true) && wordTileId(w) != "w-"
+        && !noDraw.contains(w.lowercased())
 }
 
 /// Eval: every must-have ("physio, Thursday, 3") appears in the key words; "a|b" accepts either. Spaces ignored ("3pm").

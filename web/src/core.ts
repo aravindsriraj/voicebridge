@@ -408,11 +408,14 @@ export function matchTile(word: string, tiles: { id: string; label: string }[]):
 export const wordTileId = (word: string) =>
   "w-" + word.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
 
+/** Changes of plan and times read better as words: a drawing of "moved" shows someone moving house. */
+const NO_DRAW = new Set(["moved", "cancelled", "canceled", "postponed", "changed", "late", "early", "soon", "later", "now", "today", "tomorrow", "tonight", "yesterday", "morning", "afternoon", "evening", "week", "weekend", "twice", "again"]);
+
 /** Worth drawing: a common word. Not times ("3 pm"), and not names, days or places (capitalised): a drawn face for
  *  "Meena" would mislead, so those stay word cards. */
 export const canDraw = (word: string) => {
   const w = word.trim();
-  return !/\d/.test(w) && len(w) >= 2 && w[0] === w[0].toLowerCase() && wordTileId(w) !== "w-";
+  return !/\d/.test(w) && len(w) >= 2 && w[0] === w[0].toLowerCase() && wordTileId(w) !== "w-" && !NO_DRAW.has(w.toLowerCase());
 };
 
 /** Eval: every must-have ("physio, Thursday, 3") appears in the key words; "a|b" accepts either. Spaces ignored ("3pm"). */

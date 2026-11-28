@@ -2157,6 +2157,26 @@
     {
       "word": "日本",
       "expected": false
+    },
+    {
+      "word": "moved",
+      "expected": false
+    },
+    {
+      "word": "cancelled",
+      "expected": false
+    },
+    {
+      "word": "tomorrow",
+      "expected": false
+    },
+    {
+      "word": "late",
+      "expected": false
+    },
+    {
+      "word": "soup",
+      "expected": true
     }
   ],
   "buildUnderstandPrompt": [
