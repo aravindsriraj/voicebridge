@@ -34,7 +34,7 @@ Voicebridge uses **Firebase AI Logic with hybrid inference on both of its platfo
 4. In **What did they say?**, type: *Your appointment with the physio moved to Thursday at three, Meena will drive you* and press Enter. You'll see the key words with pictures, a plain sentence, and reply suggestions.
 5. Switch to **Pictures** and tap **me**, **drink**, **tea**.
 
-**iPhone:** not on the App Store, so it's built from the repo with Xcode (steps in the README under *Run it*). It needs an iPhone with Apple Intelligence. After the first run, open an issue on the repo with the App Check debug token shown in the Xcode console, and we'll register it, usually within a day.
+**iPhone:** not on the App Store, so it's built from the repo with Xcode (steps in the README under *Run it*). It needs an iPhone with Apple Intelligence. After the first run, open an issue on the repo asking for an App Check debug token (do not post the token itself), and we'll reply with a private way to send it, usually within a day.
 
 ---
 
