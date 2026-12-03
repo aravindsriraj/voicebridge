@@ -59,7 +59,7 @@ final class Suggester: Sendable {
         let start = Date()
         let ms = { Int(Date().timeIntervalSince(start) * 1000) }
         do {
-            let ai = FirebaseAI.firebaseAI(backend: .agentPlatform(location: "global"))
+            let ai = FirebaseAI.firebaseAI(backend: .agentPlatform(location: "global"), useLimitedUseAppCheckTokens: true)
             // Rewriting the user's own text is a content transformation; the default guardrails
             // reject ordinary care/medical phrases ("May contain unsafe content").
             let system = FirebaseAI.SystemLanguageModel(guardrails: .permissiveContentTransformations)
@@ -113,7 +113,7 @@ final class Suggester: Sendable {
     /// Help me understand. Its own prompt (replies stay unchanged), same Private / Balanced / Best quality routing.
     func understand(_ partner: String) async -> Understood? {
         do {
-            let ai = FirebaseAI.firebaseAI(backend: .agentPlatform(location: "global"))
+            let ai = FirebaseAI.firebaseAI(backend: .agentPlatform(location: "global"), useLimitedUseAppCheckTokens: true)
             let system = FirebaseAI.SystemLanguageModel(guardrails: .permissiveContentTransformations)
             let gemini = ai.geminiModel(name: config.cloudModel)
             let model: any LanguageModelProvider = !cloudAllowed ? system

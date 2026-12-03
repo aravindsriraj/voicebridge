@@ -22,7 +22,7 @@ enum TileArt {
     /// Draws a tile in the built-in style with Gemini (cloud only; made once, then kept on the iPhone).
     /// With a photo, its main subject is redrawn in that style.
     static func make(label: String, photo: UIImage?, config: AppConfig) async throws -> UIImage {
-        let ai = FirebaseAI.firebaseAI(backend: .agentPlatform(location: "global"))
+        let ai = FirebaseAI.firebaseAI(backend: .agentPlatform(location: "global"), useLimitedUseAppCheckTokens: true)
         let model = ai.generativeModel(
             modelName: config.imageModel,
             generationConfig: GenerationConfig(responseModalities: [.image], imageConfig: ImageConfig(aspectRatio: .square1x1)))

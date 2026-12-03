@@ -99,7 +99,7 @@ final class Speaker: NSObject, ObservableObject, AVSpeechSynthesizerDelegate {
 
     /// Returns false (and has played nothing) if the cloud voice failed, so the caller speaks on-device.
     private func speakCloud(_ text: String, tone: Tone, config: AppConfig, current: () -> Bool) async -> Bool {
-        let ai = FirebaseAI.firebaseAI(backend: .agentPlatform(location: "global"))
+        let ai = FirebaseAI.firebaseAI(backend: .agentPlatform(location: "global"), useLimitedUseAppCheckTokens: true)
         let model = ai.generativeModel(
             modelName: config.ttsModel,
             generationConfig: GenerationConfig(responseModalities: [.audio],

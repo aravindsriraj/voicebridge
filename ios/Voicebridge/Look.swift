@@ -27,7 +27,7 @@ enum Look {
             return onDevice.isEmpty ? nil : LookScene(text: onDevice, via: .onDevice, at: .now, thumb: thumb)
         }
         guard let jpeg = small.jpegData(compressionQuality: 0.85) else { return nil }
-        let ai = FirebaseAI.firebaseAI(backend: .agentPlatform(location: "global"))
+        let ai = FirebaseAI.firebaseAI(backend: .agentPlatform(location: "global"), useLimitedUseAppCheckTokens: true)
         let model = ai.generativeModel(modelName: config.cloudModel)
         guard let text = try? await model.generateContent(describe, InlineDataPart(data: jpeg, mimeType: "image/jpeg")).text?
             .trimmingCharacters(in: .whitespacesAndNewlines), !text.isEmpty
