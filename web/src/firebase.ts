@@ -20,7 +20,8 @@ if (import.meta.env.DEV || RECAPTCHA_SITE_KEY) {
 }
 
 // Agent Platform (Vertex AI) provider: postpaid billing on the Blaze plan, global location.
-export const ai = getAI(app, { backend: new AgentPlatformBackend() });
+// Limited-use App Check tokens: AI Logic has replay protection enforced, which rejects standard tokens.
+export const ai = getAI(app, { backend: new AgentPlatformBackend(), useLimitedUseAppCheckTokens: true });
 
 /** Remote Config over the bundled defaults; offline or failing fetch silently keeps defaults. */
 export async function loadConfig(): Promise<Config> {
